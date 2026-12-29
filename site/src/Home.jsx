@@ -28,6 +28,7 @@ export function ProductsSection({ standalone = true }) {
 }
 
 export default function Home() {
+  const showPair = new URLSearchParams(window.location.search).get('hero') === 'pair';
   return <>
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-grid" aria-hidden="true" />
@@ -35,8 +36,11 @@ export default function Home() {
           <p className="eyebrow"><span /> EFItrix / Germansville, Pennsylvania</p>
           <h1 id="hero-title">Precision tuning.<br /><em>Backed by<br className="desktop-break" /> real data.</em></h1>
           <div className="hero-photo">
-            <img className="hero-image" src="/shop/viper-special.jpg" width="1672" height="941"
-              alt="Black special edition Gen 5 Viper with red pinstripes" />
+            <img className="hero-image" width="1921" height="819"
+              src={showPair ? '/shop/viper-c7-z06.jpg' : '/shop/viper-gt500-c7-z06.jpg'}
+              alt={showPair
+                ? 'Composite of a black Gen 5 Viper and electric blue C7 Corvette Z06 with the Z07 package angled nose to nose'
+                : 'Composite of an orange 2020 Shelby GT500 flanked by a black special edition Gen 5 Viper and an electric blue C7 Corvette Z06 with the Z07 package'} />
           </div>
           <p className="hero-description">Hub and AWD chassis dyno tuning in Germansville, PA. Remote calibration and airflow development for street and competition builds.</p>
           <div className="hero-actions"><a className="button primary" href="/request-tune">Request a tune <Arrow diagonal /></a><a className="text-link" href="#services">Explore our services <Arrow /></a></div>
