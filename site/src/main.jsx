@@ -1,6 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { SiteHeader, SiteFooter } from './SiteLayout.jsx';
+import FuelSupport from './FuelSupport.jsx';
 import './shared.css';
 
 // One shared layout surrounds both editable pages and recovered page content.
@@ -24,7 +25,7 @@ if (editableRoutes.includes(window.location.pathname)) {
     const anchor = event.target.closest('a');
     if (!anchor || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || anchor.target === '_blank') return;
     const target = new URL(anchor.href);
-    if (target.origin === location.origin && editableRoutes.includes(target.pathname)) {
+    if (target.origin === location.origin && (editableRoutes.includes(target.pathname) || target.pathname !== location.pathname)) {
       event.preventDefault();
       event.stopImmediatePropagation();
       location.assign(target.href);
@@ -36,6 +37,11 @@ if (editableRoutes.includes(window.location.pathname)) {
   const recoveredRoot = document.createElement('div');
   recoveredRoot.id = 'root';
   recoveredMain.appendChild(recoveredRoot);
+  if (window.location.pathname === '/fuel-factory') {
+    const supportRoot = document.createElement('div');
+    recoveredMain.appendChild(supportRoot);
+    createRoot(supportRoot).render(React.createElement(FuelSupport, { brand: 'Fuel Factory' }));
+  }
   const recoveredApp = document.createElement('script');
   recoveredApp.type = 'module';
   recoveredApp.src = '/legacy/assets/index-dvgpcs6u.js';
