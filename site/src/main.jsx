@@ -41,6 +41,14 @@ if (editableRoutes.includes(window.location.pathname)) {
     const supportRoot = document.createElement('div');
     recoveredMain.appendChild(supportRoot);
     createRoot(supportRoot).render(React.createElement(FuelSupport, { brand: 'Fuel Factory' }));
+    if (window.location.hash === '#fuel-support') {
+      const observer = new MutationObserver(() => {
+        if (!recoveredRoot.childElementCount) return;
+        observer.disconnect();
+        requestAnimationFrame(() => document.getElementById('fuel-support')?.scrollIntoView({ block: 'start' }));
+      });
+      observer.observe(recoveredRoot, { childList: true });
+    }
   }
   const recoveredApp = document.createElement('script');
   recoveredApp.type = 'module';
