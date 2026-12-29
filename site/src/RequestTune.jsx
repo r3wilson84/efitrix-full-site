@@ -4,10 +4,10 @@ import './request-tune.css';
 import { emailLink, inbox, tuningOptions } from './site.mjs';
 
 const options = [
-  { value: tuningOptions[0], number: '01', title: tuningOptions[0], detail: 'IN-SHOP / HUB DYNO', text: 'Controlled testing under load to evaluate your combination and refine the calibration.' },
-  { value: tuningOptions[1], number: '02', title: tuningOptions[1], detail: 'IN-SHOP / MUSTANG MD500', text: 'AWD chassis dyno tuning on our Mustang MD500. Share your setup so we can confirm suitability and scheduling.' },
-  { value: tuningOptions[2], number: '03', title: tuningOptions[2], detail: 'YOUR VEHICLE / YOUR LOCATION', text: 'Calibration support through datalogs and revisions. We will confirm ECU, software, and logging requirements first.' },
-  { value: tuningOptions[3], number: '04', title: tuningOptions[3], detail: 'START WITH A CONVERSATION', text: 'Not sure which approach fits? Tell us about your vehicle, how you use it, and what you want to improve.' },
+  { value: tuningOptions[0], number: '01', title: tuningOptions[0], detail: 'IN-SHOP / HUB DYNO', text: 'For high-power cars or traction issues. The dyno connects directly to the driven hubs.' },
+  { value: tuningOptions[1], number: '02', title: tuningOptions[1], detail: 'IN-SHOP / MUSTANG MD500', text: 'For all-wheel-drive cars. We’ll check your drivetrain and tire sizes for the Mustang MD500.' },
+  { value: tuningOptions[2], number: '03', title: tuningOptions[2], detail: 'YOUR VEHICLE / YOUR LOCATION', text: 'Work with us from your location. We’ll check your ECU and logging software first.' },
+  { value: tuningOptions[3], number: '04', title: tuningOptions[3], detail: 'START WITH A CONVERSATION', text: 'Tell us what you drive and what you’d like to change. We’ll recommend a tuning option.' },
 ];
 
 function Field({ label, name, required = false, children, wide = false, hint, ...props }) {
@@ -57,10 +57,10 @@ export default function RequestTune() {
 
   return <div className="tune-page">
     <section className="tune-intro tune-shell" aria-labelledby="tune-title">
-      <a className="tune-back" href="/">EFItrix <span aria-hidden="true">/</span> Tuning inquiries</a>
-      <p className="tune-kicker">THE COMBINATION COMES FIRST</p>
+
+      <p className="tune-kicker">EFItrix / Tuning inquiries</p>
       <h1 id="tune-title">Request <span>a tune.</span></h1>
-      <p className="tune-lede">Tell us what you are building, how you use it, and where you want to take it. We will review your setup and discuss the right approach.</p>
+      <p className="tune-lede">Choose a service below or select “Help me choose.” We’ll review your setup and discuss pricing and timing before you book.</p>
       <div className="tune-intro-meta"><span>HUB DYNO</span><span>MUSTANG MD500 AWD</span><span>REMOTE CALIBRATION</span></div>
     </section>
 
@@ -68,8 +68,8 @@ export default function RequestTune() {
       {status === 'success' ? <div className="tune-success" role="status" ref={statusRef} tabIndex="-1">
         <span className="tune-success-mark" aria-hidden="true">✓</span>
         <p className="tune-kicker">REQUEST RECEIVED</p>
-        <h2>Let’s talk about your setup.</h2>
-        <p>We received your tuning request. We’ll review the details and follow up using your preferred contact method.</p>
+        <h2>We received your request.</h2>
+        <p>We’ll review your setup and follow up by {contact === 'Phone' ? 'phone' : 'email'} to discuss next steps. Your appointment is still to be confirmed.</p>
         <p className="tune-muted">We’ll confirm vehicle suitability, pricing and availability with you before scheduling an appointment.</p>
         <div className="tune-success-actions"><a className="tune-submit" href="/tuning-prep">View the tuning prep checklist <span aria-hidden="true">→</span></a><button type="button" className="tune-text-button" onClick={() => { setStatus('idle'); chooseService(''); setContact('Email'); setFormKey(key => key + 1); }}>Start another request</button></div>
       </div> : <form key={formKey} name={TUNE_FORM_NAME} method="POST" action="/__forms.html" data-netlify="true" netlify-honeypot="bot-field" onSubmit={handleSubmit} onInput={event => {
@@ -83,8 +83,8 @@ export default function RequestTune() {
         <input type="hidden" name="source" value="Request a Tune website preview" />
         <p hidden><label>Leave this field empty<input name="bot-field" tabIndex="-1" autoComplete="off" /></label></p>
         <fieldset id="tune-choices" className="tune-service-picker" disabled={status === 'sending'}>
-          <legend><span className="tune-step">01</span> Where should we start?</legend>
-          <p className="tune-helper">{service ? <a className="inline-action" href="#tune-details">Continue to your vehicle details ↓</a> : 'Choose a service to open the form. We’ll confirm the details with you.'}</p>
+          <legend><span className="tune-step">01</span> Choose a tuning service</legend>
+          <p className="tune-helper">{service ? <a className="inline-action" href="#tune-details">Continue to your vehicle details ↓</a> : 'Select one option to open the vehicle form.'}</p>
           <div className="tune-options">{options.map(option => <label className={`tune-option${service === option.value ? ' selected' : ''}`} key={option.value}>
             <input type="radio" name="service" value={option.value} required checked={service === option.value} onChange={event => {
               chooseService(option.value);
@@ -130,7 +130,7 @@ export default function RequestTune() {
                   </Field>
                 </div>
                 <details className="tune-extra"><summary>Add build details <span>Optional, but useful</span></summary><div className="tune-fields">
-                  <Field label="Induction" name="induction"><select id="tune-induction" name="induction" defaultValue=""><option value="">Select if known</option><option>Naturally aspirated</option><option>Supercharged</option><option>Turbocharged</option><option>Nitrous</option><option>Other / not sure</option></select></Field>
+                  <Field label="Induction" name="induction"><select id="tune-induction" name="induction" defaultValue=""><option value="">Select if known</option><option>Naturally aspirated</option><option>Supercharged</option><option>Turbocharged</option><option>Twin-charged</option><option>Nitrous</option><option>Other / not sure</option></select></Field>
                   <Field label="Transmission / drivetrain" name="transmission" maxLength="200" placeholder="e.g. manual, AWD" />
                   <Field label="Key modifications" name="modifications" wide><textarea id="tune-modifications" name="modifications" rows="3" maxLength="6000" placeholder="Camshaft, heads, compression, boost, injectors, fuel system, exhaust, etc." /></Field>
                   <Field label="Current issues or concerns" name="current-issues" wide><textarea id="tune-current-issues" name="current-issues" rows="3" maxLength="4000" placeholder="Drivability concerns, warning lights, known mechanical issues, or previous tuning work." /></Field>

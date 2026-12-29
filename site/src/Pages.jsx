@@ -34,24 +34,53 @@ function Next({ title = 'Ready to talk about your build?', children }) {
   </>}</div></div>;
 }
 
+const tuningServices = [
+  ['hub', 'Hub dyno tuning', 'High-power builds', 'If the tires spin before the engine reaches full load, the pull tells us more about grip than power. Connecting directly to the hubs lets us repeat the run as we refine fuel and timing.', 'Request hub tuning'],
+  ['awd', 'AWD chassis dyno tuning', 'All-wheel drive', 'On the Mustang MD500, both axles drive rollers with the wheels installed. We can test how your car responds under load. Send us your drivetrain and tire sizes so we can check fit before you make the trip.', 'Request AWD tuning'],
+  ['remote', 'Remote tuning', 'At your location', 'A stumble that only happens on a warm restart can be hard to reproduce in the shop. Tell us when it happens. We’ll check ECU compatibility, walk you through logging and review the data with you.', 'Request remote tuning'],
+];
+
+function shopInquiry(subject, part, detail, type = 'general') {
+  return emailLink(subject + ' inquiry', type, `Name and contact info:\nVehicle and engine:\n${part}:\n${detail}:\nQuestions or goals:\n`);
+}
+
 export function Services() {
   return <>
-    <Intro label="EFItrix / Services" title="Tuning & development">
-      Choose the type of testing that fits your vehicle, or tell us what needs attention and we’ll help you decide.
-    </Intro>
-    <div className="shell page-body">
-      <div className="page-links"><Action href={requestLink(3)} primary>Help me choose</Action><Action href="/equipment">Equipment & facilities</Action><Action href="/tuning-prep">Tuning prep checklist</Action></div>
+    <section className="shell shop-lead service-lead">
+      <div>
+        <p className="eyebrow">EFItrix / Services</p>
+        <h1>Tuning &amp; development</h1>
+        <p>Does it stumble pulling out of the driveway? Does the power fall off at the top of a gear? Tell us where you feel it. That’s where we start looking in the data.</p>
+        <a className="text-link" href={requestLink(3)}>Help me choose a tuning service <span aria-hidden="true">→</span></a>
+      </div>
+      <figure className="shop-scene"><ShopPhoto id="c6z-lingenfelter" first />
+        <figcaption>2008 Lingenfelter Corvette Z06 · 700 whp on motor alone</figcaption>
+      </figure>
+    </section>
+    <div className="shell">
+      <nav className="shop-jumps" aria-label="Services">
+        <a href="#tuning">Tuning options</a><a href="#airflow">Porting</a>
+        <a href="#ecu">Diagnostics</a><a href="#fuel">Injectors</a>
+        <a href="#build">Engine builds</a><a href="#track">Track support</a>
+      </nav>
+    </div>
+    <div className="shell page-body services-body">
+      <h2 id="tuning">Where should we tune your car?</h2>
+      <div className="service-options">{tuningServices.map(([id, name, use, detail, action], i) =>
+        <section id={id} key={id}>
+          <p className="eyebrow">{use}</p><h3>{name}</h3>
+          <p>{detail}</p><Action href={requestLink(i)}>{action}</Action>
+        </section>
+      )}</div>
+      <div className="page-links"><Action href="/equipment#dynos">Compare the dynos</Action><Action href="/tuning-prep">Tuning prep checklist</Action></div>
       <Rows entries={[
-        ['hub', 'Hub dyno tuning', 'Direct hub coupling takes tire slip out of the measurement. We can hold a load point or run a sweep to work through fueling, timing and drivability on high-power or traction-limited builds.', 'Request hub dyno tuning', requestLink(0)],
-        ['awd', 'AWD chassis dyno tuning', 'Our Mustang MD500 adds an in-shop option for all-wheel-drive vehicles. Share your model, drivetrain, tire setup and goals so we can confirm suitability and scheduling.', 'Request AWD chassis dyno tuning', requestLink(1)],
-        ['remote', 'Remote tuning', 'We start by checking ECU and logging software compatibility. We review your current file, look at idle and cruise logs and agree on the next test before making a revision.', 'Request remote tuning', requestLink(2)],
-        ['airflow', 'Airflow & cylinder heads', 'Compare intake and exhaust flow across valve lift on the SuperFlow SF-600. We use that data to guide port and chamber development, compare cylinder heads and evaluate changes to the induction system.', 'Discuss airflow testing', emailLink('Discuss airflow testing')],
-        ['ecu', 'ECU strategy & diagnostics', 'Factory and standalone ECU work includes torque modeling, drivability, cylinder diagnostics, gear- or speed-based boost control, flex fuel, race fuel and engine protection strategies.', 'Discuss ECU support', emailLink('Discuss ECU support', 'tuning')],
-        ['fuel', 'Injectors & fuel systems', 'Cleaning, flow matching and spray pattern checks help identify differences between injectors. We can also review fuel system compatibility when switching to ethanol or race fuel.', 'See injector equipment', '/equipment#injectors'],
-        ['build', 'Engine & race car development', 'From planning an engine combination to assembling a race car, we support component inspection, ultrasonic and hot tank cleaning, rotating assembly balancing and calibration matched to the hardware.', 'Discuss a build', emailLink('Discuss a build')],
-        ['track', 'Track & competition support', 'Bring the data and the driver’s notes. We review logs from each session, look at where the car behaves differently and plan the next calibration change.', 'Ask about track support', emailLink('Ask about track support')],
+        ['airflow', 'Airflow & cylinder heads', 'A bigger port isn’t always a better match for your cam. We check intake and exhaust flow through the lift range on our SuperFlow SF-600. Send us the head casting, cam specs and intended RPM range so we can talk through your combination.', 'Email us about porting', shopInquiry('Porting and airflow', 'Cylinder head or intake', 'Cam specs and RPM range')],
+        ['ecu', 'ECU strategy & diagnostics', 'When the throttle closes mid-pull, we look at what the driver requested, what the ECU allowed and which limit came into play. We work with factory controls and standalone systems including MoTeC, Haltech, FuelTech and Holley on torque management, boost control, flex fuel and engine protection.', 'Email us about ECU support', shopInquiry('ECU support', 'ECU and software', 'When the issue occurs', 'tuning')],
+        ['fuel', 'Injectors & fuel systems', 'One cylinder running lean can be a fuel delivery problem. We check injector flow and spray patterns side by side and review pump and injector capacity for the fuel you plan to run.', 'Email us about injector service', shopInquiry('Injector service', 'Injector part number and quantity', 'Current and planned fuel')],
+        ['build', 'Engine & race car development', 'The gearing, fuel and way you use the car all influence where the engine needs to make torque. We plan around that RPM range, from component selection and rotating assembly balancing through assembly and calibration.', 'Email us about a build', shopInquiry('Engine build', 'Current parts', 'Intended use and timeframe')],
+        ['track', 'Track & competition support', 'If the car falls flat coming out of the same corner every lap, tell us which corner and which gear. We can line up the driver’s notes with the logs, compare sessions and plan a change for the next outing.', 'Email us about track support', shopInquiry('Track support', 'Event and date', 'ECU and logging equipment')],
       ]} />
-      <Next />
+      <Next title="Want to see the work?"><Action primary href="/our-work">Explore our work</Action><Action href="/contact">Contact EFItrix</Action></Next>
     </div>
   </>;
 }
@@ -62,7 +91,7 @@ export function Equipment() {
       <div>
         <p className="eyebrow">Inside EFItrix / Germansville, PA</p>
         <h1>Equipment <br />&amp; facilities</h1>
-        <p>Choose a dyno for a complete vehicle or see how we test individual parts before they go back on the engine.</p>
+        <p>A dyno pull shows where torque drops off. A flow bench can show where a port stops gaining airflow. An injector test can tell us whether one cylinder is getting less fuel. Each test answers a different question about your build.</p>
         <a className="text-link" href="#dynos">Compare the dynos <span aria-hidden="true">↓</span></a>
       </div>
       <figure className="shop-scene"><ShopPhoto id="viper-hub" first />
@@ -75,22 +104,22 @@ export function Equipment() {
         <section id="hub">
           <p className="eyebrow">01 / Direct hub connection</p>
           <h3>High-capacity hub dyno</h3>
-          <p>The dyno bolts to the hubs in place of the driven wheels. That takes tire slip out of the test when a high-power car struggles for traction.</p>
+          <p>We bolt the dyno to the driven hubs in place of the wheels. That removes tire slip from the measurement so we can compare back-to-back pulls or hold a specific load to trace a hesitation.</p>
           <dl>
-            <dt>Rating</dt><dd>2,500 hp · 250 mph</dd>
-            <dt>Testing</dt><dd>Steady-state load points and sweeps</dd>
-            <dt>Setup</dt><dd>Vehicle weight, tire size and wind resistance</dd>
+            <dt>Best fit</dt><dd>High-power or traction-limited cars</dd>
+            <dt>Setup</dt><dd>Direct hub connection · rated at 2,500 hp and 250 mph</dd>
+            <dt>Send us</dt><dd>Drivetrain, tire size and recent changes</dd>
           </dl>
           <Action href={requestLink(0)}>Request hub dyno tuning</Action>
         </section>
         <section id="awd">
           <p className="eyebrow">02 / All-wheel drive</p>
           <h3>Mustang MD500 chassis dyno</h3>
-          <p>The vehicle runs on rollers with its wheels installed. Send us the vehicle and drivetrain details so we can check the fit before booking a session.</p>
+          <p>Both axles drive rollers with the wheels in place. We can test an AWD car in the shop and compare how it responds at the same point in a gear after a calibration change.</p>
           <dl>
-            <dt>Vehicle</dt><dd>Year, make and model</dd>
-            <dt>Drivetrain</dt><dd>AWD system and transmission</dd>
-            <dt>Tires</dt><dd>Front and rear tire sizes</dd>
+            <dt>Best fit</dt><dd>All-wheel-drive vehicles, subject to fit</dd>
+            <dt>Setup</dt><dd>Front and rear rollers · wheels installed</dd>
+            <dt>Send us</dt><dd>AWD system, transmission and tire sizes front and rear</dd>
           </dl>
           <Action href={requestLink(1)}>Request AWD chassis dyno tuning</Action>
         </section>
@@ -104,7 +133,7 @@ export function Equipment() {
         <div>
           <p className="eyebrow">Airflow development</p>
           <h2>SuperFlow SF-600 flow bench</h2>
-          <p>How much air moves through the port as the valve opens? We measure intake and exhaust flow at several valve lifts, then repeat the test after porting. The shape of the curve helps guide cylinder head work and camshaft selection.</p>
+          <p>The valve passes through mid-lift twice, once as it opens and again as it closes. We test the same port at several lifts before and after shaping it. That tells us whether a gain at peak lift came at the expense of airflow elsewhere in the range your cam actually uses.</p>
           <div className="page-links"><Action href="/our-work#cylinder-heads">See porting work</Action><Action href="/services#airflow">Airflow services</Action></div>
         </div>
       </section>
@@ -116,13 +145,13 @@ export function Equipment() {
         <div>
           <p className="eyebrow">Engine development</p>
           <h2>From machining to assembly</h2>
-          <p>Our Gen 3 Viper intake starts with two banks of machined runners and ten individual throttle bodies. See how the parts fit together, or look inside the engine builds in our shop.</p>
+          <p>On our Gen 3 Viper prototype, ten throttle bodies share space with two fuel rails and two banks of curved stacks. A trial assembly lets us check how the linkage moves and where the rails sit before the intake goes on the engine.</p>
           <div className="page-links"><Action href="/new-products#viper-itb">View the intake</Action><Action href="/our-work#engine-builds">Engine builds</Action></div>
         </div>
       </section>
       <h2 className="shop-support">Injector service &amp; shop tools</h2>
       <Rows entries={[
-        ['injectors', 'ASNU injector testing', 'We clean and test direct, port and side-feed injectors. The equipment supports 12–120 V injector drive, digital flow balance checks and spray pattern analysis.', 'Ask about injector testing', emailLink('Ask about injector testing')],
+        ['injectors', 'ASNU injector testing', 'Two injectors can deliver the same volume and produce very different spray patterns. We check both on our ASNU bench, clean the set and compare each injector with the others. We service direct, port and side-feed injectors with 12–120 V drive capability.', 'Email us about injector testing', shopInquiry('Injector testing', 'Injector part number and quantity', 'Fuel and symptoms')],
         ['ultrasonic', 'Ultrasonic cleaning', 'Ultrasonic cleaning helps remove carbon, oil residue and contamination from internal passages in injectors, housings and small engine components.'],
         ['hot-tank', 'Industrial hot tank', 'We degrease engine blocks, heads and large castings to remove oil, grease and gasket residue before inspection, machining or assembly.'],
         ['laser', '50 W fiber laser', 'We use the xTool fiber laser to mark timing references, part identification and shop or race car logos on steel and aluminum.'],
@@ -138,11 +167,11 @@ export function Work() {
     <div className="shell page-body">
       <h2 className="methods">How we compare results</h2>
       <Rows entries={[
-        ['dyno-testing', 'Where did the runs split?', 'We line up the runs by engine speed and look for the first point where torque changes. Comparing boost, lambda, fuel pressure and timing at that point helps narrow down what to check next.', 'Compare dyno options', '/services'],
+        ['dyno-testing', 'Where did the runs split?', 'We line up the runs by engine speed and look for the first point where torque changes. Comparing boost, lambda, fuel pressure and timing at that point helps narrow down what to check next.', 'Compare dyno options', '/equipment#dynos'],
         ['head-testing', 'Did the port change help?', 'We compare the same port at the same valve lifts before and after a change. Looking across the lift range can reveal a loss lower in the curve even when peak airflow improves.', 'See the flow bench', '/equipment#airflow'],
         ['fuel-testing', 'Is one cylinder different?', 'A set of injectors can look fine at a glance. Comparing flow and spray patterns side by side can help identify a mismatch before changing the calibration.', 'See injector testing', '/equipment#injectors'],
       ]} />
-      <Next title="More from the shop"><Action primary href="https://www.instagram.com/efitrix_tuning">Follow @efitrix_tuning</Action><Action href="/contact">Discuss your project</Action></Next>
+      <Next title="Have a project in mind?"><Action primary href="/contact">Discuss your project</Action><Action href="https://www.instagram.com/efitrix_tuning">Follow @efitrix_tuning</Action></Next>
     </div>
   </>;
 }
@@ -150,12 +179,14 @@ export function Work() {
 export function Contact() {
   return <>
     <Intro label="EFItrix / Germansville, Pennsylvania" title="Contact EFItrix">
-      Tell us about the vehicle, the work you have in mind and when you need it. We typically respond within 24 hours.
+      Use the tuning form for calibration and dyno time. For parts, porting or fuel pricing, choose an email option below. We typically respond within 24 hours.
     </Intro>
     <div className="shell page-body">
       <div className="page-links"><Action primary href="tel:+14846331483">484-633-1483</Action><Action href={emailLink('General inquiry')}>{inbox.general}</Action><Action href="https://www.instagram.com/efitrix_tuning">@efitrix_tuning</Action></div>
       <Rows entries={[
-        ['tuning', 'Tuning & dyno time', 'For hub dyno, Mustang MD500 AWD and remote tuning requests, send us your vehicle details through the form. Choose “Help me choose” if you’re unsure where to start.', 'Request a tune', '/request-tune'],
+        ['tuning', 'Tuning & dyno time', <>Go straight to the vehicle form for your service.
+          <span className="fuel-contact-links">{['Hub dyno', 'Mustang MD500 AWD', 'Remote tuning', 'Help me choose'].map((label, i) =>
+            <a key={label} className="inline-action" href={requestLink(i)}>{label}</a>)}</span></>],
         ['fuels', 'Race fuels', <>Choose a brand to open a quote email. Include your current fuel, vehicle and quantity.
           <span className="fuel-contact-links">
             <a className="inline-action" href={fuelEmail('Request a Fuel Factory quote', 'Fuel Factory')}>Request a Fuel Factory quote</a>
@@ -163,7 +194,7 @@ export function Contact() {
           </span>
           Need help choosing? See <a className="inline-action" href="/fuel-factory#fuel-support">Fuel Factory</a> or <a className="inline-action" href="/race-fuels/vp#fuel-support">VP Racing Fuels</a>.
         </>],
-        ['shop', 'Shop services & partnerships', 'For airflow work, injector service, build planning or a vendor inquiry, include your name, contact information and what you’d like to discuss.', 'Email EFItrix', emailLink('Email EFItrix')],
+        ['shop', 'Shop services & partnerships', 'For airflow work, injector service, build planning or a vendor inquiry, include your name, contact information and what you’d like to discuss.', 'Email EFItrix', shopInquiry('Shop services', 'Parts or services needed', 'Timing')],
       ]} />
     </div>
   </>;

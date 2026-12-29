@@ -12,10 +12,10 @@ const services = [
   ['Airflow development', 'Compare intake and exhaust flow on the SuperFlow SF-600 to see where a cylinder head or port change makes a difference.', 'Explore airflow services', '/services#airflow'],
 ];
 const steps = [
-  ['Tell us about the build', 'Your vehicle, modifications, intended use, and what you want to improve.'],
-  ['Choose the approach', 'Discuss the right service and what needs to be ready before work begins.'],
-  ['Test and calibrate', 'Evaluate the combination and use the available data to guide changes.'],
-  ['Review the result', 'Talk through the findings and the next steps for your setup.'],
+  ['Tell us about the build', 'Share what you drive, what you’ve changed and how the car behaves.'],
+  ['Choose the approach', 'We’ll confirm compatibility, pricing and what to prepare before scheduling.'],
+  ['Test and calibrate', 'We’ll compare the logs with what you feel behind the wheel and refine the tune.'],
+  ['Review the result', 'We’ll walk you through what changed and what to monitor on your next drive.'],
 ];
 
 export function ProductsSection({ standalone = true }) {
@@ -82,7 +82,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section process-section" aria-labelledby="process-title"><div className="shell"><div className="section-heading"><div><p className="eyebrow">04 / Getting started</p><h2 id="process-title">A clear path forward.</h2></div><p className="section-intro">From the first conversation to reviewing your results, here’s what to expect.</p></div><ol className="process-grid">{steps.map(([title, text], index) => <li key={title}><span className="process-number">0{index + 1}</span><h3>{title}</h3><p>{text}</p></li>)}</ol></div></section>
+      <section className="section process-section" aria-labelledby="process-title"><div className="shell"><div className="section-heading"><div><p className="eyebrow">04 / Getting started</p><h2 id="process-title">From inquiry to calibration</h2></div><p className="section-intro">From the first conversation to reviewing your results, here’s what to expect.</p></div><ol className="process-grid">{steps.map(([title, text], index) => <li key={title}><span className="process-number">0{index + 1}</span><h3>{title}</h3><p>{text}</p></li>)}</ol></div></section>
 
       <ProductsSection standalone={false} />
       <RaceFuelsSection />

@@ -3,7 +3,7 @@ import Photo from './Photo.jsx';
 
 const nav = [
   ['Home', '/'], ['Services', '/services'], ['New Products', '/new-products'],
-  ['Our Work', '/our-work'], ['About', '/about'],
+  ['Equipment', '/equipment'], ['Our Work', '/our-work'], ['About', '/about'],
   ['RACE FUELS', [['Fuel Factory', '/fuel-factory'], ['VP', '/race-fuels/vp']]],
   ['Contact', '/contact'],
   ['Tuning', [['Request a Tune', '/request-tune'], ['Tuning Prep Checklist', '/tuning-prep'],
@@ -44,7 +44,9 @@ export function SiteHeader({ path }) {
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
     <div className="preview-strip"><div className="shell"><span><i /> Website design preview</span><span>EFItrix / Germansville, PA</span></div></div>
-    <header className="site-header" ref={header} onKeyDown={escape}>
+    <header className="site-header" ref={header} onKeyDown={escape} onBlur={event => {
+      if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeAll();
+    }}>
       <div className="shell header-inner">
         <a href="/" className="brand" aria-label="EFItrix home"><Photo src={logo} logo sizes="150px" /></a>
         <button className="menu-button" ref={mobile} type="button" aria-expanded={menu} aria-controls="primary-nav"
@@ -55,7 +57,10 @@ export function SiteHeader({ path }) {
             const id = label.toLowerCase().replace(' ', '-') + '-menu';
             const expanded = open === id;
             return <div key={id} className="tuning-dropdown"
-              onBlur={event => { if (expanded && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(null); }}>
+              onBlur={event => {
+                // Closing on pointer focus shifts the next mobile item before its click lands.
+                if (expanded && !mobile.current?.offsetWidth && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(null);
+              }}>
               <button className="tuning-toggle" type="button" aria-expanded={expanded} aria-controls={id}
                 data-active={target.some(([, href]) => href === path)} onClick={() => setOpen(expanded ? null : id)}>
                 {label} <svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="m2 4 4 4 4-4" /></svg>
@@ -64,7 +69,7 @@ export function SiteHeader({ path }) {
             </div>;
           })}
         </nav>
-        <a className="header-cta" href="/request-tune">Discuss your build <span aria-hidden="true">↗</span></a>
+        <a className="header-cta" href="/request-tune">Request a tune <span aria-hidden="true">↗</span></a>
       </div>
     </header>
   </>;

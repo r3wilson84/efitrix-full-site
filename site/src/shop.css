@@ -29,9 +29,8 @@
 .shop-open:hover>span:last-child,.shop-open:focus-visible>span:last-child { background:var(--orange); color:#101112 }
 .shop-shot { display:block; aspect-ratio:16/9; overflow:hidden }
 .shop-cars .shop-shot { aspect-ratio:3/2 }
-.shop-manifolds .shop-shot,.shop-ports .shop-shot { aspect-ratio:4/3 }
+.shop-ports .shop-shot { aspect-ratio:4/3 }
 .shop-engines .shop-shot { aspect-ratio:3/4 }
-.shop-manifolds .shot-holley-finished img { transform:scale(1.12); transform-origin:44% center }
 .shop-ports .shot-gen5-exhaust-runner img,.shop-ports .shot-gen5-exhaust-guide img { object-position:50% 68% }
 .shop-shot img { width:100%; height:100%; object-fit:cover; filter:contrast(1.035) brightness(1.045) }
 .shot-viper-special img,.shot-camaro-ls3 img { filter:none }
@@ -64,4 +63,49 @@ body:has(.shop-dialog[open]) { overflow:hidden }
   .shop-ports h3 { font-size:21px }
   .shop-engines .shop-shot { aspect-ratio:1 }
   .shop-tools { padding:8px; gap:8px }
+}
+
+.project-heading { display:grid; grid-template-columns:1fr 1.1fr; align-items:end; gap:20px 5%; padding:48px 0 28px }
+.work-inquiry+.project-heading,.manifold-detail+.project-heading { border-top:1px solid var(--line); margin-top:32px }
+.project-heading h2 { margin:12px 0 0 }
+.project-heading>p,.project-grid article>p:last-child,.manifold-detail p:not(.eyebrow) { color:#bcc5c9; line-height:1.6; max-width:62ch }
+.project-grid,.holley-pair { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--gap) }
+.project-grid article { border-bottom:1px solid #43484b; padding-bottom:24px }
+.project-grid .shop-shot { aspect-ratio:1.46 }
+.project-stat { font:600 clamp(40px,4.5vw,64px)/1 'Barlow Condensed',Arial,sans-serif; margin:18px 0 10px; color:#ff853f; font-variant-numeric:tabular-nums }
+.project-stat span { font-size:.55em }
+.project-grid h3,.manifold-detail h3,.more-projects { font:600 clamp(26px,2.3vw,34px)/1.1 'Barlow Condensed',Arial,sans-serif; margin:0 0 10px }
+.more-projects { margin:36px 0 22px }
+.holley-pair { grid-template-columns:1fr 1fr }
+.holley-pair figure { margin:0 }
+.holley-pair figcaption { display:flex; justify-content:space-between; align-items:center; padding:15px 0; border-top:2px solid var(--orange); font-size:20px; font-weight:600 }
+.holley-pair figcaption span { color:#b8c1c5; font-size:15px; font-weight:500 }
+.holley-pair .shop-shot { aspect-ratio:1.45 }
+.holley-pair .shot-holley-port img { object-position:50% 56% }
+.holley-pair .shot-holley-finished img { transform:scale(1.13); transform-origin:40% 50% }
+.manifold-detail { display:grid; grid-template-columns:1fr 2fr; gap:4%; align-items:center; margin-top:40px }
+.manifold-detail .shop-shot { aspect-ratio:1.55; max-height:290px }
+.manifold-detail .eyebrow { margin-bottom:12px }
+.prototypes-link { display:flex; width:fit-content }
+.shop-dialog .shop-tools { line-height:1.4 }
+.shop-dialog .shop-tools small { font-size:15px }
+.shop-dialog .shop-tools button { flex-shrink:0; padding:0 12px }
+@media(max-width:850px) {
+  .project-heading { grid-template-columns:1fr; gap:14px; padding:32px 0 22px }
+  .project-grid { grid-template-columns:1fr; gap:28px }
+  .project-grid article { display:grid; grid-template-columns:44% 1fr; column-gap:22px; align-content:center }
+  .project-grid .shop-open { grid-row:1/4; align-self:center }
+  .project-stat { margin-top:0 }
+  .manifold-detail { grid-template-columns:2fr 3fr; gap:20px }
+  .manifold-detail .shop-shot { aspect-ratio:1 }
+}
+@media(max-width:650px) {
+  .shop-jumps a { display:flex; align-items:center; min-height:44px; font-size:15px }
+  .project-grid article { display:block }
+  .project-stat { margin-top:16px }
+  .holley-pair,.manifold-detail { grid-template-columns:1fr }
+  .manifold-detail .shop-shot { aspect-ratio:1.55 }
+  .holley-pair .shop-shot { aspect-ratio:1.65 }
+  .shop-dialog .shop-tools small { font-size:14px }
+  .shop-dialog .shop-tools button { padding:0 8px }
 }

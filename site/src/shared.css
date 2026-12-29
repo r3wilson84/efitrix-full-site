@@ -113,3 +113,12 @@ summary { cursor:pointer }
 @media(prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto!important; transition:none!important }
 }
+
+@media(min-width:1051px) and (max-width:1190px) {
+  .site-header .nav { gap:12px }
+  .site-header .nav,.site-header .tuning-toggle { font-size:13px }
+}
+@media(max-width:1050px) {
+  .site-header .nav.open { padding-bottom:max(24px,env(safe-area-inset-bottom)) }
+  .site-header .nav .tuning-menu a { min-height:46px; white-space:normal }
+}

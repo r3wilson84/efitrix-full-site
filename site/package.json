@@ -8,6 +8,7 @@
     "dev": "vite --host 127.0.0.1",
     "prebuild": "node scripts/prepare-public.mjs && npm test",
     "build": "vite build",
+    "postbuild": "node scripts/page-heads.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test scripts/*.test.mjs"
   },
