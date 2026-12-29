@@ -1,6 +1,6 @@
 // Recovered secondary pages remain intact until their original source is found.
 // New homepage styles and React runtime load only on the new homepage.
-if (window.location.pathname === '/') {
+if (window.location.pathname === '/' || window.location.pathname === '/new-products') {
   Promise.all([import('./Home.jsx'), import('./home.css'), import('react'), import('react-dom/client')])
     .then(([{ default: Home }, , React, { createRoot }]) => {
       createRoot(document.getElementById('root')).render(React.createElement(Home));
@@ -14,7 +14,7 @@ if (window.location.pathname === '/') {
     const anchor = event.target.closest('a');
     if (!anchor || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || anchor.target === '_blank') return;
     const target = new URL(anchor.href);
-    if (target.origin === location.origin && target.pathname === '/') {
+    if (target.origin === location.origin && (target.pathname === '/' || target.pathname === '/new-products')) {
       event.preventDefault();
       event.stopImmediatePropagation();
       location.assign(target.href);
