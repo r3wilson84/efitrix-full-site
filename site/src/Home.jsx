@@ -3,7 +3,6 @@ import { RaceFuelsSection } from './RaceFuels.jsx';
 
 import { requestLink, emailLink, inbox } from './site.mjs';
 import { Prototype } from './ShopGallery.jsx';
-import Photo from './Photo.jsx';
 
 const Arrow = ({ diagonal = false }) => <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M4 12h15m-6-6 6 6-6 6'} /></svg>;
 const services = [
@@ -31,11 +30,14 @@ export function ProductsSection({ standalone = true }) {
 export default function Home() {
   return <>
       <section className="hero" aria-labelledby="hero-title">
-        <Photo className="hero-image" src="/images/banners/about-banner.png" sizes="(max-width: 900px) 100vw, 65vw" />
         <div className="hero-grid" aria-hidden="true" />
         <div className="shell hero-content">
           <p className="eyebrow"><span /> EFItrix / Germansville, Pennsylvania</p>
           <h1 id="hero-title">Precision tuning.<br /><em>Backed by<br className="desktop-break" /> real data.</em></h1>
+          <div className="hero-photo">
+            <img className="hero-image" src="/shop/viper-special.jpg" width="1672" height="941"
+              alt="Black special edition Gen 5 Viper with red pinstripes" />
+          </div>
           <p className="hero-description">Hub and AWD chassis dyno tuning in Germansville, PA. Remote calibration and airflow development for street and competition builds.</p>
           <div className="hero-actions"><a className="button primary" href="/request-tune">Request a tune <Arrow diagonal /></a><a className="text-link" href="#services">Explore our services <Arrow /></a></div>
           <p className="hero-location">IN THE SHOP & REMOTELY <span>•</span> STREET / TRACK / COMPETITION</p>
