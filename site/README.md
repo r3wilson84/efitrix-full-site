@@ -8,4 +8,6 @@ The Viper image is recovered illustrative branding, not evidence of a customer p
 
 Homepage contact buttons open an email draft or dialer. The recovered Request a Tune page remains unfinished and has not been promoted as a working submission flow.
 
+Fuel Factory and VP include a detailed fuel support section with brand-specific consultation and quote email drafts. Subjects match the clicked action and bodies prompt for the customer's setup. `/?fuel=quote#race-fuels` opens the homepage's quote tab directly. On recovered pages, cross-page navigation reloads the destination so route-specific support sections mount consistently.
+
 The local dependency directory may be linked to an existing installation for recovery work. It is ignored and is not part of the project source.
