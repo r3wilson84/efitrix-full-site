@@ -65,11 +65,14 @@ test('customer links resolve to known paths and named page sections', () => {
   assert.doesNotMatch(sources, /href=["']#["']|mailto:[^"']+@efitrix\.com|Replace placeholders|Swap in real PDF/);
 });
 
-test('gallery has fourteen distinct shop photos and working waiver links', () => {
+test('gallery has all 27 distinct photos, paired Holley views and working waiver links', () => {
   const gallery = read('src/ShopGallery.jsx');
   const ids = [...gallery.matchAll(/^  \['([a-z0-9-]+)', '/gm)].map(m => m[1]);
-  assert.equal(ids.length, 14);
-  assert.equal(new Set(ids).size, 14);
+  assert.equal(ids.length, 27);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.ok(ids.includes('holley-port'));
+  assert.equal(ids[ids.indexOf('holley-port') + 1], 'holley-finished');
+  assert.equal(ids.filter(id => id.startsWith('cover-')).length, 4);
   for (const id of ids) {
     const bytes = readFileSync(new URL('../public/shop/' + id + '.jpg', import.meta.url));
     assert.equal(bytes.readUInt16BE(), 0xffd8);
