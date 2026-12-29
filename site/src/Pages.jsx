@@ -182,7 +182,7 @@ export function About() {
         </figure>
         <div>
           <p className="eyebrow">Ryan Wilson / Owner &amp; lead calibrator</p>
-          <h2>Why Ryan learned to tune</h2>
+          <h2>How a passion for innovation became a career</h2>
           <p>Ryan wanted his twin-charged car to drive smoothly around town and hold up under full power. Most tuners passed on the combination, and even after several attempts, he still didn’t have a tune that could do both. That’s one reason he decided to learn the craft himself.</p>
           <p>Over the years, Ryan took every HP Tuners course he could get his hands on and trained in person on standalone ECUs. He put those lessons to work designing, building and tuning his own systems.</p>
           <p>Today, Ryan brings 21 years of experience to EFItrix. His work ranges from calibrating street cars after a Displacement on Demand (DOD) delete to tuning race cars making 2,000 whp. He works with MoTeC, Haltech, FuelTech and Holley engine management systems.</p>
