@@ -28,16 +28,19 @@ export function ProductsSection({ standalone = true }) {
 }
 
 export default function Home() {
-  const showPair = new URLSearchParams(window.location.search).get('hero') === 'pair';
+  const hero = new URLSearchParams(window.location.search).get('hero');
+  const showPair = hero === 'pair';
+  const overlay = !showPair && hero !== 'split';
+  const photo = showPair ? '/shop/viper-c7-z06.jpg' : '/shop/viper-gt500-c7-z06.jpg';
   return <>
-      <section className="hero" aria-labelledby="hero-title">
+      <section className={overlay ? 'hero hero-overlay' : 'hero'} aria-labelledby="hero-title">
         <div className="hero-grid" aria-hidden="true" />
         <div className="shell hero-content">
           <p className="eyebrow"><span /> EFItrix / Germansville, Pennsylvania</p>
           <h1 id="hero-title">Precision tuning.<br /><em>Backed by<br className="desktop-break" /> real data.</em></h1>
-          <div className="hero-photo">
+          <div className="hero-photo" style={overlay ? { '--scene': `url("${photo}")` } : undefined}>
             <img className="hero-image" width="1921" height="819"
-              src={showPair ? '/shop/viper-c7-z06.jpg' : '/shop/viper-gt500-c7-z06.jpg'}
+              src={photo}
               alt={showPair
                 ? 'Composite of a black Gen 5 Viper and electric blue C7 Corvette Z06 with the Z07 package angled nose to nose'
                 : 'Composite of an orange 2020 Shelby GT500 flanked by a black special edition Gen 5 Viper and an electric blue C7 Corvette Z06 with the Z07 package'} />
