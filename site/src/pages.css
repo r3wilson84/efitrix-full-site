@@ -104,7 +104,8 @@
   .prep-row input { width:11pt; height:11pt }
 }
 
-.service-lead h1 { font-size:clamp(46px,5.8vw,82px) }
+.shop-lead.service-lead h1 { font-size:min(5.8vw,78px); text-wrap:balance }
+#tune-details,#tune-choices { scroll-margin-top:14px }
 .services-body>h2 { font-size:clamp(34px,4vw,54px); text-wrap:balance }
 .service-options { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(22px,3vw,50px); margin:32px 0 }
 .service-options section { display:flex; flex-direction:column; align-items:flex-start; border-top:2px solid var(--orange); padding-top:22px }
@@ -115,12 +116,12 @@
 .services-body>.page-links a,.fuel-contact-links a,.detail-row .text-link { min-height:44px; display:inline-flex; align-items:center }
 .fuel-contact-links { row-gap:0 }
 @media(max-width:850px) {
+  .shop-lead.service-lead h1 { font-size:min(14vw,72px) }
   .service-options { grid-template-columns:1fr; gap:20px; margin:24px 0 }
   .service-options section { padding-top:18px }
   .service-options a { padding-top:10px }
 }
 @media(max-width:480px) {
-  .service-lead h1 { font-size:12.5vw }
-  .shop-lead h1 { overflow-wrap:normal }
+  .shop-lead.service-lead h1 { font-size:13.5vw }
   .equipment .dyno-options { grid-template-columns:minmax(0,1fr) }
 }
