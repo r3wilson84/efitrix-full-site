@@ -87,7 +87,22 @@ export default function Home() {
       <ProductsSection standalone={false} />
       <RaceFuelsSection />
 
-      <section className="contact-section" id="contact" aria-labelledby="contact-title"><div className="shell contact-grid"><div><p className="eyebrow">Let’s get into the details</p><h2 id="contact-title">What are<br />you building?</h2><p>Tell us about your vehicle and where you want to take it.</p></div><div className="contact-actions"><a className="button primary" href="/request-tune">Request a tune <Arrow diagonal /></a><a className="contact-email" href={emailLink("EFItrix build inquiry")}>{inbox.general}</a><a className="contact-phone" href="tel:+14846331483">484-633-1483</a><span>Germansville, Pennsylvania</span></div></div></section>
+      <section className="contact-section" id="contact" aria-labelledby="contact-title">
+        <div className="shell contact-grid">
+          <div>
+            <p className="eyebrow">Let’s get into the details</p>
+            <h2 id="contact-title">What are<br />you building?</h2>
+            <p>Send us your setup for a tune, or plan a consultation, dyno session or vehicle drop-off.</p>
+          </div>
+          <div className="contact-actions">
+            <a className="button primary" href="/request-tune">Request a tune <Arrow diagonal /></a>
+            <a className="button schedule-link" href="/schedule">Schedule an appointment <Arrow diagonal /></a>
+            <a className="contact-email" href={emailLink("EFItrix build inquiry")}>{inbox.general}</a>
+            <a className="contact-phone" href="tel:+14846331483">484-633-1483</a>
+            <span>Germansville, Pennsylvania</span>
+          </div>
+        </div>
+      </section>
 
 
   </>;

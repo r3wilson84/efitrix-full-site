@@ -22,6 +22,7 @@ const pages = {
   '/contact': ['Contact EFItrix in Germansville, Pennsylvania about tuning, dyno time, engine builds, porting, injector service or race fuel pricing.', 'lineup'],
   '/race-fuels/vp': ['Ask EFItrix about VP Racing Fuels, compare X85 with pump E85 and request pricing and availability for the blend and quantity you need.', 'fuel'],
   '/fuel-factory': ['Explore Fuel Factory race fuels with EFItrix. Review F E1 specifications, compare race and pump E85 or request a blend recommendation and quote.', 'fuel'],
+  '/schedule': ['Request a quote, plan a consultation, arrange in-shop or remote dyno time, schedule a vehicle drop-off or request a change with EFItrix.', 'dyno'],
   '/request-tune': ['Send EFItrix your vehicle, ECU, fuel and goals for a hub dyno, AWD chassis dyno or remote tuning inquiry. Get help choosing the right option.', 'corvette'],
   '/tuning-prep': ['Use the printable EFItrix checklist to prepare vehicle details, mechanical checks, fuel information and logs for dyno or remote tuning.', 'dyno'],
   '/dyno': ['Download the three-page EFItrix hub dyno waiver before your appointment or contact the shop about Mustang MD500 AWD chassis dyno paperwork.', 'dyno'],

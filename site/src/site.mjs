@@ -32,6 +32,7 @@ export const titles = {
   '/contact': 'Contact the Shop in Germansville, PA',
   '/race-fuels/vp': 'VP Racing Fuels | Blend Selection & Quotes',
   '/fuel-factory': 'Fuel Factory Race Fuels | E85 & Fuel Quotes',
+  '/schedule': 'Schedule an Appointment or Request a Quote',
   '/request-tune': 'Request Hub, AWD or Remote Tuning',
   '/tuning-prep': 'Dyno & Remote Tuning Prep Checklist',
   '/dyno': 'Hub Dyno Waiver & AWD Paperwork',

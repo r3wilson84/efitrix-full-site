@@ -6,7 +6,7 @@ const nav = [
   ['Equipment', '/equipment'], ['Our Work', '/our-work'], ['About', '/about'],
   ['RACE FUELS', [['Fuel Factory', '/fuel-factory'], ['VP', '/race-fuels/vp']]],
   ['Contact', '/contact'],
-  ['Tuning', [['Request a Tune', '/request-tune'], ['Tuning Prep Checklist', '/tuning-prep'],
+  ['Tuning', [['Request a Tune', '/request-tune'], ['Schedule an Appointment', '/schedule'], ['Tuning Prep Checklist', '/tuning-prep'],
     ['Dyno Waiver', '/dyno'], ['Emissions', '/emissions']]],
 ];
 const logo = '/assets/efitrix-logo.png';

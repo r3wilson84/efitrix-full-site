@@ -182,7 +182,7 @@ export function Contact() {
       Use the tuning form for calibration and dyno time. For parts, porting or fuel pricing, choose an email option below. We typically respond within 24 hours.
     </Intro>
     <div className="shell page-body">
-      <div className="page-links"><Action primary href="tel:+14846331483">484-633-1483</Action><Action href={emailLink('General inquiry')}>{inbox.general}</Action><Action href="https://www.instagram.com/efitrix_tuning">@efitrix_tuning</Action></div>
+      <div className="page-links"><Action primary href="/schedule">Schedule an appointment</Action><Action href="tel:+14846331483">484-633-1483</Action><Action href={emailLink('General inquiry')}>{inbox.general}</Action><Action href="https://www.instagram.com/efitrix_tuning">@efitrix_tuning</Action></div>
       <Rows entries={[
         ['tuning', 'Tuning & dyno time', <>Go straight to the vehicle form for your service.
           <span className="fuel-contact-links">{['Hub dyno', 'Mustang MD500 AWD', 'Remote tuning', 'Help me choose'].map((label, i) =>
