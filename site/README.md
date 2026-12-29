@@ -1,6 +1,6 @@
 # EFItrix homepage preview
 
-Editable React/Vite homepage concept. The original deployment remains archived in the repository's recovery folder. Secondary routes use the recovered compiled application in `public/legacy/`; they have not been redesigned or reconstructed.
+Editable React/Vite homepage concept with one shared header and footer on every route. The original deployment remains archived in the repository's recovery folder. Secondary routes use the recovered compiled application in `public/legacy/`; their page content has not been redesigned or reconstructed. The preview build suppresses only the recovered app's original header/footer mounts. `src/SiteLayout.jsx` and `src/shared.css` provide the same navigation, dropdowns, branding, and footer everywhere.
 
 Run `npm install`, then `npm run dev` or `npm run build`. Publish `dist` only to the separate `efitrix-recovery-preview` project until Ryan approves production publication. Preview indexing is disabled in the HTML and response headers.
 
