@@ -21,6 +21,16 @@ export function EthanolComparison() {
 export function RaceFuelsSection() {
   const [active, setActive] = useState(0);
   const switchTab = index => { setActive(index); };
+  const showComparison = () => {
+    setActive(2);
+    window.requestAnimationFrame(() => {
+      document.getElementById('fuel-tab-2')?.focus({ preventScroll: true });
+      document.getElementById('fuel-information')?.scrollIntoView({
+        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        block: 'start',
+      });
+    });
+  };
   return <section className="race-section" id="race-fuels" aria-labelledby="race-fuels-title"><div className="shell race-shell">
     <div className="race-heading"><div><p className="race-kicker">Authorized Fuel Factory distributor / EFItrix</p><h2 id="race-fuels-title">Fuel Factory<br /><span>Race Fuels</span></h2></div><p>Fuel selection is part of the combination. Explore the blends, compare the specifications, and talk with EFItrix about the right starting point for your application.</p></div>
     <div className="race-body"><div className="race-main"><div className="race-tabs" role="tablist" aria-label="Fuel Factory information">{tabs.map((tab, index) => <button type="button" role="tab" id={`fuel-tab-${index}`} aria-controls="fuel-information" aria-selected={active === index} tabIndex={active === index ? 0 : -1} key={tab} onClick={() => switchTab(index)} onKeyDown={event => { let next = index; if (event.key === 'ArrowRight') next = (index + 1) % tabs.length; else if (event.key === 'ArrowLeft') next = (index + tabs.length - 1) % tabs.length; else if (event.key === 'Home') next = 0; else if (event.key === 'End') next = tabs.length - 1; else return; event.preventDefault(); switchTab(next); document.getElementById(`fuel-tab-${next}`).focus(); }}>{tab}</button>)}</div>
@@ -30,7 +40,7 @@ export function RaceFuelsSection() {
         {active === 2 && <EthanolComparison />}
         {active === 3 && <><h3>Read the specification. Choose with context.</h3><p>Check ethanol content, octane rating method, fuel-system compatibility, and handling requirements for the specific product.</p><div className="fuel-document-links"><a href={sources.fe1} {...external}>Fuel Factory F E1 specification <span>PDF ↗</span></a><a href="https://fuelfactoryusa.com/our-fuels/" {...external}>Fuel Factory fuel range & specifications <span>↗</span></a><a href={sources.vp} {...external}>VP X85 product specification <span>↗</span></a><a href="/fuel-factory#data">More Fuel Factory information <span>→</span></a></div></>}
       </div>
-    </div><aside className="race-sidebar"><span className="race-kicker">Get the right blend faster</span><h3>Start with<br />your setup.</h3><p>Tell us the compression, boost, fuel system, and intended use. We’ll discuss the options and confirm availability.</p><a className="race-button" href="mailto:fuel@efitrix.com?subject=Race%20Fuel%20Recommendation">Get a fuel recommendation <span aria-hidden="true">↗</span></a><a className="race-link" href="/race-fuels/vp">Explore VP Racing Fuels <span aria-hidden="true">→</span></a><button className="fuel-education-link" type="button" onClick={() => setActive(2)}>Why race E85 differs from pump E85 →</button></aside></div>
+    </div><aside className="race-sidebar"><span className="race-kicker">Get the right blend faster</span><h3>Start with<br />your setup.</h3><p>Tell us the compression, boost, fuel system, and intended use. We’ll discuss the options and confirm availability.</p><a className="race-button" href="mailto:fuel@efitrix.com?subject=Race%20Fuel%20Recommendation">Get a fuel recommendation <span aria-hidden="true">↗</span></a><button className="fuel-education-link" type="button" aria-label="Why race E85 differs from pump E85" onClick={showComparison}><span><strong>Race E85 vs. pump E85</strong><small>See what changes and why it matters</small></span><span className="education-arrow" aria-hidden="true">&rarr;</span></button><a className="race-link" href="/race-fuels/vp">Explore VP Racing Fuels <span aria-hidden="true">→</span></a></aside></div>
     <p className="race-brand-note">FUEL FACTORY / Distributed by EFItrix <span>Race fuel guidance, specifications & ordering</span></p>
   </div></section>;
 }
