@@ -172,7 +172,7 @@ export function Contact() {
 export function About() {
   return <>
     <Intro label="Germansville, Pennsylvania" title="About EFItrix" banner="about">
-      Owner and lead calibrator Ryan Wilson brings 21 years of experience to the tuning and airflow work at EFItrix.
+      At 17, Ryan Wilson built a car with both a turbocharger and a supercharger. Finding someone to tune it turned out to be the hard part.
     </Intro>
     <div className="shell page-body about-story">
       <section className="shop-feature">
@@ -182,9 +182,10 @@ export function About() {
         </figure>
         <div>
           <p className="eyebrow">Ryan Wilson / Owner &amp; lead calibrator</p>
-          <h2>How Ryan got into tuning</h2>
-          <p>Before EFItrix, Ryan worked in powersports machine shops. He came to tuning through years of designing his own systems. Getting the hardware to work together was one part of the job. The next was figuring out how to control it under load.</p>
-          <p>Ryan paired in-person training on standalone engine control units with hands-on experience tuning the systems he designed. Today, that work ranges from dialing in a street-driven Corvette to calibrating a 9.0-liter Viper on a MoTeC M150.</p>
+          <h2>Why Ryan learned to tune</h2>
+          <p>Ryan wanted his twin-charged car to drive smoothly around town and hold up under full power. Most tuners passed on the combination, and even after several attempts, he still didn’t have a tune that could do both. That’s one reason he decided to learn the craft himself.</p>
+          <p>Over the years, Ryan took every HP Tuners course he could get his hands on and trained in person on standalone ECUs. He put those lessons to work designing, building and tuning his own systems.</p>
+          <p>Today, Ryan brings 21 years of experience to EFItrix. His work ranges from calibrating street cars after a Displacement on Demand (DOD) delete to tuning race cars making 2,000 whp. He works with MoTeC, Haltech, FuelTech and Holley engine management systems.</p>
           <Action href="/our-work#dyno-cars">See the cars on the dyno</Action>
         </div>
       </section>
@@ -196,8 +197,9 @@ export function About() {
         <div>
           <p className="eyebrow">Tuning &amp; airflow research</p>
           <h2>Why the shape of a port matters</h2>
-          <p>Ryan’s background in fluid dynamics comes into play at the flow bench. A change around a valve guide can help flow when the valve is wide open and cost flow as it starts to lift. That’s why we compare the same port at several valve lifts before and after a change.</p>
-          <p>We take the same approach when you bring us a car. Tell us where you feel a hesitation or when the car stops pulling. That tells us which part of the log to examine and what to test next.</p>
+          <p>Before EFItrix, Ryan worked in powersports machine shops. That hands-on experience and his background in fluid dynamics come together at the flow bench.</p>
+          <p>A change around a valve guide can help flow when the valve is wide open and cost flow as it starts to lift. That’s why we compare the same port at several valve lifts before and after a change.</p>
+          <p>That twin-charged car still shapes how Ryan approaches a tune. How the car responds when you ease into the throttle matters just as much as what happens when you put your foot down.</p>
           <div className="page-links"><Action href="/our-work#cylinder-heads">See the port work</Action><Action href="/request-tune">Tell us about your car</Action></div>
         </div>
       </section>
