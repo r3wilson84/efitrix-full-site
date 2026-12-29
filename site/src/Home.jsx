@@ -1,11 +1,15 @@
-import React, { useEffect } from 'react';
-import { RaceFuelsSection, VPPage } from './RaceFuels.jsx';
+import React from 'react';
+import { RaceFuelsSection } from './RaceFuels.jsx';
+
+import { requestLink, emailLink, inbox } from './site.mjs';
+import Photo from './Photo.jsx';
 
 const Arrow = ({ diagonal = false }) => <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M4 12h15m-6-6 6 6-6 6'} /></svg>;
 const services = [
-  { number: '01', title: 'Hub dyno tuning', text: 'Evaluate your combination under load. Refine the calibration with controlled testing and a clear view of how the engine responds.', detail: 'Controlled testing. Informed changes.', href: '/services' },
-  { number: '02', title: 'Remote tuning', text: 'Calibration support beyond the shop. Start with your vehicle details, review the datalogs, and work through changes together.', detail: 'Your setup. Your data. Your calibration.', href: '/request-tune' },
-  { number: '03', title: 'Airflow development', text: 'Look beyond the calibration. Explore the cylinder head, induction system, and airflow characteristics behind your engine combination.', detail: 'A closer look at the complete combination.', href: '/services' },
+  ['Hub dyno tuning', 'Bolt directly to the hubs for steady-state testing and controlled sweeps, even when tire traction is a limiting factor.', 'Request hub tuning', requestLink(0)],
+  ['AWD chassis dyno tuning', 'Run your all-wheel-drive vehicle on our Mustang MD500. Tell us about your drivetrain so we can confirm fit and scheduling.', 'Request AWD tuning', requestLink(1)],
+  ['Remote tuning', 'Send us your setup and ECU details. We’ll confirm software compatibility and walk through the logs and revisions with you.', 'Request remote tuning', requestLink(2)],
+  ['Airflow development', 'Compare intake and exhaust flow on the SuperFlow SF-600 to see where a cylinder head or port change makes a difference.', 'Explore airflow services', '/services#airflow'],
 ];
 const steps = [
   ['Tell us about the build', 'Your vehicle, modifications, intended use, and what you want to improve.'],
@@ -14,33 +18,25 @@ const steps = [
   ['Review the result', 'Talk through the findings and the next steps for your setup.'],
 ];
 
-function ProductsSection({ standalone = false }) {
+export function ProductsSection({ standalone = true }) {
   const products = [
     ['EFItrix Track Package', 'Calibration, logging, and iteration support for track-focused builds.'],
     ['Fuel System Upgrades', 'Injectors, pumps, and supporting hardware for high-power setups.'],
     ['Electronics & Sensors', 'Widebands, pressure sensors, and monitoring solutions.'],
   ];
-  return <section className={`section products-section${standalone ? ' products-page' : ''}`} id="new-products" aria-labelledby="products-title"><div className="shell"><div className="section-heading"><div><p className="eyebrow">Parts / packages / support</p>{standalone ? <h1 id="products-title">New Products</h1> : <h2 id="products-title">New Products</h2>}</div><p className="section-intro">Curated parts, packages, and support options that fit how EFItrix builds and tunes cars.</p></div><div className="product-grid">{products.map(([title, description]) => <article className="product-card" key={title}><h3>{title}</h3><p>{description}</p><a className="text-link" href={`mailto:ryan@efitrix.com?subject=${encodeURIComponent(title + ' inquiry')}`}>Ask about this option <Arrow diagonal /></a></article>)}</div><p className="products-status">Product specifications, pricing, and availability are still to be confirmed.</p></div></section>;
+  return <section className={`section products-section${standalone ? ' products-page' : ''}`} id="new-products" aria-labelledby="products-title"><div className="shell"><div className="section-heading"><div><p className="eyebrow">Parts / packages / support</p>{standalone ? <h1 id="products-title">New Products</h1> : <h2 id="products-title">New Products</h2>}</div><p className="section-intro">Planning a parts change? Ask us how it fits your build before you order.</p></div><div className="product-grid">{products.map(([title, description]) => <article className="product-card" key={title}><h3>{title}</h3><p>{description}</p><a className="text-link" aria-label={`Ask about ${title}`} href={emailLink(title + ' inquiry')}>Ask about this option <Arrow diagonal /></a></article>)}</div><p className="products-status">Contact us to confirm fitment, pricing, and availability.</p></div></section>;
 }
 
 export default function Home() {
-  useEffect(() => {
-    const id = window.location.hash.slice(1);
-    if (id) document.getElementById(id)?.scrollIntoView({ block: 'start' });
-  }, []);
-  const productsOnly = window.location.pathname === '/new-products';
-  const vpOnly = window.location.pathname === '/race-fuels/vp';
   return <>
-
-    <main id="main">{productsOnly ? <ProductsSection standalone /> : vpOnly ? <VPPage /> : <>
       <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-image" role="img" aria-label="Recovered EFItrix Viper branding image" />
+        <Photo className="hero-image" src="/images/banners/about-banner.png" sizes="(max-width: 900px) 100vw, 65vw" />
         <div className="hero-grid" aria-hidden="true" />
         <div className="shell hero-content">
           <p className="eyebrow"><span /> EFItrix / Germansville, Pennsylvania</p>
           <h1 id="hero-title">Precision tuning.<br /><em>Backed by<br className="desktop-break" /> real data.</em></h1>
-          <p className="hero-description">Hub dyno tuning, remote calibration, and airflow development. A considered approach to power, drivability, and the complete engine combination.</p>
-          <div className="hero-actions"><a className="button primary" href="mailto:ryan@efitrix.com?subject=EFItrix%20Build%20Inquiry">Let’s talk about your build <Arrow diagonal /></a><a className="text-link" href="#services">Explore our services <Arrow /></a></div>
+          <p className="hero-description">Hub and AWD chassis dyno tuning in Germansville, PA. Remote calibration and airflow development for street and competition builds.</p>
+          <div className="hero-actions"><a className="button primary" href="/request-tune">Request a tune <Arrow diagonal /></a><a className="text-link" href="#services">Explore our services <Arrow /></a></div>
           <p className="hero-location">IN THE SHOP & REMOTELY <span>•</span> STREET / TRACK / COMPETITION</p>
         </div>
         <div className="hero-foot shell"><span>PROFESSIONAL TUNING & AIRFLOW RESEARCH</span><a href="#services">Discover EFItrix <span aria-hidden="true">↓</span></a></div>
@@ -48,29 +44,36 @@ export default function Home() {
 
       <section className="section services-section" id="services" aria-labelledby="services-title">
         <div className="shell">
-          <div className="section-heading"><div><p className="eyebrow">01 / What we do</p><h2 id="services-title">Built around<br />your combination.</h2></div><p className="section-intro">The right approach starts with how you use the vehicle—and what you want it to do better.</p></div>
-          <div className="service-grid">{services.map(service => <article className="service-card" key={service.number}><div className="card-top"><span className="number">{service.number}</span><span className="service-mark" aria-hidden="true">{service.number === '01' ? '///' : service.number === '02' ? '↗' : '≋'}</span></div><h3>{service.title}</h3><p>{service.text}</p><div className="service-bottom"><span>{service.detail}</span><a href={service.href} aria-label={`Learn about ${service.title}`}><Arrow diagonal /></a></div></article>)}</div>
+          <div className="section-heading"><div><p className="eyebrow">01 / What we do</p><h2 id="services-title">Built around<br />your combination.</h2></div><p className="section-intro">Choose a service below or compare all of our <a className="inline-action" href="/services">tuning and shop services</a>.</p></div>
+          <div className="service-grid">{services.map(([title, text, action, href], i) =>
+            <article className="service-card" key={title}>
+              <div className="card-top"><span className="number">0{i + 1}</span><span className="service-mark" aria-hidden="true">///</span></div>
+              <h3>{title}</h3><p>{text}</p>
+              <div className="service-bottom"><a className="text-link" href={href}>{action}<Arrow diagonal /></a></div>
+            </article>)}</div>
         </div>
       </section>
 
       <section className="section work-section" id="our-work" aria-labelledby="work-title">
-        <div className="shell"><div className="section-heading"><div><p className="eyebrow">02 / The work behind the numbers</p><h2 id="work-title">Every build has a story.<br /><span className="muted">The details matter.</span></h2></div><p className="section-intro">The combination. The challenge. The changes. A closer look at the work will live here.</p></div>
-          <div className="work-placeholder"><div className="project-frame" aria-hidden="true"><span className="frame-corner top-left" /><span className="frame-corner top-right" /><span className="frame-corner bottom-left" /><span className="frame-corner bottom-right" /><span className="crosshair">+</span><span>PROJECT PHOTOGRAPHY</span></div><div className="work-copy"><span className="pending-label">Preview / content to add</span><h3>Real vehicles.<br />Documented work.</h3><p>This space is reserved for EFItrix projects, original photographs, and results with the setup and testing context included.</p><div className="project-fields"><span>VEHICLE & SETUP</span><span>WORK PERFORMED</span><span>RESULTS & FINDINGS</span></div></div></div>
+        <div className="shell work-intro">
+          <div><p className="eyebrow">02 / Our work</p><h2 id="work-title">What changed<br />between runs?</h2></div>
+          <div><p>When a car falls off at the top of a pull, the peak power number tells only part of the story. We compare engine speed, fuel pressure, lambda and boost to see where the runs diverge.</p>
+          <a className="text-link" href="/our-work">See how we approach a build <Arrow /></a></div>
         </div>
       </section>
 
       <section className="section about-section" id="about" aria-labelledby="about-title"><div className="shell about-grid">
-        <div className="portrait-placeholder"><div className="portrait-monogram" aria-hidden="true">RW<span>EFItrix</span></div><span className="pending-label">Ryan / shop portrait to add</span></div>
+        <div className="portrait-panel" aria-hidden="true"><div className="portrait-monogram">RW<span>EFItrix</span></div></div>
         <div className="about-copy"><p className="eyebrow">03 / The person behind the calibration</p><h2 id="about-title">Your build deserves<br />a conversation.</h2><p>EFItrix is led by Ryan Wilson, Owner / Lead Calibrator. The starting point is understanding your combination, how the vehicle is used, and what you want to improve.</p><p>From the calibration to the airflow behind it, the goal is to consider the engine as a complete system.</p><div className="signature"><span>Ryan Wilson</span><small>OWNER / LEAD CALIBRATOR</small></div><a className="text-link" href="/about">More about EFItrix <Arrow /></a></div>
       </div></section>
 
-      <section className="section process-section" aria-labelledby="process-title"><div className="shell"><div className="section-heading"><div><p className="eyebrow">04 / Getting started</p><h2 id="process-title">A clear path forward.</h2></div><p className="section-intro">A conversation first. An approach that fits your vehicle. A shared understanding of the next step.</p></div><ol className="process-grid">{steps.map(([title, text], index) => <li key={title}><span className="process-number">0{index + 1}</span><h3>{title}</h3><p>{text}</p></li>)}</ol></div></section>
+      <section className="section process-section" aria-labelledby="process-title"><div className="shell"><div className="section-heading"><div><p className="eyebrow">04 / Getting started</p><h2 id="process-title">A clear path forward.</h2></div><p className="section-intro">From the first conversation to reviewing your results, here’s what to expect.</p></div><ol className="process-grid">{steps.map(([title, text], index) => <li key={title}><span className="process-number">0{index + 1}</span><h3>{title}</h3><p>{text}</p></li>)}</ol></div></section>
 
-      <ProductsSection />
+      <ProductsSection standalone={false} />
       <RaceFuelsSection />
 
-      <section className="contact-section" id="contact" aria-labelledby="contact-title"><div className="shell contact-grid"><div><p className="eyebrow">Let’s get into the details</p><h2 id="contact-title">What are<br />you building?</h2><p>Tell us about your vehicle and where you want to take it.</p></div><div className="contact-actions"><a className="button primary" href="mailto:ryan@efitrix.com?subject=EFItrix%20Build%20Inquiry">Start a conversation <Arrow diagonal /></a><a className="contact-email" href="mailto:ryan@efitrix.com">ryan@efitrix.com</a><a className="contact-phone" href="tel:+14846331483">484-633-1483</a><span>Germansville, Pennsylvania</span></div></div></section>
-    </>}</main>
+      <section className="contact-section" id="contact" aria-labelledby="contact-title"><div className="shell contact-grid"><div><p className="eyebrow">Let’s get into the details</p><h2 id="contact-title">What are<br />you building?</h2><p>Tell us about your vehicle and where you want to take it.</p></div><div className="contact-actions"><a className="button primary" href="/request-tune">Request a tune <Arrow diagonal /></a><a className="contact-email" href={emailLink("EFItrix build inquiry")}>{inbox.general}</a><a className="contact-phone" href="tel:+14846331483">484-633-1483</a><span>Germansville, Pennsylvania</span></div></div></section>
+
 
   </>;
 }

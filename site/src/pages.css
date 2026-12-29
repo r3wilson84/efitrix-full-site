@@ -1,0 +1,82 @@
+.page-intro {
+  position:relative;
+  isolation:isolate;
+  background:linear-gradient(112deg,#1a1e20,#111415 70%);
+  border-bottom:1px solid #363c40;
+  padding-block:clamp(48px,6vw,82px);
+}
+.page-intro h1,.factory-page h1 { max-width:900px; font-size:clamp(44px,6vw,82px); text-wrap:balance }
+.page-intro .eyebrow { margin-bottom:19px }
+.page-lede,.factory-lede { max-width:630px; margin-top:24px; font-size:clamp(16px,1.35vw,19px); line-height:1.6; color:#c1c7ca }
+.page-banner { display:flex; align-items:flex-end; min-height:clamp(280px,28vw,420px); border-bottom-color:#b75825 }
+.page-art,.page-banner:after { position:absolute; inset:0; width:100%; height:100%; z-index:-2; object-fit:cover; object-position:center 48% }
+.page-banner:after { content:""; z-index:-1; background:linear-gradient(90deg,#0b0e11e6,#0d111422),linear-gradient(0deg,#0a0d10b8,transparent) }
+.page-body { padding-block:clamp(32px,4vw,62px) clamp(56px,7vw,90px) }
+.page-body .text-link { font-size:16px; font-weight:500; gap:14px }
+.page-body .text-link>span { color:var(--orange) }
+.page-body .button.primary { font-size:16px }
+.page-body p,.prep-row label,.factory-info p:not(.race-kicker) { color:#b8c1c5; font-size:16px; line-height:1.7 }
+.page-links,.prep-tools { display:flex; gap:16px 32px; align-items:center; flex-wrap:wrap }
+.page-links+.detail-list { margin-top:38px; border-top:1px solid #343b3e }
+.detail-row,.page-next,.factory-info {
+  display:grid;
+  grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+  gap:clamp(32px,6vw,80px);
+  align-items:start;
+}
+.detail-row { border-bottom:1px solid #343b3e; padding:38px 0 }
+.detail-list:first-child .detail-row:first-child { padding-top:0 }
+.detail-row>div:first-child { display:flex; align-items:baseline; gap:22px }
+.detail-row h2,.factory-info h2,.page-next h2 { line-height:1.1; font-size:clamp(30px,3vw,40px); text-wrap:balance }
+.detail-row .text-link { margin-top:14px }
+.page-next { padding-top:48px; align-items:center }
+.story { max-width:890px }
+.story>p:not(.eyebrow),.story>.page-links { margin-top:26px }
+.story>p:not(.eyebrow) { font-size:18px; max-width:780px }
+.story .page-next { border-top:1px solid var(--line); margin-top:42px; grid-template-columns:1fr; gap:24px }
+.prep-tools { justify-content:space-between; padding-bottom:30px; border-bottom:1px solid var(--line); color:#bbc2c8 }
+.prep-row label { display:flex; align-items:baseline; gap:14px; padding:11px 4px; cursor:pointer }
+.prep-row label:hover { color:white }
+.prep-row input { accent-color:var(--orange); margin:0; width:19px; height:19px; flex-shrink:0; transform:translateY(3px) }
+.prep-row input:checked+span { color:#e8e9e6 }
+.factory-page { padding-block:clamp(52px,7vw,98px) }
+.factory-page h1 { margin-top:20px }
+.factory-page h1 span { color:#d9ff00; display:block }
+.factory-page .race-button,.factory-info .race-button { min-height:54px; padding-inline:20px; gap:30px; font-size:16px; font-weight:600 }
+.factory-info { grid-template-columns:minmax(0,1.4fr) minmax(0,1fr); padding-block:clamp(48px,6vw,80px) }
+.factory-info h2 { margin:16px 0 22px }
+.factory-info .race-link { font-size:16px; margin-top:18px }
+.factory-info #data { margin-top:38px; padding-top:38px; border-top:1px solid var(--line) }
+.factory-info .race-sidebar { padding:32px }
+.factory-info .race-button { margin-bottom:0 }
+.fuel-category { padding:18px 0; border-top:1px solid #394332 }
+.fuel-category h3 { font-size:23px; margin:0 0 8px }
+.factory-info .fuel-document-links a { font-size:16px }
+.factory-info .fuel-document-links a span { font-size:13px }
+@media(max-width:800px) {
+  .detail-row,.page-next,.factory-info { grid-template-columns:minmax(0,1fr); gap:18px }
+  .detail-row { padding:28px 0 }
+  .detail-row>div:first-child { gap:16px }
+  .page-links { gap:12px 24px }
+  .page-links .button { width:100% }
+  .story>p:not(.eyebrow) { font-size:16px }
+  .factory-info { gap:40px }
+  .factory-info .race-sidebar { padding:24px 19px }
+  .factory-page .race-panel-actions { gap:14px 22px }
+  .factory-page .race-button { width:100% }
+}
+@media print {
+  #site-header-root,.site-footer,.prep-tools,.prep-row~.page-next,.page-lede { display:none }
+  html,body,.page-intro,.page-body,.prep-row label,.prep-row input:checked+span,.eyebrow {
+    background:white; color:black; font-size:11pt; line-height:1.35;
+  }
+  .shell { width:100% }
+  .page-intro,.page-body,.prep-row { padding:10pt 0 }
+  .page-intro h1 { font-size:24pt }
+  .page-intro .eyebrow { margin-bottom:6pt }
+  .page-intro .eyebrow:before { content:"EFItrix / " }
+  .prep-row { display:block; break-inside:avoid }
+  .prep-row h2 { font-size:17pt; margin-bottom:6pt }
+  .prep-row label { padding:3pt 0 }
+  .prep-row input { width:11pt; height:11pt }
+}

@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { submitTuneRequest, TUNE_FORM_NAME } from './tune-form.mjs';
 import './request-tune.css';
+import { emailLink, inbox, tuningOptions } from './site.mjs';
 
 const options = [
-  { value: 'Hub dyno tuning', number: '01', title: 'Hub dyno tuning', detail: 'IN-SHOP / HUB DYNO', text: 'Controlled testing under load to evaluate your combination and refine the calibration.' },
-  { value: 'AWD chassis dyno tuning', number: '02', title: 'AWD chassis dyno tuning', detail: 'IN-SHOP / MUSTANG MD500', text: 'AWD chassis dyno tuning on our Mustang MD500. Share your setup so we can confirm suitability and scheduling.' },
-  { value: 'Remote tuning', number: '03', title: 'Remote tuning', detail: 'YOUR VEHICLE / YOUR LOCATION', text: 'Calibration support through datalogs and revisions. We will confirm ECU, software, and logging requirements first.' },
-  { value: 'Help me choose', number: '04', title: 'Help me choose', detail: 'START WITH A CONVERSATION', text: 'Not sure which approach fits? Tell us about your vehicle, how you use it, and what you want to improve.' },
+  { value: tuningOptions[0], number: '01', title: tuningOptions[0], detail: 'IN-SHOP / HUB DYNO', text: 'Controlled testing under load to evaluate your combination and refine the calibration.' },
+  { value: tuningOptions[1], number: '02', title: tuningOptions[1], detail: 'IN-SHOP / MUSTANG MD500', text: 'AWD chassis dyno tuning on our Mustang MD500. Share your setup so we can confirm suitability and scheduling.' },
+  { value: tuningOptions[2], number: '03', title: tuningOptions[2], detail: 'YOUR VEHICLE / YOUR LOCATION', text: 'Calibration support through datalogs and revisions. We will confirm ECU, software, and logging requirements first.' },
+  { value: tuningOptions[3], number: '04', title: tuningOptions[3], detail: 'START WITH A CONVERSATION', text: 'Not sure which approach fits? Tell us about your vehicle, how you use it, and what you want to improve.' },
 ];
 
 function Field({ label, name, required = false, children, wide = false, hint, ...props }) {
@@ -23,9 +24,9 @@ export default function RequestTune() {
   const [contact, setContact] = useState('Email');
   const [status, setStatus] = useState('idle');
   const [formKey, setFormKey] = useState(0);
+  const detailsRef = useRef(null);
   const statusRef = useRef(null);
   const pending = useRef(false);
-  useEffect(() => { document.title = 'Request a Tune | EFItrix'; }, []);
   useEffect(() => { if (status === 'success' || status === 'error') statusRef.current?.focus(); }, [status]);
 
   async function handleSubmit(event) {
@@ -44,7 +45,7 @@ export default function RequestTune() {
     }
   }
 
-  return <main id="main" className="tune-page">
+  return <div className="tune-page">
     <section className="tune-intro tune-shell" aria-labelledby="tune-title">
       <a className="tune-back" href="/">EFItrix <span aria-hidden="true">/</span> Tuning inquiries</a>
       <p className="tune-kicker">THE COMBINATION COMES FIRST</p>
@@ -68,16 +69,22 @@ export default function RequestTune() {
         <p hidden><label>Leave this field empty<input name="bot-field" tabIndex="-1" autoComplete="off" /></label></p>
         <fieldset className="tune-service-picker" disabled={status === 'sending'}>
           <legend><span className="tune-step">01</span> Where should we start?</legend>
-          <p className="tune-helper">Choose an option to open the request form. We can refine the plan together.</p>
+          <p className="tune-helper">{service ? <a className="inline-action" href="#tune-details">Continue to your vehicle details ↓</a> : 'Choose an option to open the request form. We can refine the plan together.'}</p>
           <div className="tune-options">{options.map(option => <label className={`tune-option${service === option.value ? ' selected' : ''}`} key={option.value}>
-            <input type="radio" name="service" value={option.value} required checked={service === option.value} onChange={() => setService(option.value)} aria-controls="tune-details" />
+            <input type="radio" name="service" value={option.value} required checked={service === option.value} onChange={event => {
+              setService(option.value);
+              // Avoid moving keyboard users away from the radio group while arrowing.
+              if (!event.target.matches(':focus-visible') && matchMedia('(max-width: 640px)').matches) {
+                requestAnimationFrame(() => detailsRef.current?.scrollIntoView({ block: 'start' }));
+              }
+            }} aria-controls="tune-details" />
             <span className="tune-option-top"><span>{option.detail}</span><span aria-hidden="true" className="tune-choice-dot" /></span>
             <strong>{option.title}</strong><span className="tune-option-copy">{option.text}</span>
             <span className="tune-option-bottom">{service === option.value ? 'Selected' : 'Choose this option'}<span aria-hidden="true">{service === option.value ? '✓' : '↗'}</span></span>
           </label>)}</div>
         </fieldset>
 
-        <div id="tune-details" hidden={!service}>
+        <div ref={detailsRef} id="tune-details" hidden={!service}>
           <div className="tune-details-layout">
             <div className="tune-form-panel">
               <p className="tune-required-note">Fields marked <span aria-hidden="true">*</span> are required.</p>
@@ -86,7 +93,7 @@ export default function RequestTune() {
                 <div className="tune-fields">
                   <Field label="Your name" name="name" required autoComplete="name" maxLength="120" />
                   <Field label="Email address" name="email" type="email" required autoComplete="email" maxLength="254" />
-                  <Field label="Phone number" name="phone" type="tel" required={contact === 'Phone'} autoComplete="tel" maxLength="40" />
+                  <Field label="Phone number" name="phone" type="tel" pattern="(?=(?:[^0-9]*[0-9]){7,}).*" title="Enter a phone number including the area code." required={contact === 'Phone'} autoComplete="tel" maxLength="40" />
                   <Field label="Preferred contact" name="contact-preference"><select id="tune-contact-preference" name="contact-preference" value={contact} onChange={event => setContact(event.target.value)}><option>Email</option><option>Phone</option></select></Field>
                   <Field label="City / state or country" name="location" wide autoComplete="address-level2" maxLength="180" hint="Helpful for in-shop scheduling and remote support." />
                   <Field label="Vehicle year" name="year" required type="number" min="1900" max={new Date().getFullYear() + 2} inputMode="numeric" />
@@ -105,7 +112,7 @@ export default function RequestTune() {
                   <Field label="Preferred timeframe" name="timeframe" wide maxLength="180" placeholder="e.g. flexible, before a track event, or build still in progress" />
                 </div></details>
               </fieldset>
-              {status === 'error' && <div className="tune-error" role="alert" ref={statusRef} tabIndex="-1"><strong>Your request could not be confirmed.</strong><p>Your entries are still here. Please try again, or email <a href="mailto:tuning@efitrix.com?subject=Request%20a%20Tune">tuning@efitrix.com</a>. If the connection timed out, check with us before submitting again.</p></div>}
+              {status === 'error' && <div className="tune-error" role="alert" ref={statusRef} tabIndex="-1"><strong>Your request could not be confirmed.</strong><p>Your entries are still here. Please try again, or email <a href={emailLink("Request a Tune", "tuning")}>{inbox.tuning}</a>. If the connection timed out, check with us before submitting again.</p></div>}
               <div className="tune-send"><p>Your details are used to review and respond to this tuning inquiry. Please share calibration files and logs after we discuss your setup.</p><button className="tune-submit" type="submit" disabled={status === 'sending'}>{status === 'sending' ? 'Sending request…' : 'Send tuning request'}<span aria-hidden="true">→</span></button><span className="tune-send-status" role="status" aria-live="polite">{status === 'sending' ? 'Please wait while your request is sent.' : ''}</span></div>
             </div>
             <aside className="tune-next" aria-labelledby="tune-next-title"><p className="tune-kicker">WHAT HAPPENS NEXT</p><h2 id="tune-next-title">A plan that fits<br />your combination.</h2><ol><li><strong>We review the setup.</strong><span>Your vehicle, modifications, fuel, and goals help us understand the starting point.</span></li><li><strong>We discuss the approach.</strong><span>Confirm suitability, required tools or preparation, scope, and pricing.</span></li><li><strong>We coordinate the next step.</strong><span>Arrange an in-shop session or outline the remote tuning process once the details are agreed.</span></li></ol><a href="/tuning-prep">Review the tuning prep checklist <span aria-hidden="true">↗</span></a></aside>
@@ -113,6 +120,6 @@ export default function RequestTune() {
         </div>
       </form>}
     </section>
-    <section className="tune-contact tune-shell"><div><p className="tune-kicker">PREFER A CONVERSATION?</p><h2>Let’s start there.</h2></div><div><a href="mailto:tuning@efitrix.com?subject=Request%20a%20Tune">tuning@efitrix.com <span aria-hidden="true">↗</span></a><a href="tel:+14846331483">484-633-1483</a><p>Germansville, Pennsylvania</p></div></section>
-  </main>;
+    <section className="tune-contact tune-shell"><div><p className="tune-kicker">PREFER A CONVERSATION?</p><h2>Let’s start there.</h2></div><div><a href={emailLink("Request a Tune", "tuning")}>{inbox.tuning} <span aria-hidden="true">↗</span></a><a href="tel:+14846331483">484-633-1483</a><p>Germansville, Pennsylvania</p></div></section>
+  </div>;
 }

@@ -1,36 +1,85 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import Photo from './Photo.jsx';
 
-const Arrow = ({ diagonal = false }) => <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M4 12h15m-6-6 6 6-6 6'} /></svg>;
+const nav = [
+  ['Home', '/'], ['Services', '/services'], ['New Products', '/new-products'],
+  ['Our Work', '/our-work'], ['About', '/about'],
+  ['RACE FUELS', [['Fuel Factory', '/fuel-factory'], ['VP', '/race-fuels/vp']]],
+  ['Contact', '/contact'],
+  ['Tuning', [['Request a Tune', '/request-tune'], ['Tuning Prep Checklist', '/tuning-prep'],
+    ['Dyno Waiver', '/dyno'], ['Emissions', '/emissions']]],
+];
+const logo = '/assets/efitrix-logo.png';
 
-export function SiteHeader() {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const [tuningOpen, setTuningOpen] = useState(false);
-  const [fuelsOpen, setFuelsOpen] = useState(false);
-  const closeMenu = () => { setMenuOpen(false); setTuningOpen(false); setFuelsOpen(false); };
+export function SiteHeader({ path }) {
+  const [menu, setMenu] = useState(false);
+  const [open, setOpen] = useState(null);
+  const header = useRef(null);
+  const mobile = useRef(null);
+  function closeAll() { setMenu(false); setOpen(null); }
+  useEffect(() => {
+    function outside(event) { if (!header.current.contains(event.target)) closeAll(); }
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    const large = matchMedia('(min-width: 1051px)');
+    large.addEventListener('change', closeAll);
+    return () => {
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+      large.removeEventListener('change', closeAll);
+    };
+  }, []);
+  function escape(event) {
+    if (event.key !== 'Escape') return;
+    if (open) {
+      header.current.querySelector('.tuning-toggle[aria-expanded="true"]')?.focus();
+      setOpen(null);
+    } else if (menu) {
+      closeAll();
+      mobile.current.focus();
+    }
+  }
+  const link = ([label, href]) => <a key={href} href={href} onClick={closeAll}
+    aria-current={path === href ? 'page' : undefined}>{label}</a>;
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
     <div className="preview-strip"><div className="shell"><span><i /> Website design preview</span><span>Original imagery & project details to follow</span></div></div>
-    <header className="site-header">
+    <header className="site-header" ref={header} onKeyDown={escape}>
       <div className="shell header-inner">
-        <a href="/" className="brand" aria-label="EFItrix home"><img src="/assets/efitrix-logo.png" alt="EFItrix" width="154" height="84" /><span className="brand-caption">TUNING & AIRFLOW RESEARCH</span></a>
-        <button className="menu-button" type="button" aria-expanded={menuOpen} aria-controls="primary-nav" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? 'Close' : 'Menu'}<span aria-hidden="true">{menuOpen ? '−' : '+'}</span></button>
-        <nav id="primary-nav" aria-label="Main navigation" className={menuOpen ? 'nav open' : 'nav'}>
-          <a href="/" onClick={closeMenu}>Home</a><a href="/services" onClick={closeMenu}>Services</a><a href="/new-products" onClick={closeMenu}>New Products</a><a href="/our-work" onClick={closeMenu}>Our Work</a><a href="/about" onClick={closeMenu}>About</a>
-          <div className="tuning-dropdown" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFuelsOpen(false); }} onKeyDown={event => { if (event.key === 'Escape') { setFuelsOpen(false); event.currentTarget.querySelector('button').focus(); } }}><button className="tuning-toggle" type="button" aria-expanded={fuelsOpen} aria-controls="race-fuels-menu" onClick={() => { setFuelsOpen(!fuelsOpen); setTuningOpen(false); }}>RACE FUELS <svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="m2 4 4 4 4-4" /></svg></button>{fuelsOpen && <div className="tuning-menu" id="race-fuels-menu"><a href="/fuel-factory" onClick={closeMenu}>Fuel Factory</a><a href="/race-fuels/vp" onClick={closeMenu}>VP</a></div>}</div>
-          <a href="/contact" onClick={closeMenu}>Contact</a>
-          <div className="tuning-dropdown" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setTuningOpen(false); }} onKeyDown={event => { if (event.key === 'Escape') { setTuningOpen(false); event.currentTarget.querySelector('button').focus(); } }}>
-            <button className="tuning-toggle" type="button" aria-expanded={tuningOpen} aria-controls="tuning-menu" onClick={() => setTuningOpen(!tuningOpen)}>Tuning <svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="m2 4 4 4 4-4" /></svg></button>
-            {tuningOpen && <div className="tuning-menu" id="tuning-menu"><a href="/request-tune" onClick={closeMenu}>Request a Tune</a><a href="/tuning-prep" onClick={closeMenu}>Tuning Prep Checklist</a><a href="/dyno" onClick={closeMenu}>Dyno Waiver</a><a href="/emissions" onClick={closeMenu}>Emissions</a></div>}
-          </div>
+        <a href="/" className="brand" aria-label="EFItrix home"><Photo src={logo} logo sizes="150px" /></a>
+        <button className="menu-button" ref={mobile} type="button" aria-expanded={menu} aria-controls="primary-nav"
+          onClick={() => { setMenu(!menu); setOpen(null); }}>{menu ? 'Close' : 'Menu'}<span aria-hidden="true">{menu ? '−' : '+'}</span></button>
+        <nav id="primary-nav" aria-label="Main navigation" className={menu ? 'nav open' : 'nav'}>
+          {nav.map(([label, target]) => {
+            if (typeof target === 'string') return link([label, target]);
+            const id = label.toLowerCase().replace(' ', '-') + '-menu';
+            const expanded = open === id;
+            return <div key={id} className="tuning-dropdown"
+              onBlur={event => { if (expanded && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(null); }}>
+              <button className="tuning-toggle" type="button" aria-expanded={expanded} aria-controls={id}
+                data-active={target.some(([, href]) => href === path)} onClick={() => setOpen(expanded ? null : id)}>
+                {label} <svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="m2 4 4 4 4-4" /></svg>
+              </button>
+              <div className="tuning-menu" id={id} hidden={!expanded}>{target.map(link)}</div>
+            </div>;
+          })}
         </nav>
-        <a className="header-cta" href="mailto:ryan@efitrix.com?subject=EFItrix%20Build%20Inquiry">Discuss your build <Arrow diagonal /></a>
+        <a className="header-cta" href="/request-tune">Discuss your build <span aria-hidden="true">↗</span></a>
       </div>
     </header>
   </>;
 }
 
 export function SiteFooter() {
-  return (
-    <footer className="site-footer"><div className="shell footer-main"><a className="footer-brand" href="/" aria-label="EFItrix home"><img src="/assets/efitrix-logo.png" alt="EFItrix" width="178" height="86" /><small>PROFESSIONAL TUNING & AIRFLOW RESEARCH</small></a><div className="footer-links"><a href="/services">Services</a><a href="/new-products">New Products</a><a href="/equipment">Equipment</a><a href="/tuning-prep">Tuning Prep</a><a href="/contact">Contact</a><a href="https://www.instagram.com/efitrix_tuning" target="_blank" rel="noreferrer">Instagram <Arrow diagonal /></a></div></div><div className="shell footer-bottom"><span>© {new Date().getFullYear()} EFItrix. All rights reserved.</span><span>PRECISION / DATA / PERFORMANCE</span></div></footer>
-  );
+  return <footer className="site-footer">
+    <div className="shell footer-main">
+      <a className="footer-brand" href="/" aria-label="EFItrix home"><Photo src={logo} logo sizes="178px" lazy /><small>PROFESSIONAL TUNING & AIRFLOW RESEARCH</small></a>
+      <div className="footer-links">
+        <a href="/services">Services</a><a href="/new-products">New Products</a><a href="/equipment">Equipment</a>
+        <a href="/request-tune">Request a Tune</a><a href="/tuning-prep">Tuning Prep</a><a href="/contact">Contact</a>
+        <a href="https://www.instagram.com/efitrix_tuning" target="_blank" rel="noreferrer">Instagram <span aria-hidden="true">↗</span></a>
+      </div>
+    </div>
+    <div className="shell footer-bottom"><span>© {new Date().getFullYear()} EFItrix. All rights reserved.</span><span>PRECISION / DATA / PERFORMANCE</span></div>
+  </footer>;
 }
