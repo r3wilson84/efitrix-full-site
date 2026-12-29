@@ -13,9 +13,20 @@ const steps = [
   ['Review the result', 'Talk through the findings and the next steps for your setup.'],
 ];
 
+function ProductsSection({ standalone = false }) {
+  const products = [
+    ['EFItrix Track Package', 'Calibration, logging, and iteration support for track-focused builds.'],
+    ['Fuel System Upgrades', 'Injectors, pumps, and supporting hardware for high-power setups.'],
+    ['Electronics & Sensors', 'Widebands, pressure sensors, and monitoring solutions.'],
+  ];
+  return <section className={`section products-section${standalone ? ' products-page' : ''}`} id="new-products" aria-labelledby="products-title"><div className="shell"><div className="section-heading"><div><p className="eyebrow">Parts / packages / support</p>{standalone ? <h1 id="products-title">New Products</h1> : <h2 id="products-title">New Products</h2>}</div><p className="section-intro">Curated parts, packages, and support options that fit how EFItrix builds and tunes cars.</p></div><div className="product-grid">{products.map(([title, description]) => <article className="product-card" key={title}><h3>{title}</h3><p>{description}</p><a className="text-link" href={`mailto:ryan@efitrix.com?subject=${encodeURIComponent(title + ' inquiry')}`}>Ask about this option <Arrow diagonal /></a></article>)}</div><p className="products-status">Product specifications, pricing, and availability are still to be confirmed.</p></div></section>;
+}
+
 export default function Home() {
   const [menuOpen, setMenuOpen] = useState(false);
-  const closeMenu = () => setMenuOpen(false);
+  const [tuningOpen, setTuningOpen] = useState(false);
+  const productsOnly = window.location.pathname === '/new-products';
+  const closeMenu = () => { setMenuOpen(false); setTuningOpen(false); };
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
     <div className="preview-strip"><div className="shell"><span><i /> Homepage design preview</span><span>Original imagery & project details to follow</span></div></div>
@@ -24,12 +35,16 @@ export default function Home() {
         <a href="/" className="brand" aria-label="EFItrix home"><img src="/assets/efitrix-logo.png" alt="EFItrix" width="154" height="84" /><span className="brand-caption">TUNING & AIRFLOW RESEARCH</span></a>
         <button className="menu-button" type="button" aria-expanded={menuOpen} aria-controls="primary-nav" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? 'Close' : 'Menu'}<span aria-hidden="true">{menuOpen ? '−' : '+'}</span></button>
         <nav id="primary-nav" aria-label="Main navigation" className={menuOpen ? 'nav open' : 'nav'}>
-          <a href="#services" onClick={closeMenu}>Services</a><a href="#our-work" onClick={closeMenu}>Our work</a><a href="#about" onClick={closeMenu}>About</a><a href="/fuel-factory">Fuel Factory</a><a href="#contact" onClick={closeMenu}>Contact</a>
+          <a href="/" onClick={closeMenu}>Home</a><a href="/services" onClick={closeMenu}>Services</a><a href="/new-products" onClick={closeMenu}>New Products</a><a href="/our-work" onClick={closeMenu}>Our Work</a><a href="/about" onClick={closeMenu}>About</a><a href="/fuel-factory" onClick={closeMenu}>Fuel Factory</a><a href="/contact" onClick={closeMenu}>Contact</a>
+          <div className="tuning-dropdown" onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setTuningOpen(false); }} onKeyDown={event => { if (event.key === 'Escape') { setTuningOpen(false); event.currentTarget.querySelector('button').focus(); } }}>
+            <button className="tuning-toggle" type="button" aria-expanded={tuningOpen} aria-controls="tuning-menu" onClick={() => setTuningOpen(!tuningOpen)}>Tuning <svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="m2 4 4 4 4-4" /></svg></button>
+            {tuningOpen && <div className="tuning-menu" id="tuning-menu"><a href="/request-tune" onClick={closeMenu}>Request a Tune</a><a href="/tuning-prep" onClick={closeMenu}>Tuning Prep Checklist</a><a href="/dyno" onClick={closeMenu}>Dyno Waiver</a><a href="/emissions" onClick={closeMenu}>Emissions</a></div>}
+          </div>
         </nav>
         <a className="header-cta" href="mailto:ryan@efitrix.com?subject=EFItrix%20Build%20Inquiry">Discuss your build <Arrow diagonal /></a>
       </div>
     </header>
-    <main id="main">
+    <main id="main">{productsOnly ? <ProductsSection standalone /> : <>
       <section className="hero" aria-labelledby="hero-title">
         <div className="hero-image" role="img" aria-label="Recovered EFItrix Viper branding image" />
         <div className="hero-grid" aria-hidden="true" />
@@ -63,10 +78,11 @@ export default function Home() {
 
       <section className="section process-section" aria-labelledby="process-title"><div className="shell"><div className="section-heading"><div><p className="eyebrow">04 / Getting started</p><h2 id="process-title">A clear path forward.</h2></div><p className="section-intro">A conversation first. An approach that fits your vehicle. A shared understanding of the next step.</p></div><ol className="process-grid">{steps.map(([title, text], index) => <li key={title}><span className="process-number">0{index + 1}</span><h3>{title}</h3><p>{text}</p></li>)}</ol></div></section>
 
+      <ProductsSection />
       <section className="fuel-section" aria-labelledby="fuel-title"><div className="shell fuel-grid"><div className="fuel-brand"><span>AUTHORIZED DISTRIBUTOR</span><strong>FUEL<span>FACTORY</span></strong><small>Distributed by EFItrix</small></div><div className="fuel-copy"><p className="eyebrow">Fuel for your combination</p><h2 id="fuel-title">The right fuel is<br />part of the setup.</h2><p>Race fuel selection, availability, and ordering through EFItrix. Let’s discuss the engine, application, and quantity you need.</p><a href="/fuel-factory" className="text-link">Explore Fuel Factory <Arrow /></a></div></div></section>
 
       <section className="contact-section" id="contact" aria-labelledby="contact-title"><div className="shell contact-grid"><div><p className="eyebrow">Let’s get into the details</p><h2 id="contact-title">What are<br />you building?</h2><p>Tell us about your vehicle and where you want to take it.</p></div><div className="contact-actions"><a className="button primary" href="mailto:ryan@efitrix.com?subject=EFItrix%20Build%20Inquiry">Start a conversation <Arrow diagonal /></a><a className="contact-email" href="mailto:ryan@efitrix.com">ryan@efitrix.com</a><a className="contact-phone" href="tel:+14846331483">484-633-1483</a><span>Germansville, Pennsylvania</span></div></div></section>
-    </main>
-    <footer className="site-footer"><div className="shell footer-main"><a className="footer-brand" href="/">EFI<span>trix</span><small>PROFESSIONAL TUNING & AIRFLOW RESEARCH</small></a><div className="footer-links"><a href="/services">Services</a><a href="/equipment">Equipment</a><a href="/contact">Contact</a><a href="https://www.instagram.com/efitrix_tuning" target="_blank" rel="noreferrer">Instagram <Arrow diagonal /></a></div></div><div className="shell footer-bottom"><span>© {new Date().getFullYear()} EFItrix. All rights reserved.</span><span>PRECISION / DATA / PERFORMANCE</span></div></footer>
+    </>}</main>
+    <footer className="site-footer"><div className="shell footer-main"><a className="footer-brand" href="/" aria-label="EFItrix home"><img src="/assets/efitrix-logo.png" alt="EFItrix" width="178" height="86" /><small>PROFESSIONAL TUNING & AIRFLOW RESEARCH</small></a><div className="footer-links"><a href="/services">Services</a><a href="/new-products">New Products</a><a href="/equipment">Equipment</a><a href="/tuning-prep">Tuning Prep</a><a href="/contact">Contact</a><a href="https://www.instagram.com/efitrix_tuning" target="_blank" rel="noreferrer">Instagram <Arrow diagonal /></a></div></div><div className="shell footer-bottom"><span>© {new Date().getFullYear()} EFItrix. All rights reserved.</span><span>PRECISION / DATA / PERFORMANCE</span></div></footer>
   </>;
 }
