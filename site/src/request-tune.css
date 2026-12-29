@@ -175,3 +175,45 @@
   .tune-recap { padding:14px 0 8px; gap:6px }
   .tune-details-layout { margin-top:16px }
 }
+
+.build-head { padding-block:clamp(24px,4vw,54px) 50px }
+.build-head:focus,.build-progress:focus { outline:none }
+.build-head .tune-recap { padding-top:0 }
+.build-head h1 { font-size:clamp(44px,5.5vw,76px) }
+.build-head .tune-recap>div { display:flex; gap:6px 18px; align-items:center; flex-wrap:wrap }
+.build-head .tune-text-button { color:#ffa16a; font-size:15px; text-decoration:underline; text-underline-offset:4px; min-height:44px }
+.build-head .tune-option { color:inherit }
+.build-head .tune-option:hover { border-color:var(--orange) }
+.build-head .tune-option-bottom { color:#ffa16a; font-weight:600 }
+.build-progress { padding-top:22px }
+.build-progress ol { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; padding:0; margin:0; list-style:none }
+.build-progress li { color:#a9b5bc; padding:12px 0; border-top:3px solid #41494d; font-size:15px }
+.build-progress li span { font-weight:600; margin-right:6px }
+.build-progress li[aria-current] { color:#fff; border-color:var(--orange) }
+.build-progress li[aria-current] span { color:#ff975d }
+.build-progress p { display:none }
+.build-head .tune-form-panel { border-top:2px solid #58656a }
+.build-head .tune-field { font-size:15px }
+.build-head .tune-field small { color:#afbdc5 }
+.build-head legend { font:600 clamp(28px,2.3vw,36px)/1.13 'Barlow Condensed',sans-serif }
+.build-head .tune-required-note { color:#bdc7cc; font-size:14px }
+.build-head .tune-wide { grid-column:1/-1 }
+.build-check { display:flex; align-items:flex-start; cursor:pointer; gap:14px; padding:14px; background:#101517; border:1px solid #455157; font-size:16px; line-height:1.5 }
+.build-check input { flex:none; width:20px; height:20px; margin:2px 0 0; accent-color:var(--orange) }
+.build-check:has(input:checked) { border-color:var(--orange) }
+.build-actions { display:flex; justify-content:space-between; align-items:center; gap:16px; flex-wrap:wrap }
+.build-actions .tune-submit { margin-left:auto; font-size:16px; text-align:left }
+.build-head .tune-next { padding-top:4px }
+.build-head .build-calendar { border:0; padding:0; background:none }
+.build-head .build-calendar p { margin:14px 0 }
+.build-head .pref-calendar input[type=time] { color:white }
+.build-head .tune-option:focus-visible { outline:2px solid var(--orange) }
+@media(max-width:700px) {
+  .build-progress li { font-size:0; padding:0 }
+  .build-progress p { display:block; margin-top:14px; font-size:15px; font-weight:500; color:#ff9c60 }
+  .build-actions .tune-submit { width:100%; gap:10px }
+  .build-actions { gap:8px }
+  .build-head .tune-recap>div { justify-content:space-between; width:100%; font-size:15px }
+  .build-head .tune-form-panel { padding:20px 14px }
+  .build-head .tune-fields { row-gap:16px }
+}

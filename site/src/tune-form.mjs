@@ -1,5 +1,34 @@
 export const TUNE_FORM_NAME = 'request-a-tune';
-export const TUNE_FIELDS = ['form-name', 'bot-field', 'subject', 'service', 'name', 'email', 'phone', 'contact-preference', 'location', 'year', 'make', 'model', 'engine', 'fuel', 'ecu', 'goals', 'induction', 'transmission', 'modifications', 'current-issues', 'timeframe', 'source'];
+export const TUNE_FIELDS = ['form-name', 'bot-field', 'subject', 'service', 'name', 'email', 'phone', 'contact-preference', 'location', 'year', 'make', 'model', 'engine', 'fuel', 'ecu', 'goals', 'induction', 'transmission', 'modifications', 'current-issues', 'timeframe', 'source',
+  'ecu-type',
+  'injectors',
+  'injector-details',
+  'engine-build',
+  'compression',
+  'engine-internals',
+  'power-estimate',
+  'power-basis',
+  'turbo-oem',
+  'turbo-model',
+  'supercharger-type',
+  'supercharger-oem',
+  'supercharger-model',
+  'nitrous',
+  'nitrous-details',
+  'fuel-system',
+  'pressure-type',
+  'pressure-psi',
+  'plug-number',
+  'plug-gap',
+  'gap-unit',
+  'engine-healthy',
+  'leak-free',
+  'fresh-plugs',
+  'boost-leak-free',
+  'oe-sensors',
+  'pressure-verified',
+  'remote-dyno',
+];
 
 // A successful HTTP response confirms form acceptance, not email delivery.
 export async function submitTuneRequest(formData, request = fetch) {

@@ -33,10 +33,10 @@ export function wantsDate(id, action) {
 
 // Reuse the preview's existing notification route and field registration.
 export function appointmentPayload(form, type) {
+  if (type.id === 'dyno' || type.id === 'remote') throw new Error('Tuning requires a full build sheet');
   const field = name => String(form.get(name) || '').trim();
   const action = type.id === 'change' ? field('action') : '';
-  const dyno = type.id === 'dyno' ? field('dyno') : '';
-  const service = [type.label, action, dyno].filter(Boolean).join(' / ');
+  const service = [type.label, action].filter(Boolean).join(' / ');
   const request = new FormData();
   for (const key of ['name', 'email', 'phone', 'bot-field']) request.set(key, field(key));
   request.set('contact-preference', 'Email');

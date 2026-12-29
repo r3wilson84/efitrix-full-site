@@ -1,41 +1,25 @@
 import React, { useRef, useState } from 'react';
-import { appointmentTypes, appointmentPayload, bookingPages, monthCells, shopDate, wantsDate } from './scheduling.mjs';
+import { appointmentTypes, appointmentPayload, bookingPages, shopDate, wantsDate } from './scheduling.mjs';
+import { formatDate, Preference } from './Preference.jsx';
+import { requestLink } from './site.mjs';
 import { submitTuneRequest } from './tune-form.mjs';
 import { inbox, emailLink } from './site.mjs';
 import './schedule.css';
 
-function formatDate(date, options = {dateStyle: 'full'}) {
-  return new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', {timeZone: 'UTC', ...options});
-}
-
-function Preference({ date, select, error }) {
-  const today = shopDate();
-  const [month, setMonth] = useState((date || today).slice(0, 7));
-  const step = offset => {
-    const next = new Date(month + '-01T12:00:00Z');
-    next.setUTCMonth(next.getUTCMonth() + offset);
-    setMonth(next.toISOString().slice(0, 7));
-  };
-  return <div className="pref-calendar" role="group" aria-label="Preferred date">
-    <div className="pref-month">
-      <button type="button" aria-label="Previous month" disabled={month <= today.slice(0, 7)} onClick={() => step(-1)}>←</button>
-      <strong aria-live="polite">{formatDate(month + '-01', {month: 'long', year: 'numeric'})}</strong>
-      <button type="button" aria-label="Next month" onClick={() => step(1)}>→</button>
-    </div>
-    <div className="pref-days">
-      {['Su','Mo','Tu','We','Th','Fr','Sa'].map(day => <span key={day}>{day}</span>)}
-      {monthCells(month).map((day, i) => day ?
-        <button type="button" key={day} disabled={day < today} onClick={() => select(day)}
-          aria-label={formatDate(day)} aria-pressed={day === date} aria-current={day === today ? 'date' : undefined}>{Number(day.slice(-2))}</button>
-        : <span key={i} />)}
-    </div>
-    <input type="hidden" name="date" value={date} />
-    <div className="pref-summary">
-      <span aria-live="polite">{date ? formatDate(date) : 'Choose your preferred date'}</span>
-      <label>Preferred time (ET, optional)<input type="time" name="time" /></label>
-    </div>
-    {error && <p role="alert">Choose a date today or later.</p>}
-  </div>;
+function DynoStart({ remote }) {
+  const [option, setOption] = useState(3);
+  const href = requestLink(remote ? 2 : option).replace('#', '&appointment=1#');
+  return <>
+    <p>Choose a preferred date, enter your build and confirm the vehicle is ready. We’ll review everything together before confirming your session.</p>
+    {!remote && <label>Dyno preference
+      <select value={option} onChange={event=>setOption(Number(event.target.value))}>
+        <option value="3">Help me choose</option>
+        <option value="0">Hub dyno</option>
+        <option value="1">Mustang MD500 AWD</option>
+      </select>
+    </label>}
+    <a className="button primary" href={href}>Continue to build details <span aria-hidden="true">→</span></a>
+  </>;
 }
 
 export default function Schedule() {
@@ -51,6 +35,7 @@ export default function Schedule() {
   const quote = kind.id === 'quote';
   const needsDate = wantsDate(kind.id, action);
   const booking = bookingPages[kind.id];
+  const tuning = kind.id === 'dyno' || kind.id === 'remote';
   const busy = status === 'sending';
   const focusPanel = () => requestAnimationFrame(() => {
     panel.current?.focus({preventScroll:true});
@@ -68,7 +53,7 @@ export default function Schedule() {
 
   async function submit(event) {
     event.preventDefault();
-    if (pending.current || status === 'done') return;
+    if (tuning || pending.current || status === 'done') return;
     if (needsDate && (!date || date < shopDate())) {
       setStatus('date'); focusPanel(); return;
     }
@@ -107,7 +92,7 @@ export default function Schedule() {
         <a className="inline-action change-kind" href="#visit-choices">Change service ↑</a>
         <p className="eyebrow">{quote ? 'Pricing inquiry' : isChange ? 'Existing appointment' : 'Appointment request'}</p>
         <h2 id="visit-title">{kind.label}</h2>
-        {status === 'done' ? <div className="visit-confirm" ref={notice} tabIndex="-1" role="status">
+        {tuning ? <DynoStart remote={kind.id === 'remote'} /> : status === 'done' ? <div className="visit-confirm" ref={notice} tabIndex="-1" role="status">
           <h3>Request received</h3>
           <p>{quote ? 'We’ll review the work and follow up by email about pricing.' : isChange ? 'Your current appointment stands until we confirm the change by email.' : 'We’ll check your request for ' + formatDate(date) + ' and follow up by email. Please wait for confirmation before making plans.'}</p>
           <button type="button" className="button primary" onClick={() => { setDate(''); setStatus(''); setNotes({}); setAction('Reschedule'); focusPanel(); }}>Start another request</button>
@@ -121,7 +106,6 @@ export default function Schedule() {
               <label>Change requested<select name="action" value={action} onChange={e=>{setAction(e.target.value); setStatus('')}}><option>Reschedule</option><option>Cancel</option></select></label>
               <label>Original date and time (ET)<input type="datetime-local" name="original" required /></label>
             </div>}
-            {kind.id === 'dyno' && <label>Dyno preference<select name="dyno"><option>Help me choose</option><option>Hub dyno</option><option>Mustang MD500 AWD</option></select></label>}
             {needsDate && <>
               <p className="visit-policy">All times are Eastern. These dates are preferences only. Your time is reserved once EFItrix confirms by email.</p>
               <Preference key={kind.id} date={date} select={day=>{setDate(day); setStatus('')}} error={status === 'date'} />

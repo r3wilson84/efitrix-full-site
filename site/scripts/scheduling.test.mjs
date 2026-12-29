@@ -22,6 +22,10 @@ test('request details reach the existing preview form without sending email duri
   for (const [k,v] of Object.entries({name:'Preview',email:'test@example.org',vehicle:'2015 Corvette',date:'2027-01-04',
     time:'10:00',details:'Track & street',original:'2027-01-03T11:30',dyno:'Hub dyno',action:'Cancel'})) data.set(k,v);
   for (const type of appointmentTypes) {
+    if (['dyno','remote'].includes(type.id)) {
+      assert.throws(() => appointmentPayload(data,type), /full build sheet/);
+      continue;
+    }
     const payload = appointmentPayload(data,type);
     await submitTuneRequest(payload, async (url,options) => {
       const posted = new URLSearchParams(options.body);
@@ -30,7 +34,6 @@ test('request details reach the existing preview form without sending email duri
       assert.equal(posted.get('email'),'test@example.org');
       assert.match(posted.get('goals'),/2015 Corvette\n/);
       assert.ok(posted.get('goals').includes('Track & street'));
-      if (type.id === 'dyno') assert.ok(posted.get('service').includes('Hub dyno'));
       if (type.id === 'change') assert.ok(posted.get('goals').includes('2027-01-03T11:30'));
       if (['change','quote'].includes(type.id)) assert.equal(posted.get('timeframe'),'');
       else assert.ok(posted.get('timeframe').includes('10:00 ET'));

@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { submitTuneRequest, TUNE_FORM_NAME } from './tune-form.mjs';
+import { emailLink, inbox, tuningOptions, requestLink } from './site.mjs';
+import { Preference } from './Preference.jsx';
+import { shopDate } from './scheduling.mjs';
 import './request-tune.css';
-import { emailLink, inbox, tuningOptions } from './site.mjs';
 
 const options = [
   { value: tuningOptions[0], number: '01', title: tuningOptions[0], detail: 'IN-SHOP / HUB DYNO', text: 'For high-power cars or traction issues. The dyno connects directly to the driven hubs.' },
@@ -10,156 +12,276 @@ const options = [
   { value: tuningOptions[3], number: '04', title: tuningOptions[3], detail: 'START WITH A CONVERSATION', text: 'Tell us what you drive and what you’d like to change. We’ll recommend a tuning option.' },
 ];
 
-function Field({ label, name, required = false, children, wide = false, hint, ...props }) {
-  return <label className={`tune-field${wide ? ' tune-wide' : ''}`} htmlFor={`tune-${name}`}>
-    <span>{label}{required && <span className="tune-required" aria-hidden="true"> *</span>}</span>
-    {children || <input id={`tune-${name}`} name={name} required={required} aria-describedby={hint ? `hint-${name}` : undefined} {...props} />}
-    {hint && <small id={`hint-${name}`}>{hint}</small>}
+
+const steps = ['Vehicle & contact', 'Engine & fuel', 'Power adders', 'Readiness checks'];
+
+function Field({ label, name, required = true, wide = false, hint, choices, rows, ...props }) {
+  const common = { name, id: 'tune-' + name, required, 'aria-describedby': hint ? 'hint-' + name : undefined, ...props };
+  return <label className={'tune-field' + (wide ? ' tune-wide' : '')} htmlFor={common.id}>
+    <span>{label}{!required && ' (optional)'}</span>
+    {choices ? <select {...common}>
+      {props.defaultValue === undefined && <option value="">Select one</option>}
+      {choices.map(item=><option key={item}>{item}</option>)}
+    </select> : rows ? <textarea maxLength={4000} rows={rows} {...common}/> :
+      <input maxLength={200} {...common}/>}
+    {hint && <small id={'hint-' + name}>{hint}</small>}
   </label>;
 }
 
-export default function RequestTune() {
-  const initial = new URLSearchParams(window.location.search).get('service');
-  const [service, setService] = useState(options.some(option => option.value === initial) ? initial : '');
-  const [contact, setContact] = useState('Email');
-  const [status, setStatus] = useState('idle');
-  const [formKey, setFormKey] = useState(0);
-  const detailsRef = useRef(null);
-  const statusRef = useRef(null);
-  const pending = useRef(false);
-  useEffect(() => { if (status === 'success' || status === 'error') statusRef.current?.focus(); }, [status]);
+function Check({ name, children, optional = false, ...props }) {
+  return <label className="build-check tune-wide">
+    <input type="checkbox" name={name} value="Yes" required={!optional} {...props}/><span>{children}</span>
+  </label>;
+}
 
-  function chooseService(value) {
-    setService(value);
-    // Only the service belongs in the URL. Never put customer details there.
-    const url = new URL(location.href);
-    if (value) url.searchParams.set('service', value);
-    else url.searchParams.delete('service');
-    url.hash = '';
-    history.replaceState(history.state, '', url);
+function Hardware({ id, label }) {
+  const [oem, setOEM] = useState(false);
+  return <>
+    <Check name={id + '-oem'} optional checked={oem} onChange={event=>setOEM(event.target.checked)}>
+      OEM {label} · original factory unit
+    </Check>
+    {!oem && <Field wide name={id + '-model'} label={'Aftermarket ' + label + ' make and model'}
+      hint="List each unit if you have more than one." />}
+  </>;
+}
+
+function BuildSheet({ service, contact, setContact, status, appointment, send }) {
+  const [step, setStep] = useState(0);
+  const [date, setDate] = useState('');
+  const [dateError, setDateError] = useState(false);
+  const [build, setBuild] = useState('');
+  const [ecu, setECU] = useState('');
+  const [inj, setInj] = useState('');
+  const [induction, setInduction] = useState('');
+  const [nitrous, setNitrous] = useState('');
+  const [pressure, setPressure] = useState('');
+  const title = useRef(null);
+  const calendar = useRef(null);
+  const sending = status === 'sending';
+  const turbo = ['Turbocharged', 'Twin-charged'].includes(induction);
+  const blower = ['Supercharged', 'Centrifugal supercharger', 'Twin-charged'].includes(induction);
+  const remote = service === tuningOptions[2];
+  const last = step === steps.length - 1;
+  const jump = (index, target) => {
+    setStep(index);
+    requestAnimationFrame(() => {
+      const focus = target || title.current;
+      focus?.focus({preventScroll:true});
+      focus?.scrollIntoView({block:target ? 'center' : 'start', behavior:'instant'});
+      if (target?.reportValidity) target.reportValidity();
+    });
+  };
+
+  function advance(event) {
+    event.preventDefault();
+    if (!service || sending) return;
+    const form = event.currentTarget;
+    if (appointment && (!date || date < shopDate())) {
+      setDateError(true); jump(0, calendar.current); return;
+    }
+    // Validate earlier panels again before sending and reveal any field needing attention.
+    for (let i = 0; i <= step; i++) {
+      for (const field of form.querySelector('[data-step="' + i + '"]').elements) {
+        if (!field.willValidate) continue;
+        if (field.required && ['text','textarea'].includes(field.type)) {
+          field.setCustomValidity(field.value && !field.value.trim() ? 'Please enter more than spaces.' : '');
+        }
+        if (!field.validity.valid) { jump(i, field); return; }
+      }
+    }
+    if (!last) { jump(step + 1); return; }
+    const data = new FormData(form);
+    if (appointment) data.set('timeframe', 'Requested: ' + date + ' · ' + (data.get('time') || 'Flexible') + ' ET');
+    send(data);
   }
 
-  async function handleSubmit(event) {
-    event.preventDefault();
-    if (pending.current || status === 'success') return;
-    const data = new FormData(event.currentTarget);
-    pending.current = true;
+  return <form name={TUNE_FORM_NAME} method="POST" action="/__forms.html" data-netlify="true" netlify-honeypot="bot-field"
+    onSubmit={advance} noValidate aria-busy={sending}>
+    <input type="hidden" name="form-name" value={TUNE_FORM_NAME} />
+    <input type="hidden" name="subject" value={'EFItrix ' + (appointment ? 'dyno appointment' : 'tuning inquiry') + ' - ' + service} />
+    <input type="hidden" name="source" value={appointment ? 'Scheduling / build sheet' : 'Request a Tune website preview'} />
+    <input type="hidden" name="service" value={service} />
+    <p hidden><label>Leave this field empty<input name="bot-field" tabIndex="-1" autoComplete="off" /></label></p>
+    <div className="build-progress" ref={title} tabIndex="-1">
+      <ol aria-label="Build sheet steps">{steps.map((label,i)=><li key={label} aria-current={step===i ? 'step' : undefined}>
+        <span>{i<step ? '✓' : '0'+(i+1)}</span> {label}
+      </li>)}</ol>
+      <p role="status">Step {step+1} of 4 · {steps[step]}</p>
+    </div>
+    <div className="tune-details-layout">
+      <div className="tune-form-panel">
+        <p className="tune-required-note">All fields are required unless marked optional.</p>
+        <fieldset disabled={sending} data-step="0" hidden={step!==0}>
+          <legend>Vehicle &amp; contact</legend>
+          {appointment && <div className="visit-panel build-calendar" tabIndex="-1" ref={calendar}>
+            <p>Request a date in Eastern time. We’ll confirm availability after reviewing your build.</p>
+            <Preference date={date} select={day=>{setDate(day); setDateError(false)}} error={dateError}/>
+          </div>}
+          <div className="tune-fields">
+            <Field label="Vehicle year" name="year" type="number" min="1900" max={new Date().getFullYear()+2} inputMode="numeric" />
+            <Field label="Make" name="make" placeholder="Chevrolet" />
+            <Field label="Model & trim" name="model" placeholder="Corvette Z06" />
+            <Field label="Transmission & drivetrain" name="transmission" placeholder="6-speed manual, RWD" />
+            <Field label="Your name" name="name" autoComplete="name" maxLength={120} />
+            <Field label="Email address" name="email" type="email" autoComplete="email" maxLength={254} />
+            <Field label="Preferred contact" name="contact-preference" choices={['Email','Phone']} value={contact} onChange={e=>setContact(e.target.value)}/>
+            <Field label="Phone number" name="phone" type="tel" pattern="(?=(?:[^0-9]*[0-9]){7,}).*" title="Include your area code." required={contact==='Phone'} autoComplete="tel" maxLength={40} />
+            <Field label="City / state or country" name="location" wide autoComplete="address-level2" required={false} />
+            {appointment && remote && <Field label="Dyno location, time zone, operator and logging software" name="remote-dyno" rows={2} wide />}
+            {!appointment && <Field label="Preferred timeframe" name="timeframe" wide required={false} />}
+          </div>
+        </fieldset>
+        <fieldset disabled={sending} data-step="1" hidden={step!==1}>
+          <legend>Engine &amp; fuel</legend>
+          <div className="tune-fields">
+            <Field label="Engine & displacement" name="engine" placeholder="LT1 6.2 L"/>
+            <Field label="Engine configuration" name="engine-build" choices={['Stock long block','Built / modified engine']} value={build} onChange={e=>setBuild(e.target.value)}/>
+            {build.startsWith('Built') && <>
+              <Field label="Static compression ratio" name="compression" placeholder="Ratio, e.g. 10.5:1" wide />
+              <Field label="Engine build details" name="engine-internals" rows={3} wide hint="Include rotating assembly, pistons, heads, cam specs and valvetrain changes."/>
+            </>}
+            <Field label="ECU type" name="ecu-type" choices={['Stock / OEM','Standalone']} value={ecu} onChange={e=>setECU(e.target.value)} />
+            <Field label="ECU model or tuning platform" name="ecu" required={ecu==='Standalone'} placeholder="E92, MoTeC M150, Holley…"/>
+            <Field label="Fuel injectors" name="injectors" choices={['Stock / OEM','Aftermarket','Mixed / supplemental']} value={inj} onChange={e=>setInj(e.target.value)} />
+            <Field label="Fuel type & grade" name="fuel" placeholder="93 pump, E85, race fuel…"/>
+            {inj && inj!=='Stock / OEM' && <Field label="Injector brand, part number & flow rating" name="injector-details" wide hint="Include units and details for both sets if you run supplemental injection." />}
+            <Field label="Fuel system" name="fuel-system" rows={2} wide hint="Enter stock or list pumps, regulator, lines and other changes."/>
+            <Field label="Fuel pressure control" name="pressure-type" choices={['Fixed / regulated','Variable / ECU controlled']} value={pressure} onChange={e=>setPressure(e.target.value)}/>
+            <Field label={pressure.startsWith('Variable') ? 'Verified supply pressure (psi)' : 'Base fuel pressure (psi)'} name="pressure-psi" type="number" min="0.01" step="any" inputMode="decimal"
+              hint={pressure.startsWith('Variable') ? 'Note the operating conditions and pressure range in Fuel system.' : 'Enter your verified base setting.'}/>
+          </div>
+        </fieldset>
+        <fieldset disabled={sending} data-step="2" hidden={step!==2}>
+          <legend>Power adders &amp; modifications</legend>
+          <div className="tune-fields">
+            <Field label="Induction" name="induction" wide choices={['Naturally aspirated','Turbocharged','Supercharged','Centrifugal supercharger','Twin-charged']} value={induction} onChange={e=>setInduction(e.target.value)} hint="Choose twin-charged for a turbo and a supercharger together."/>
+            {turbo && <Hardware id="turbo" label="turbocharger" />}
+            {induction==='Twin-charged' && <Field label="Supercharger type" name="supercharger-type" wide choices={['Positive displacement','Centrifugal','Other']} />}
+            {blower && <Hardware id="supercharger" label="supercharger" />}
+            <Field label="Nitrous installed?" name="nitrous" wide choices={['No','Yes']} value={nitrous} onChange={e=>setNitrous(e.target.value)} />
+            {nitrous==='Yes' && <Field label="Nitrous system, shot size & stages" name="nitrous-details" wide />}
+            <Field label="Estimated horsepower" name="power-estimate" type="number" min="1" step="any" inputMode="decimal" />
+            <Field label="Power measured at" name="power-basis" choices={['Wheels (whp)','Crankshaft (hp)']} />
+            <Field label="Other modifications" name="modifications" rows={3} wide hint="Include intake, exhaust, boost, cam, sensors and any other changes. Enter “stock” or “none” if applicable." />
+            <Field label="Goals & intended use" name="goals" rows={3} wide hint={service===tuningOptions[1] ? 'Include front and rear tire sizes for the MD500.' : remote ? 'Include your logging software and how you use the vehicle.' : 'How do you use the vehicle and what would you like to change?'} />
+            <Field label="Symptoms, codes or other notes" name="current-issues" rows={2} wide required={false} />
+          </div>
+        </fieldset>
+        <fieldset disabled={sending} data-step="3" hidden={!last}>
+          <legend>Vehicle readiness</legend>
+          <p className="tune-helper">Confirm only what you’ve verified. If something needs attention, <a className="inline-action" href="/contact" target="_blank" rel="noopener">contact EFItrix</a> before requesting a tune.</p>
+          <div className="tune-fields">
+            <Field label="Spark plug brand & part number" name="plug-number" wide />
+            <Field label="Measured plug gap" name="plug-gap" type="number" min="0.0001" step="any" inputMode="decimal" />
+            <Field label="Gap units" name="gap-unit" choices={['Inches','Millimeters']} defaultValue="Inches" />
+            <Check name="engine-healthy">I’ve checked the engine and confirmed it’s mechanically healthy.</Check>
+            <Check name="leak-free">I’ve checked for oil, coolant and fuel leaks and found none.</Check>
+            <Check name="fresh-plugs">Fresh spark plugs are installed. I verified the part number and gap above.</Check>
+            {(turbo || blower) && <Check name="boost-leak-free">I’ve checked the charge system and confirmed there are no boost leaks.</Check>}
+            <Check name="oe-sensors">I’ve verified the OE sensors are genuine, with no counterfeit replacements.</Check>
+            <Check name="pressure-verified">I’ve checked fuel pressure and confirmed the {pressure.startsWith('Variable') ? 'supply reading' : 'base setting'} entered on the engine step.</Check>
+          </div>
+        </fieldset>
+        {status === 'error' && <div className="tune-error" role="alert"><strong>We couldn’t confirm receipt.</strong> Your entries are still here. Check with us at <a href={emailLink('Tuning request','tuning')}>{inbox.tuning}</a> before trying again.</div>}
+        <div className="tune-send">
+          {last && <p>We’ll review your build before confirming a time. Sending a request doesn’t book a session.</p>}
+          <div className="build-actions">
+            {step>0 && <button type="button" className="tune-text-button" disabled={sending} onClick={()=>jump(step-1)}>← Back</button>}
+            <button type="submit" className="tune-submit" disabled={sending}>
+              {sending ? 'Sending…' : last ? 'Send tuning request' : 'Next · ' + steps[step+1]} <span aria-hidden="true">→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <aside className="tune-next">
+        <p className="tune-kicker">BEFORE YOU SEND</p>
+        <h2>Have these handy</h2>
+        <ol>
+          <li><strong>Build sheet</strong><span>Engine specs, injector details, ECU, fuel type and an estimate of current horsepower.</span></li>
+          <li><strong>Part numbers</strong><span>Aftermarket turbo or supercharger model, spark plug number and measured gap.</span></li>
+          <li><strong>Verified fuel pressure</strong><span>Include the base setting or the measured supply pressure for an ECU-controlled system.</span></li>
+        </ol>
+        <a href="/tuning-prep" target="_blank" rel="noopener">Prep checklist (new tab) <span aria-hidden="true">↗</span></a>
+        {service===tuningOptions[0] && <a href="/dyno" target="_blank" rel="noopener">Hub dyno waiver (new tab) <span aria-hidden="true">↗</span></a>}
+      </aside>
+    </div>
+  </form>;
+}
+
+function readService() {
+  const selected = new URLSearchParams(location.search).get('service');
+  return tuningOptions.includes(selected) ? selected : '';
+}
+
+export default function RequestTune() {
+  const [service, setService] = useState(readService);
+  const appointment = new URLSearchParams(location.search).get('appointment') === '1';
+  const [contact, setContact] = useState('Email');
+  const [status, setStatus] = useState('idle');
+  const pending = useRef(false);
+  const top = useRef(null);
+  const focusTop = () => requestAnimationFrame(()=>{
+    top.current?.focus({preventScroll:true});
+    top.current?.scrollIntoView({block:'start',behavior:'instant'});
+  });
+  useEffect(()=>{
+    const restore = () => { setService(readService()); focusTop(); };
+    addEventListener('popstate', restore);
+    return ()=>removeEventListener('popstate', restore);
+  },[]);
+  function navigate(url) {
+    if (pending.current) return;
+    history.pushState(null, '', url);
+    setService(readService());
+    setStatus('idle');
+    focusTop();
+  }
+  async function send(data) {
+    if (pending.current || status==='success') return;
+    pending.current=true;
     setStatus('sending');
     try {
       await submitTuneRequest(data);
-      setStatus('success');
-    } catch {
-      setStatus('error');
-    } finally {
-      pending.current = false;
-    }
+      setStatus('success'); setContact('Email'); focusTop();
+    } catch { setStatus('error'); }
+    finally { pending.current=false; }
   }
-
   return <div className="tune-page">
-    <section className="tune-intro tune-shell" aria-labelledby="tune-title">
-
-      <p className="tune-kicker">EFItrix / Tuning inquiries</p>
-      <h1 id="tune-title">Request <span>a tune.</span></h1>
-      <p className="tune-lede">Choose a service below or select “Help me choose.” We’ll review your setup and discuss pricing and timing before you book.</p>
-      <div className="tune-intro-meta"><span>HUB DYNO</span><span>MUSTANG MD500 AWD</span><span>REMOTE CALIBRATION</span></div>
-    </section>
-
-    <section className="tune-workspace tune-shell" aria-label="Tuning request">
-      {status === 'success' ? <div className="tune-success" role="status" ref={statusRef} tabIndex="-1">
+    <section className="tune-shell build-head" id="tune-details" ref={top} tabIndex="-1">
+      {status==='success' ? <div className="tune-success" role="status">
         <span className="tune-success-mark" aria-hidden="true">✓</span>
-        <p className="tune-kicker">REQUEST RECEIVED</p>
-        <h2>We received your request.</h2>
-        <p>We’ll review your setup and follow up by {contact === 'Phone' ? 'phone' : 'email'} to discuss next steps. Your appointment is still to be confirmed.</p>
-        <p className="tune-muted">We’ll confirm vehicle suitability, pricing and availability with you before scheduling an appointment.</p>
-        <div className="tune-success-actions"><a className="tune-submit" href="/tuning-prep">View the tuning prep checklist <span aria-hidden="true">→</span></a><button type="button" className="tune-text-button" onClick={() => { setStatus('idle'); chooseService(''); setContact('Email'); setFormKey(key => key + 1); }}>Start another request</button></div>
-      </div> : <form key={formKey} name={TUNE_FORM_NAME} method="POST" action="/__forms.html" data-netlify="true" netlify-honeypot="bot-field" onSubmit={handleSubmit} onInput={event => {
-          const field = event.target;
-          if (field.required && ['text', 'textarea'].includes(field.type)) {
-            field.setCustomValidity(field.value && !field.value.trim() ? 'Please enter more than spaces.' : '');
-          }
-        }} aria-busy={status === 'sending'}>
-        <input type="hidden" name="form-name" value={TUNE_FORM_NAME} />
-        <input type="hidden" name="subject" value={`EFItrix tuning inquiry - ${service || 'Service selection'}`} />
-        <input type="hidden" name="source" value="Request a Tune website preview" />
-        <p hidden><label>Leave this field empty<input name="bot-field" tabIndex="-1" autoComplete="off" /></label></p>
-        <fieldset id="tune-choices" className="tune-service-picker" disabled={status === 'sending'}>
-          <legend><span className="tune-step">01</span> Choose a tuning service</legend>
-          <p className="tune-helper">{service ? <a className="inline-action" href="#tune-details">Continue to your vehicle details ↓</a> : 'Select one option to open the vehicle form.'}</p>
-          <div className="tune-options">{options.map(option => <label className={`tune-option${service === option.value ? ' selected' : ''}`} key={option.value}>
-            <input type="radio" name="service" value={option.value} required checked={service === option.value} onChange={event => {
-              chooseService(option.value);
-              // Avoid moving keyboard users away from the radio group while arrowing.
-              if (!event.target.matches(':focus-visible') && matchMedia('(max-width: 640px)').matches) {
-                requestAnimationFrame(() => detailsRef.current?.scrollIntoView({ block: 'start' }));
-              }
-            }} aria-controls="tune-details" />
-            <span className="tune-option-top"><span>{option.detail}</span><span aria-hidden="true" className="tune-choice-dot" /></span>
-            <strong>{option.title}</strong><span className="tune-option-copy">{option.text}</span>
-            <span className="tune-option-bottom">{service === option.value ? 'Selected' : 'Choose this option'}<span aria-hidden="true">{service === option.value ? '✓' : '↗'}</span></span>
-          </label>)}</div>
-        </fieldset>
-
-        <div ref={detailsRef} id="tune-details" hidden={!service}>
-          <div className="tune-recap">
-            <div><span className="tune-kicker">Tuning request</span><h2>{service}{service === tuningOptions[1] && <small>Mustang MD500</small>}</h2></div>
-            <a className="inline-action" href="#tune-choices">Change selection ↑</a>
-          </div>
-          <div className="tune-details-layout">
-            <div className="tune-form-panel">
-              <p className="tune-required-note">Fields marked <span aria-hidden="true">*</span> are required.</p>
-              <fieldset disabled={!service || status === 'sending'}>
-                <legend><span className="tune-step">02</span> You & your vehicle</legend>
-                <div className="tune-fields">
-                  <Field label="Your name" name="name" required autoComplete="name" maxLength="120" />
-                  <Field label="Email address" name="email" type="email" required autoComplete="email" maxLength="254" />
-                  <Field label="Phone number" name="phone" type="tel" pattern="(?=(?:[^0-9]*[0-9]){7,}).*" title="Enter a phone number including the area code." required={contact === 'Phone'} autoComplete="tel" maxLength="40" />
-                  <Field label="Preferred contact" name="contact-preference"><select id="tune-contact-preference" name="contact-preference" value={contact} onChange={event => setContact(event.target.value)}><option>Email</option><option>Phone</option></select></Field>
-                  <Field label="City / state or country" name="location" wide autoComplete="address-level2" maxLength="180" hint="Helpful for in-shop scheduling and remote support." />
-                  <Field label="Vehicle year" name="year" required type="number" min="1900" max={new Date().getFullYear() + 2} inputMode="numeric" />
-                  <Field label="Make" name="make" required maxLength="80" placeholder="e.g. Chevrolet" />
-                  <Field label="Model" name="model" required maxLength="100" placeholder="e.g. Corvette" />
-                  <Field label="Engine / displacement" name="engine" required maxLength="180" placeholder="e.g. LT1 6.2L" />
-                  <Field label="Current fuel" name="fuel" required maxLength="160" placeholder="e.g. 93 pump, flex fuel, race E85" />
-                  <Field label="ECU / tuning platform" name="ecu" maxLength="180" placeholder="Factory ECU, standalone, or not sure" />
-                  <Field label="Goals & intended use" name="goals" required wide
-                    hint={service === tuningOptions[1] ? 'Include your AWD system, transmission and front and rear tire sizes so we can check fitment.'
-                      : service === tuningOptions[2] ? 'Tell us what you can use to record logs and when the issue occurs. We’ll arrange file sharing after we review the request.'
-                      : service === tuningOptions[0] ? 'Include your drivetrain, tire size and any recent changes to the engine or fuel system.'
-                      : 'Tell us what you want to improve and whether you can bring the car to Germansville.'}>
-                    <textarea id="tune-goals" name="goals" aria-describedby="hint-goals" required rows="4" maxLength="6000" placeholder="How do you use the vehicle? What would you like to change?" />
-                  </Field>
-                </div>
-                <details className="tune-extra"><summary>Add build details <span>Optional, but useful</span></summary><div className="tune-fields">
-                  <Field label="Induction" name="induction"><select id="tune-induction" name="induction" defaultValue=""><option value="">Select if known</option><option>Naturally aspirated</option><option>Supercharged</option><option>Turbocharged</option><option>Twin-charged</option><option>Nitrous</option><option>Other / not sure</option></select></Field>
-                  <Field label="Transmission / drivetrain" name="transmission" maxLength="200" placeholder="e.g. manual, AWD" />
-                  <Field label="Key modifications" name="modifications" wide><textarea id="tune-modifications" name="modifications" rows="3" maxLength="6000" placeholder="Camshaft, heads, compression, boost, injectors, fuel system, exhaust, etc." /></Field>
-                  <Field label="Current issues or concerns" name="current-issues" wide><textarea id="tune-current-issues" name="current-issues" rows="3" maxLength="4000" placeholder="Drivability concerns, warning lights, known mechanical issues, or previous tuning work." /></Field>
-                  <Field label="Preferred timeframe" name="timeframe" wide maxLength="180" placeholder="e.g. flexible, before a track event, or build still in progress" />
-                </div></details>
-              </fieldset>
-              {status === 'error' && <div className="tune-error" role="alert" ref={statusRef} tabIndex="-1"><strong>Your request could not be confirmed.</strong><p>Your entries are still here. Please try again, or email <a href={emailLink("Request a Tune", "tuning")}>{inbox.tuning}</a>. If the connection timed out, check with us before submitting again.</p></div>}
-              <div className="tune-send"><p>Your details are used to review and respond to this tuning inquiry. Please share calibration files and logs after we discuss your setup.</p><button className="tune-submit" type="submit" disabled={status === 'sending'}>{status === 'sending' ? 'Sending request…' : 'Send tuning request'}<span aria-hidden="true">→</span></button><span className="tune-send-status" role="status" aria-live="polite">{status === 'sending' ? 'Please wait while your request is sent.' : ''}</span></div>
-            </div>
-            <aside className="tune-next" aria-labelledby="tune-next-title">
-              <p className="tune-kicker">WHAT HAPPENS NEXT</p>
-              <h2 id="tune-next-title">After your request</h2>
-              <ol>
-                <li><strong>We review the setup.</strong><span>We’ll look at your vehicle, modifications, fuel and goals.</span></li>
-                <li><strong>We confirm the approach.</strong><span>{
-                  service === tuningOptions[0] ? 'We’ll check the hub setup and discuss what you need to bring to the shop.'
-                  : service === tuningOptions[1] ? 'We’ll review the drivetrain and tire setup for the Mustang MD500 and confirm the paperwork for your session.'
-                  : service === tuningOptions[2] ? 'We’ll confirm ECU and software compatibility and explain how to share your calibration and logs.'
-                  : 'We’ll help you choose between the hub dyno, AWD chassis dyno and remote tuning.'
-                }</span></li>
-                <li><strong>We agree on next steps.</strong><span>We’ll discuss scope, pricing and timing with you. Sending this form doesn’t book an appointment.</span></li>
-              </ol>
-              <a href="/tuning-prep" target="_blank" rel="noopener">Prep checklist (new tab) <span aria-hidden="true">↗</span></a>
-              {service === tuningOptions[0] && <a href="/dyno" target="_blank" rel="noopener">Hub dyno waiver (new tab) <span aria-hidden="true">↗</span></a>}
-            </aside>
-          </div>
+        <h1>Request received</h1>
+        <p>We’ll review your build and contact you about timing and pricing. Please wait for appointment confirmation.</p>
+        <div className="tune-success-actions"><a className="tune-submit" href="/tuning-prep">View the tuning prep checklist →</a>
+          <button className="tune-text-button" type="button" onClick={()=>navigate('/request-tune')}>Start another request</button></div>
+      </div> : <>
+        <div hidden={!!service}>
+          <p className="tune-kicker">EFItrix / Tuning inquiries</p>
+          <h1>Request <span>a tune.</span></h1>
+          <p className="tune-lede">Choose a service to start your build sheet. We’ll need your vehicle details, modifications and readiness checks before we schedule a session.</p>
+          <div className="tune-options" id="tune-choices">{options.map((option,i)=>{
+            const href=appointment ? requestLink(i).replace('#','&appointment=1#') : requestLink(i);
+            return <a className="tune-option" key={option.value} href={href} onClick={event=>{
+              if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+              event.preventDefault(); navigate(href);
+            }}>
+              <span className="tune-option-top">{option.detail}</span>
+              <strong>{option.title}</strong><span className="tune-option-copy">{option.text}</span>
+              <span className="tune-option-bottom">Start build sheet <span aria-hidden="true">→</span></span>
+            </a>;
+          })}</div>
         </div>
-      </form>}
+        <div hidden={!service}>
+          <p className="tune-kicker">EFItrix / {appointment ? 'Dyno appointment' : 'Tuning request'}</p>
+          <div className="tune-recap"><h1>Build <span>sheet.</span></h1>
+            <div><strong>{service}</strong>
+              <button type="button" className="tune-text-button" disabled={pending.current} onClick={()=>navigate('/request-tune'+(appointment?'?appointment=1':''))}>Change service</button>
+            </div>
+          </div>
+          <BuildSheet service={service} contact={contact} setContact={setContact} appointment={appointment} status={status} send={send} />
+        </div>
+      </>}
     </section>
-    <section className="tune-contact tune-shell"><div><p className="tune-kicker">PREFER A CONVERSATION?</p><h2>Let’s start there.</h2></div><div><a href={emailLink("Request a Tune", "tuning")}>{inbox.tuning} <span aria-hidden="true">↗</span></a><a href="tel:+14846331483">484-633-1483</a><p>Germansville, Pennsylvania</p></div></section>
+    <section className="tune-contact tune-shell"><div><p className="tune-kicker">QUESTIONS ABOUT YOUR SETUP?</p><h2>Talk to EFItrix</h2></div><div><a href={emailLink('Build sheet question','tuning')}>{inbox.tuning} ↗</a><a href="tel:+14846331483">484-633-1483</a><p>Germansville, Pennsylvania</p></div></section>
   </div>;
 }
