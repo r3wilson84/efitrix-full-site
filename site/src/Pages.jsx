@@ -172,7 +172,7 @@ export function Contact() {
 export function About() {
   return <>
     <Intro label="Germansville, Pennsylvania" title="About EFItrix" banner="about">
-      Ryan Wilson leads the tuning and airflow work at EFItrix, from street-driven Corvettes to competition Vipers.
+      Owner and lead calibrator Ryan Wilson brings 21 years of experience to the tuning and airflow work at EFItrix.
     </Intro>
     <div className="shell page-body about-story">
       <section className="shop-feature">
@@ -182,10 +182,10 @@ export function About() {
         </figure>
         <div>
           <p className="eyebrow">Ryan Wilson / Owner &amp; lead calibrator</p>
-          <h2>What do you feel behind the wheel?</h2>
-          <p>Maybe your Corvette stalls when you pull up to a light after a cam swap. Maybe your Viper leaves the line differently from one pass to the next. Tell us when it happens and what changed on the car.</p>
-          <p>Ryan uses that description to decide where to start. A cold-start issue calls for a log from the first turn of the key. A problem that only shows up under load may call for time on the dyno.</p>
-          <Action href="/request-tune">Tell us about your car</Action>
+          <h2>How Ryan got into tuning</h2>
+          <p>Before EFItrix, Ryan worked in powersports machine shops. He came to tuning through years of designing his own systems. Getting the hardware to work together was one part of the job. The next was figuring out how to control it under load.</p>
+          <p>Ryan paired in-person training on standalone engine control units with hands-on experience tuning the systems he designed. Today, that work ranges from dialing in a street-driven Corvette to calibrating a 9.0-liter Viper on a MoTeC M150.</p>
+          <Action href="/our-work#dyno-cars">See the cars on the dyno</Action>
         </div>
       </section>
       <section className="shop-feature">
@@ -195,10 +195,10 @@ export function About() {
         </figure>
         <div>
           <p className="eyebrow">Tuning &amp; airflow research</p>
-          <h2>Inside the engine</h2>
-          <p>When one cylinder behaves differently, we can compare injector flow and spray patterns. When a port changes shape, we can measure how much air it moves at each valve lift.</p>
-          <p>Working with us remotely? We’ll confirm the ECU and logging tools, review your current file and explain what to record before the next revision.</p>
-          <Action href={requestLink(2)}>Ask about remote tuning</Action>
+          <h2>Why the shape of a port matters</h2>
+          <p>Ryan’s background in fluid dynamics comes into play at the flow bench. A change around a valve guide can help flow when the valve is wide open and cost flow as it starts to lift. That’s why we compare the same port at several valve lifts before and after a change.</p>
+          <p>We take the same approach when you bring us a car. Tell us where you feel a hesitation or when the car stops pulling. That tells us which part of the log to examine and what to test next.</p>
+          <div className="page-links"><Action href="/our-work#cylinder-heads">See the port work</Action><Action href="/request-tune">Tell us about your car</Action></div>
         </div>
       </section>
       <Next title="Take a closer look"><Action primary href="/equipment">Explore the equipment</Action><Action href="/our-work">Our work</Action></Next>

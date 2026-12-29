@@ -67,6 +67,8 @@
 .tune-next li span{font-size:12px;color:#98a7b0;line-height:1.8;display:block}
 .tune-next>a{display:flex;justify-content:space-between;gap:15px;border-top:1px solid #374047;padding-top:20px;font-size:12px;color:#d2dde3}
 .tune-next>a span{color:var(--orange)}
+.tune-next>a { padding-bottom:20px }
+.tune-next>a:hover { color:#ff8b4c }
 .tune-error{margin-top:24px;padding:18px;border:1px solid #e0916e;background:#45261a55;font-size:13px}
 .tune-error p{margin:8px 0 0;color:#d5c3b8}
 .tune-error a{text-decoration:underline}

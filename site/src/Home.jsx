@@ -74,10 +74,10 @@ export default function Home() {
           </figure>
           <div className="about-copy">
             <p className="eyebrow">03 / Behind the calibration</p>
-            <h2 id="about-title">How do you use the car?</h2>
-            <p>A daily driver with a big cam and a race car chasing a more consistent launch need different things from a tune. Ryan Wilson starts with what happens behind the wheel, then uses the data to decide where to look.</p>
+            <h2 id="about-title">From the machine shop to the dyno</h2>
+            <p>Ryan Wilson brings 21 years of experience to EFItrix. His background in fluid dynamics and powersports machine shops shapes how he tunes a car, from the way air moves through a cylinder head to how the engine responds on the road.</p>
             <div className="signature"><span>Ryan Wilson</span><small>OWNER / LEAD CALIBRATOR</small></div>
-            <a className="text-link" href="/about">How we work at EFItrix <Arrow /></a>
+            <a className="text-link" href="/about">Meet Ryan <Arrow /></a>
           </div>
         </div>
       </section>

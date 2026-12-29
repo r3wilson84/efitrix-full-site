@@ -10,6 +10,12 @@
 .shop-prototype .shop-lead { padding-block:34px }
 .shop-prototype .shop-lead h2,.shop-work h2,.methods { font-size:clamp(34px,3.5vw,50px); letter-spacing:-.02em; text-transform:none; line-height:1.06 }
 .shop-work h2 { margin:48px 0 26px }
+.work-inquiry { display:inline-flex; align-items:center; gap:12px; margin-top:12px; min-height:44px; font-weight:600 }
+.work-inquiry:hover,.work-inquiry::after { color:var(--orange) }
+.work-inquiry::after { content:'→' }
+.work-inquiry[href^="mailto:"]::after { content:'↗' }
+.build-photo .shop-open>span:last-child { bottom:auto; top:12px; right:12px }
+.build-photo::after,.build-reading { pointer-events:none }
 .shop-grid { display:grid; gap:36px var(--gap); grid-template-columns:repeat(3,minmax(0,1fr)) }
 .shop-jumps { display:flex; flex-wrap:wrap; gap:4px 32px; padding:14px 0; border-bottom:1px solid var(--line) }
 .shop-jumps a { padding:10px 0; font-size:16px; font-weight:500 }

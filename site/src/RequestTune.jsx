@@ -140,7 +140,22 @@ export default function RequestTune() {
               {status === 'error' && <div className="tune-error" role="alert" ref={statusRef} tabIndex="-1"><strong>Your request could not be confirmed.</strong><p>Your entries are still here. Please try again, or email <a href={emailLink("Request a Tune", "tuning")}>{inbox.tuning}</a>. If the connection timed out, check with us before submitting again.</p></div>}
               <div className="tune-send"><p>Your details are used to review and respond to this tuning inquiry. Please share calibration files and logs after we discuss your setup.</p><button className="tune-submit" type="submit" disabled={status === 'sending'}>{status === 'sending' ? 'Sending request…' : 'Send tuning request'}<span aria-hidden="true">→</span></button><span className="tune-send-status" role="status" aria-live="polite">{status === 'sending' ? 'Please wait while your request is sent.' : ''}</span></div>
             </div>
-            <aside className="tune-next" aria-labelledby="tune-next-title"><p className="tune-kicker">WHAT HAPPENS NEXT</p><h2 id="tune-next-title">A plan that fits<br />your combination.</h2><ol><li><strong>We review the setup.</strong><span>Your vehicle, modifications, fuel, and goals help us understand the starting point.</span></li><li><strong>We discuss the approach.</strong><span>Confirm suitability, required tools or preparation, scope, and pricing.</span></li><li><strong>We coordinate the next step.</strong><span>Arrange an in-shop session or outline the remote tuning process once the details are agreed.</span></li></ol><a href="/tuning-prep">Review the tuning prep checklist <span aria-hidden="true">↗</span></a></aside>
+            <aside className="tune-next" aria-labelledby="tune-next-title">
+              <p className="tune-kicker">WHAT HAPPENS NEXT</p>
+              <h2 id="tune-next-title">After your request</h2>
+              <ol>
+                <li><strong>We review the setup.</strong><span>We’ll look at your vehicle, modifications, fuel and goals.</span></li>
+                <li><strong>We confirm the approach.</strong><span>{
+                  service === tuningOptions[0] ? 'We’ll check the hub setup and discuss what you need to bring to the shop.'
+                  : service === tuningOptions[1] ? 'We’ll review the drivetrain and tire setup for the Mustang MD500 and confirm the paperwork for your session.'
+                  : service === tuningOptions[2] ? 'We’ll confirm ECU and software compatibility and explain how to share your calibration and logs.'
+                  : 'We’ll help you choose between the hub dyno, AWD chassis dyno and remote tuning.'
+                }</span></li>
+                <li><strong>We agree on next steps.</strong><span>We’ll discuss scope, pricing and timing with you. Sending this form doesn’t book an appointment.</span></li>
+              </ol>
+              <a href="/tuning-prep" target="_blank" rel="noopener">Prep checklist (new tab) <span aria-hidden="true">↗</span></a>
+              {service === tuningOptions[0] && <a href="/dyno" target="_blank" rel="noopener">Hub dyno waiver (new tab) <span aria-hidden="true">↗</span></a>}
+            </aside>
           </div>
         </div>
       </form>}

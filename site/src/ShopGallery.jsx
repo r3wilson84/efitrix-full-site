@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { requestLink } from './site.mjs';
+import { emailLink, requestLink } from './site.mjs';
 import './shop.css';
 
 const cars = [
@@ -51,21 +51,22 @@ const featured = [
   { id: 'viper-9l', name: 'Gen 5 Dodge Viper', number: '9.0', unit: 'L', note: 'MoTeC M150',
     details: 'EFItrix built this 9.0-liter Viper and calibrated its MoTeC M150 on the hub dyno. The red dyno unit in the photo bolts directly to the rear hub in place of the wheel.' },
   { id: 'c6z-lingenfelter', name: '2008 Corvette Z06', number: '700', unit: 'whp', note: 'On motor alone',
-    details: 'This Lingenfelter C6 Z06 made 700 whp on motor alone. Its 200-shot nitrous system uses a separate fuel supply filled with FNOS. The 700 whp figure excludes the nitrous shot.' },
+    details: 'This Lingenfelter C6 Z06 made 700 whp on motor alone. Its 200-shot nitrous system uses a separate fuel supply filled with FNOS.' },
   { id: 'f150-whipple', name: '2021 Ford F-150', number: '1,070', unit: 'whp', note: 'Stock engine',
     details: 'A Gen 6 Whipple 3.0-liter supercharger sits under the hood of this regular-cab F-150. The truck made 1,070 whp on the stock engine with the dyno coupled to the rear hubs.' },
 ];
 
 export function FeaturedBuilds() {
+  const photos = featured.map(build => cars.find(photo => photo[0] === build.id));
   return <section className="section work-section" id="our-work" aria-labelledby="work-title">
     <div className="shell">
       <div className="section-heading">
         <div><p className="eyebrow">02 / Our work</p><h2 id="work-title">On the hub dyno</h2></div>
         <a className="text-link" href="/our-work">See all shop work <span aria-hidden="true">→</span></a>
       </div>
-      <div className="build-grid">{featured.map(build =>
+      <Viewer photos={photos}>{trigger => <div className="build-grid">{featured.map((build, index) =>
         <article className="build" key={build.id}>
-          <div className="build-photo"><ShopPhoto id={build.id} />
+          <div className="build-photo">{trigger(photos[index])}
             <div className="build-reading">{build.number} <small>{build.unit}</small></div>
           </div>
           <h3>{build.name}</h3>
@@ -75,7 +76,7 @@ export function FeaturedBuilds() {
             <a className="text-link" href={requestLink(0)}>Request hub dyno tuning <span aria-hidden="true">→</span></a>
           </details>
         </article>
-      )}</div>
+      )}</div>}</Viewer>
       <div className="build-more">
         <a href="/our-work#manifolds">Manifold porting</a>
         <a href="/our-work#cylinder-heads">Cylinder head work</a>
@@ -160,12 +161,16 @@ export function WorkGallery() {
       </nav>
       <h2 id="dyno-cars">Customer cars &amp; dyno sessions</h2>
       <Grid items={cars.slice(1)} trigger={trigger} layout="shop-cars" />
+      <a className="work-inquiry" href={requestLink(0)}>Request hub dyno tuning</a>
       <h2 id="manifolds">Intake manifold porting</h2>
       <Grid items={manifolds} trigger={trigger} layout="shop-manifolds" />
+      <a className="work-inquiry" href={emailLink('Intake manifold porting inquiry', 'general', 'Vehicle and engine:\nIntake manifold and throttle body:\nGoals:\n')}>Ask about manifold porting</a>
       <h2 id="cylinder-heads">Viper cylinder head porting</h2>
       <Grid items={ports} trigger={trigger} layout="shop-ports" />
+      <a className="work-inquiry" href="/equipment#airflow">How we check airflow on the SF-600</a>
       <h2 id="engine-builds">Engine builds &amp; machining</h2>
       <Grid items={engines} trigger={trigger} layout="shop-engines" />
+      <a className="work-inquiry" href={emailLink('Engine build inquiry', 'general', 'Vehicle and engine:\nCurrent parts:\nIntended use and goals:\nTimeline:\n')}>Discuss an engine build</a>
     </div>
   </>}</Viewer>;
 }
