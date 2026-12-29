@@ -1,0 +1,7 @@
+# Recovery review project only. Do not connect efitrix.com without publication approval.
+# Skip production builds so routine changes cannot consume production-deploy credits.
+# Pull-request previews and explicitly enabled branch deploys build normally.
+[build]
+  command = "npm --prefix site install --no-audit --no-fund && npm --prefix site run build"
+  publish = "site/dist"
+  ignore = 'test "$CONTEXT" = "production"'
