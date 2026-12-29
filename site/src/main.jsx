@@ -7,8 +7,12 @@ import './shared.css';
 // One shared layout surrounds both editable pages and recovered page content.
 createRoot(document.getElementById('site-header-root')).render(React.createElement(SiteHeader));
 createRoot(document.getElementById('site-footer-root')).render(React.createElement(SiteFooter));
-const editableRoutes = ['/', '/new-products', '/race-fuels/vp'];
-if (editableRoutes.includes(window.location.pathname)) {
+const editableRoutes = ['/', '/new-products', '/race-fuels/vp', '/request-tune', '/request-tune/'];
+if (window.location.pathname.replace(/\/$/, '') === '/request-tune') {
+  import('./RequestTune.jsx').then(({ default: RequestTune }) => {
+    createRoot(document.getElementById('root')).render(React.createElement(RequestTune));
+  });
+} else if (editableRoutes.includes(window.location.pathname)) {
   Promise.all([import('./Home.jsx'), import('./home.css')])
     .then(([{ default: Home }]) => {
       createRoot(document.getElementById('root')).render(React.createElement(Home));
