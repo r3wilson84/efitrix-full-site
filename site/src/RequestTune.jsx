@@ -29,6 +29,16 @@ export default function RequestTune() {
   const pending = useRef(false);
   useEffect(() => { if (status === 'success' || status === 'error') statusRef.current?.focus(); }, [status]);
 
+  function chooseService(value) {
+    setService(value);
+    // Only the service belongs in the URL. Never put customer details there.
+    const url = new URL(location.href);
+    if (value) url.searchParams.set('service', value);
+    else url.searchParams.delete('service');
+    url.hash = '';
+    history.replaceState(history.state, '', url);
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     if (pending.current || status === 'success') return;
@@ -59,20 +69,25 @@ export default function RequestTune() {
         <span className="tune-success-mark" aria-hidden="true">✓</span>
         <p className="tune-kicker">REQUEST RECEIVED</p>
         <h2>Let’s talk about your setup.</h2>
-        <p>Your tuning request has been submitted. We will review the details and follow up using your contact information.</p>
-        <p className="tune-muted">This is an inquiry, not a confirmed appointment. Availability, vehicle suitability, scope, and pricing will be confirmed with you.</p>
-        <div className="tune-success-actions"><a className="tune-submit" href="/tuning-prep">View the tuning prep checklist <span aria-hidden="true">→</span></a><button type="button" className="tune-text-button" onClick={() => { setStatus('idle'); setService(''); setContact('Email'); setFormKey(key => key + 1); }}>Start another request</button></div>
-      </div> : <form key={formKey} name={TUNE_FORM_NAME} method="POST" action="/__forms.html" data-netlify="true" netlify-honeypot="bot-field" onSubmit={handleSubmit} aria-busy={status === 'sending'}>
+        <p>We received your tuning request. We’ll review the details and follow up using your preferred contact method.</p>
+        <p className="tune-muted">We’ll confirm vehicle suitability, pricing and availability with you before scheduling an appointment.</p>
+        <div className="tune-success-actions"><a className="tune-submit" href="/tuning-prep">View the tuning prep checklist <span aria-hidden="true">→</span></a><button type="button" className="tune-text-button" onClick={() => { setStatus('idle'); chooseService(''); setContact('Email'); setFormKey(key => key + 1); }}>Start another request</button></div>
+      </div> : <form key={formKey} name={TUNE_FORM_NAME} method="POST" action="/__forms.html" data-netlify="true" netlify-honeypot="bot-field" onSubmit={handleSubmit} onInput={event => {
+          const field = event.target;
+          if (field.required && ['text', 'textarea'].includes(field.type)) {
+            field.setCustomValidity(field.value && !field.value.trim() ? 'Please enter more than spaces.' : '');
+          }
+        }} aria-busy={status === 'sending'}>
         <input type="hidden" name="form-name" value={TUNE_FORM_NAME} />
         <input type="hidden" name="subject" value={`EFItrix tuning inquiry - ${service || 'Service selection'}`} />
         <input type="hidden" name="source" value="Request a Tune website preview" />
         <p hidden><label>Leave this field empty<input name="bot-field" tabIndex="-1" autoComplete="off" /></label></p>
-        <fieldset className="tune-service-picker" disabled={status === 'sending'}>
+        <fieldset id="tune-choices" className="tune-service-picker" disabled={status === 'sending'}>
           <legend><span className="tune-step">01</span> Where should we start?</legend>
-          <p className="tune-helper">{service ? <a className="inline-action" href="#tune-details">Continue to your vehicle details ↓</a> : 'Choose an option to open the request form. We can refine the plan together.'}</p>
+          <p className="tune-helper">{service ? <a className="inline-action" href="#tune-details">Continue to your vehicle details ↓</a> : 'Choose a service to open the form. We’ll confirm the details with you.'}</p>
           <div className="tune-options">{options.map(option => <label className={`tune-option${service === option.value ? ' selected' : ''}`} key={option.value}>
             <input type="radio" name="service" value={option.value} required checked={service === option.value} onChange={event => {
-              setService(option.value);
+              chooseService(option.value);
               // Avoid moving keyboard users away from the radio group while arrowing.
               if (!event.target.matches(':focus-visible') && matchMedia('(max-width: 640px)').matches) {
                 requestAnimationFrame(() => detailsRef.current?.scrollIntoView({ block: 'start' }));
@@ -85,6 +100,10 @@ export default function RequestTune() {
         </fieldset>
 
         <div ref={detailsRef} id="tune-details" hidden={!service}>
+          <div className="tune-recap">
+            <div><span className="tune-kicker">Tuning request</span><h2>{service}{service === tuningOptions[1] && <small>Mustang MD500</small>}</h2></div>
+            <a className="inline-action" href="#tune-choices">Change selection ↑</a>
+          </div>
           <div className="tune-details-layout">
             <div className="tune-form-panel">
               <p className="tune-required-note">Fields marked <span aria-hidden="true">*</span> are required.</p>

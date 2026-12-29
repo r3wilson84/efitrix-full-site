@@ -8,7 +8,7 @@ export function emailLink(subject, type = 'general', message = '') {
 }
 
 export const tuningOptions = ['Hub dyno tuning', 'AWD chassis dyno tuning', 'Remote tuning', 'Help me choose'];
-export const requestLink = option => '/request-tune?service=' + encodeURIComponent(tuningOptions[option]);
+export const requestLink = option => '/request-tune?service=' + encodeURIComponent(tuningOptions[option]) + '#tune-details';
 export const fuelTabs = ['overview', 'quote', 'e85', 'data'];
 export function fuelIndex(search) {
   return Math.max(0, fuelTabs.indexOf(new URLSearchParams(search).get('fuel')));

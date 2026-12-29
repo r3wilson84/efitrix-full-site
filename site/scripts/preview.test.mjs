@@ -24,6 +24,8 @@ test('tuning requests preselect the intended option', () => {
   tuningOptions.forEach((name, i) => {
     const link = new URL(requestLink(i), 'https://example.org/');
     assert.equal(link.pathname, '/request-tune');
+    assert.equal(link.hash, '#tune-details');
+    assert.match(read('src/RequestTune.jsx'), /id="tune-details"/);
     assert.equal(link.searchParams.get('service'), name);
   });
 });
@@ -43,4 +45,18 @@ test('mail links preserve the inbox, topic and setup prompts', () => {
     assert.equal(url.searchParams.get('subject'), 'VP & Fuel Factory + quote');
     assert.equal(url.searchParams.get('body'), 'Build:\r\nFuel:');
   }
+});
+
+test('customer links resolve to known paths and named page sections', () => {
+  const pages = ['Home', 'SiteLayout', 'RequestTune', 'Pages', 'RaceFuels', 'FuelSupport', 'main'];
+  const sources = pages.map(page => read('src/' + page + '.jsx')).join('\n');
+  const targets = new Set([...sources.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
+  // Rows take their id from the first item in each entry.
+  for (const row of sources.matchAll(/^ +\['([a-z-]+)', '/gm)) targets.add(row[1]);
+  for (const match of sources.matchAll(/(?:href=|, )["']([/#][^"']*)["']/g)) {
+    const [path, id] = match[1].split('#');
+    if (path) assert.ok(Object.hasOwn(titles, path.split('?')[0]), match[1]);
+    if (id) assert.ok(targets.has(id), match[1]);
+  }
+  assert.doesNotMatch(sources, /href=["']#["']|mailto:[^"']+@efitrix\.com|Replace placeholders|Swap in real PDF/);
 });

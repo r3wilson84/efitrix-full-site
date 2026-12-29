@@ -325,3 +325,11 @@ h2{font-size:43px}
   .process-grid { gap:28px 18px }
   .process-grid p { font-size:14px }
 }
+
+@media(min-width:1051px) {
+  .service-card h3 { min-height:2.35em; line-height:1.15 }
+}
+@media(min-width:641px) and (max-width:900px) {
+  .product-grid { grid-template-columns:minmax(0,1fr) }
+  .product-card p { margin-bottom:14px }
+}
