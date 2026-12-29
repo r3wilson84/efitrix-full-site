@@ -1,16 +1,25 @@
-// Recovered secondary pages remain intact until their original source is found.
-// New homepage styles and React runtime load only on the new homepage.
+import React from 'react';
+import { createRoot } from 'react-dom/client';
+import { SiteHeader, SiteFooter } from './SiteLayout.jsx';
+import './shared.css';
+
+// One shared layout surrounds both editable pages and recovered page content.
+createRoot(document.getElementById('site-header-root')).render(React.createElement(SiteHeader));
+createRoot(document.getElementById('site-footer-root')).render(React.createElement(SiteFooter));
 const editableRoutes = ['/', '/new-products', '/race-fuels/vp'];
 if (editableRoutes.includes(window.location.pathname)) {
-  Promise.all([import('./Home.jsx'), import('./home.css'), import('react'), import('react-dom/client')])
-    .then(([{ default: Home }, , React, { createRoot }]) => {
+  Promise.all([import('./Home.jsx'), import('./home.css')])
+    .then(([{ default: Home }]) => {
       createRoot(document.getElementById('root')).render(React.createElement(Home));
     });
 } else {
   const style = document.createElement('link');
   style.rel = 'stylesheet';
   style.href = '/legacy/assets/index-ckrr6pqk.css';
-  document.head.appendChild(style);
+  document.head.prepend(style);
+  document.getElementById('root').classList.add('recovered-content');
+  document.getElementById('root').setAttribute('role', 'main');
+  document.getElementById('root').id = 'main';
   document.addEventListener('click', event => {
     const anchor = event.target.closest('a');
     if (!anchor || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || anchor.target === '_blank') return;
@@ -21,6 +30,12 @@ if (editableRoutes.includes(window.location.pathname)) {
       location.assign(target.href);
     }
   }, true);
+  // The archived app still expects its original root ID. Give its main landmark
+  // a child mounting node rather than changing the recovered app's page code.
+  const recoveredMain = document.getElementById('main');
+  const recoveredRoot = document.createElement('div');
+  recoveredRoot.id = 'root';
+  recoveredMain.appendChild(recoveredRoot);
   const recoveredApp = document.createElement('script');
   recoveredApp.type = 'module';
   recoveredApp.src = '/legacy/assets/index-dvgpcs6u.js';
