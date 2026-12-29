@@ -172,7 +172,7 @@ export function Contact() {
 export function About() {
   return <>
     <Intro label="Germansville, Pennsylvania" title="About EFItrix" banner="about">
-      You can feel the quality of a tune in the first inch of throttle travel. Ryan Wilson learned that at 17, behind the wheel of a car he built with both a supercharger and a turbocharger.
+      You can feel the quality of a tune in the first inch of throttle travel. Ryan Wilson learned that at 17, behind the wheel of a car he built with both a supercharger and a turbocharger — a combination many professional tuners at the time considered untunable.
     </Intro>
     <div className="shell page-body about-story">
       <section className="shop-feature">
