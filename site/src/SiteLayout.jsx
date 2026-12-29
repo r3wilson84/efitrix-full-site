@@ -43,7 +43,7 @@ export function SiteHeader({ path }) {
     aria-current={path === href ? 'page' : undefined}>{label}</a>;
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
-    <div className="preview-strip"><div className="shell"><span><i /> Website design preview</span><span>Original imagery & project details to follow</span></div></div>
+    <div className="preview-strip"><div className="shell"><span><i /> Website design preview</span><span>EFItrix / Germansville, PA</span></div></div>
     <header className="site-header" ref={header} onKeyDown={escape}>
       <div className="shell header-inner">
         <a href="/" className="brand" aria-label="EFItrix home"><Photo src={logo} logo sizes="150px" /></a>

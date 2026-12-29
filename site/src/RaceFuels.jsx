@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import FuelSupport, { fuelEmail } from './FuelSupport.jsx';
+import FuelSupport from './FuelSupport.jsx';
 
 import Photo from './Photo.jsx';
-import { fuelIndex, fuelTabs } from './site.mjs';
+import { fuelEmail, fuelIndex, fuelTabs } from './site.mjs';
 
 const external = { target: '_blank', rel: 'noreferrer' };
 const sources = {

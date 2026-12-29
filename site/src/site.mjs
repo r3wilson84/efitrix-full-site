@@ -7,6 +7,12 @@ export function emailLink(subject, type = 'general', message = '') {
   return 'mailto:' + inbox[type] + '?subject=' + encodeURIComponent(subject) + body;
 }
 
+export function fuelEmail(subject, brand = 'Race fuels') {
+  const body = `Fuel brand: ${brand}\n\nName:\nVehicle / engine:\nBoost or compression:\nCurrent fuel and fuel system:\nIntended use (street / track / competition):\n${brand} or competitor part number (if known):\nQuantity, if requesting a quote:\nPickup or delivery preference:\nQuestions / goals:\n`;
+  const topic = subject.includes(brand) ? subject : brand + ' — ' + subject;
+  return emailLink(topic, 'fuel', body);
+}
+
 export const tuningOptions = ['Hub dyno tuning', 'AWD chassis dyno tuning', 'Remote tuning', 'Help me choose'];
 export const requestLink = option => '/request-tune?service=' + encodeURIComponent(tuningOptions[option]) + '#tune-details';
 export const fuelTabs = ['overview', 'quote', 'e85', 'data'];

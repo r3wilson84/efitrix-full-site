@@ -1,7 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { emailLink, fuelIndex, fuelTabs, inbox, normalizePath, requestLink, titles, tuningOptions } from '../src/site.mjs';
+import { emailLink, fuelEmail, fuelIndex, fuelTabs, inbox, normalizePath, requestLink, titles, tuningOptions } from '../src/site.mjs';
+
+test('quote drafts use the requested brand in both subject and part number prompt', () => {
+  const pages = read('src/Pages.jsx');
+  for (const brand of ['Fuel Factory', 'VP']) {
+    const subject = 'Request a ' + brand + ' quote';
+    assert.ok(pages.includes("fuelEmail('" + subject + "', '" + brand + "')"));
+    const link = new URL(fuelEmail(subject, brand));
+    assert.equal(link.pathname, inbox.fuel);
+    assert.equal(link.searchParams.get('subject'), subject);
+    const body = link.searchParams.get('body');
+    assert.ok(body.includes(brand + ' or competitor part number'));
+    assert.ok(body.includes('Quantity'));
+    assert.ok(new URL(fuelEmail('Request a quote', brand)).searchParams.get('subject').includes(brand));
+    if (brand === 'VP') assert.doesNotMatch(body, /Fuel Factory/);
+  }
+});
+
+test('home and equipment use existing shop photos with captions and matching gallery records', () => {
+  const gallery = read('src/ShopGallery.jsx');
+  const pages = read('src/Pages.jsx') + read('src/Home.jsx');
+  const ids = [...pages.matchAll(/<ShopPhoto id="([^"]+)"/g)].map(match => match[1]);
+  const builds = [...gallery.matchAll(/{ id: '([^']+)', name:/g)].map(match => match[1]);
+  assert.equal(new Set(builds).size, 3);
+  assert.ok(ids.includes('viper-hub'));
+  for (const id of ids.concat(builds)) assert.ok(gallery.includes("['" + id + "', "), id);
+  assert.doesNotMatch(pages, /portrait-monogram/);
+});
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 

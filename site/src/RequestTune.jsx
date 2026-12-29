@@ -13,8 +13,8 @@ const options = [
 function Field({ label, name, required = false, children, wide = false, hint, ...props }) {
   return <label className={`tune-field${wide ? ' tune-wide' : ''}`} htmlFor={`tune-${name}`}>
     <span>{label}{required && <span className="tune-required" aria-hidden="true"> *</span>}</span>
-    {children || <input id={`tune-${name}`} name={name} required={required} {...props} />}
-    {hint && <small>{hint}</small>}
+    {children || <input id={`tune-${name}`} name={name} required={required} aria-describedby={hint ? `hint-${name}` : undefined} {...props} />}
+    {hint && <small id={`hint-${name}`}>{hint}</small>}
   </label>;
 }
 
@@ -121,7 +121,13 @@ export default function RequestTune() {
                   <Field label="Engine / displacement" name="engine" required maxLength="180" placeholder="e.g. LT1 6.2L" />
                   <Field label="Current fuel" name="fuel" required maxLength="160" placeholder="e.g. 93 pump, flex fuel, race E85" />
                   <Field label="ECU / tuning platform" name="ecu" maxLength="180" placeholder="Factory ECU, standalone, or not sure" />
-                  <Field label="Goals & intended use" name="goals" required wide><textarea id="tune-goals" name="goals" required rows="4" maxLength="6000" placeholder="Street, track, competition? Tell us what you want to improve and anything we should know about the build." /></Field>
+                  <Field label="Goals & intended use" name="goals" required wide
+                    hint={service === tuningOptions[1] ? 'Include your AWD system, transmission and front and rear tire sizes so we can check fitment.'
+                      : service === tuningOptions[2] ? 'Tell us what you can use to record logs and when the issue occurs. We’ll arrange file sharing after we review the request.'
+                      : service === tuningOptions[0] ? 'Include your drivetrain, tire size and any recent changes to the engine or fuel system.'
+                      : 'Tell us what you want to improve and whether you can bring the car to Germansville.'}>
+                    <textarea id="tune-goals" name="goals" aria-describedby="hint-goals" required rows="4" maxLength="6000" placeholder="How do you use the vehicle? What would you like to change?" />
+                  </Field>
                 </div>
                 <details className="tune-extra"><summary>Add build details <span>Optional, but useful</span></summary><div className="tune-fields">
                   <Field label="Induction" name="induction"><select id="tune-induction" name="induction" defaultValue=""><option value="">Select if known</option><option>Naturally aspirated</option><option>Supercharged</option><option>Turbocharged</option><option>Nitrous</option><option>Other / not sure</option></select></Field>

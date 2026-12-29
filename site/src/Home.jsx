@@ -2,7 +2,7 @@ import React from 'react';
 import { RaceFuelsSection } from './RaceFuels.jsx';
 
 import { requestLink, emailLink, inbox } from './site.mjs';
-import { Prototype } from './ShopGallery.jsx';
+import { FeaturedBuilds, Prototype, ShopPhoto } from './ShopGallery.jsx';
 
 const Arrow = ({ diagonal = false }) => <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M4 12h15m-6-6 6 6-6 6'} /></svg>;
 const services = [
@@ -64,18 +64,23 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section work-section" id="our-work" aria-labelledby="work-title">
-        <div className="shell work-intro">
-          <div><p className="eyebrow">02 / Our work</p><h2 id="work-title">What changed<br />between runs?</h2></div>
-          <div><p>When a car falls off at the top of a pull, the peak power number tells only part of the story. We compare engine speed, fuel pressure, lambda and boost to see where the runs diverge.</p>
-          <a className="text-link" href="/our-work">See customer cars and shop work <Arrow /></a></div>
+      <FeaturedBuilds />
+
+      <section className="section about-section" id="about" aria-labelledby="about-title">
+        <div className="shell about-grid">
+          <figure className="shop-scene">
+            <ShopPhoto id="camaro-ls3" />
+            <figcaption>1968 Camaro · LS3-based stroker on the hub dyno</figcaption>
+          </figure>
+          <div className="about-copy">
+            <p className="eyebrow">03 / Behind the calibration</p>
+            <h2 id="about-title">How do you use the car?</h2>
+            <p>A daily driver with a big cam and a race car chasing a more consistent launch need different things from a tune. Ryan Wilson starts with what happens behind the wheel, then uses the data to decide where to look.</p>
+            <div className="signature"><span>Ryan Wilson</span><small>OWNER / LEAD CALIBRATOR</small></div>
+            <a className="text-link" href="/about">How we work at EFItrix <Arrow /></a>
+          </div>
         </div>
       </section>
-
-      <section className="section about-section" id="about" aria-labelledby="about-title"><div className="shell about-grid">
-        <div className="portrait-panel" aria-hidden="true"><div className="portrait-monogram">RW<span>EFItrix</span></div></div>
-        <div className="about-copy"><p className="eyebrow">03 / The person behind the calibration</p><h2 id="about-title">Your build deserves<br />a conversation.</h2><p>EFItrix is led by Ryan Wilson, Owner / Lead Calibrator. The starting point is understanding your combination, how the vehicle is used, and what you want to improve.</p><p>From the calibration to the airflow behind it, the goal is to consider the engine as a complete system.</p><div className="signature"><span>Ryan Wilson</span><small>OWNER / LEAD CALIBRATOR</small></div><a className="text-link" href="/about">More about EFItrix <Arrow /></a></div>
-      </div></section>
 
       <section className="section process-section" aria-labelledby="process-title"><div className="shell"><div className="section-heading"><div><p className="eyebrow">04 / Getting started</p><h2 id="process-title">A clear path forward.</h2></div><p className="section-intro">From the first conversation to reviewing your results, here’s what to expect.</p></div><ol className="process-grid">{steps.map(([title, text], index) => <li key={title}><span className="process-number">0{index + 1}</span><h3>{title}</h3><p>{text}</p></li>)}</ol></div></section>
 

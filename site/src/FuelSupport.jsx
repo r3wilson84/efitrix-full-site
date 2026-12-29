@@ -1,11 +1,6 @@
 import React from 'react';
 import './fuel-support.css';
-import { emailLink } from './site.mjs';
-
-export function fuelEmail(subject, brand = 'Race fuels') {
-  const body = `Fuel brand: ${brand}\n\nName:\nVehicle / engine:\nBoost or compression:\nCurrent fuel and fuel system:\nIntended use (street / track / competition):\nFuel Factory or competitor part number (if known):\nQuantity, if requesting a quote:\nPickup or delivery preference:\nQuestions / goals:\n`;
-  return emailLink(subject, 'fuel', body);
-}
+import { fuelEmail } from './site.mjs';
 
 export default function FuelSupport({ brand }) {
   const consultLabel = `Help me choose a ${brand} fuel`;

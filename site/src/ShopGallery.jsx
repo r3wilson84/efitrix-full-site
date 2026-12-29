@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { requestLink } from './site.mjs';
 import './shop.css';
 
 const cars = [
@@ -40,6 +41,49 @@ const covers = [
   ['cover-breather', 'Baffled breather', 'Perforated breather plate on top of the Gen 3 Viper valve cover'],
   ['cover-baffle', 'Internal baffle', 'Underside of the cover showing the baffle and its two retaining screws'],
 ];
+
+export function ShopPhoto({ id, first = false }) {
+  const photo = [...cars, ...ports, ...manifolds, ...engines, ...itbs, ...covers].find(item => item[0] === id);
+  return <Shot photo={photo} first={first} />;
+}
+
+const featured = [
+  { id: 'viper-9l', name: 'Gen 5 Dodge Viper', number: '9.0', unit: 'L', note: 'MoTeC M150',
+    details: 'EFItrix built this 9.0-liter Viper and calibrated its MoTeC M150 on the hub dyno. The red dyno unit in the photo bolts directly to the rear hub in place of the wheel.' },
+  { id: 'c6z-lingenfelter', name: '2008 Corvette Z06', number: '700', unit: 'whp', note: 'On motor alone',
+    details: 'This Lingenfelter C6 Z06 made 700 whp on motor alone. Its 200-shot nitrous system uses a separate fuel supply filled with FNOS. The 700 whp figure excludes the nitrous shot.' },
+  { id: 'f150-whipple', name: '2021 Ford F-150', number: '1,070', unit: 'whp', note: 'Stock engine',
+    details: 'A Gen 6 Whipple 3.0-liter supercharger sits under the hood of this regular-cab F-150. The truck made 1,070 whp on the stock engine with the dyno coupled to the rear hubs.' },
+];
+
+export function FeaturedBuilds() {
+  return <section className="section work-section" id="our-work" aria-labelledby="work-title">
+    <div className="shell">
+      <div className="section-heading">
+        <div><p className="eyebrow">02 / Our work</p><h2 id="work-title">On the hub dyno</h2></div>
+        <a className="text-link" href="/our-work">See all shop work <span aria-hidden="true">→</span></a>
+      </div>
+      <div className="build-grid">{featured.map(build =>
+        <article className="build" key={build.id}>
+          <div className="build-photo"><ShopPhoto id={build.id} />
+            <div className="build-reading">{build.number} <small>{build.unit}</small></div>
+          </div>
+          <h3>{build.name}</h3>
+          <p>{build.note}</p>
+          <details><summary>Build details <span className="build-context">for the {build.name}</span></summary>
+            <p>{build.details}</p>
+            <a className="text-link" href={requestLink(0)}>Request hub dyno tuning <span aria-hidden="true">→</span></a>
+          </details>
+        </article>
+      )}</div>
+      <div className="build-more">
+        <a href="/our-work#manifolds">Manifold porting</a>
+        <a href="/our-work#cylinder-heads">Cylinder head work</a>
+        <a href="/our-work#engine-builds">Engine assembly</a>
+      </div>
+    </div>
+  </section>;
+}
 
 function Shot({ photo: [id, , alt], full = false, first = false }) {
   const src = '/shop/' + id + '.jpg';
