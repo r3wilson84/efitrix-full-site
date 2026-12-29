@@ -6,7 +6,11 @@ Run `npm install`, then `npm run dev` or `npm run build` inside `site/` for loca
 
 The Viper image is recovered illustrative branding, not evidence of a customer project. Project features and Ryan's portrait are explicitly marked as pending. No customer outcomes, reviews, credentials, or performance figures have been invented.
 
-Homepage contact buttons open an email draft or dialer. The recovered Request a Tune page remains unfinished and has not been promoted as a working submission flow.
+Homepage contact buttons open an email draft or dialer. `/request-tune` is now an editable page with hub dyno, Mustang MD500 AWD chassis dyno, remote tuning, and help-choosing options. Selecting a service reveals the form; extra build details remain optional. The MD500 model and AWD capability are owner-provided; no unverified ratings, specifications, pricing, or scheduling promises have been added.
+
+The `request-a-tune` form uses Netlify Forms and `public/__forms.html` as its static field registration and POST target. `src/tune-form.mjs` owns the submitted field contract and rejects failed HTTP/network requests. The UI preserves entries on error and shows success after form acceptance. Run `node --test scripts/tune-form.test.mjs` to check static registration, encoding, and failure handling.
+
+On December 29, 2026, form detection was enabled on the recovery preview project. One clearly labeled AWD-option functionality check was submitted through the page, displayed a success confirmation, and was verified in Netlify's stored submissions (form ID `6b334450998694ad62afacfc`). Desktop and 375px mobile checks passed without horizontal overflow. The preview project's email notification targets `tuning@efitrix.com` and is waiting for that inbox to confirm via Netlify's email; inbox delivery has not yet been verified. No changes were made to the efitrix.com project's form settings. Configure and verify notifications on the live project as part of an approved launch.
 
 Fuel Factory and VP include a detailed fuel support section with brand-specific consultation and quote email drafts. Subjects match the clicked action and bodies prompt for the customer's setup. `/?fuel=quote#race-fuels` opens the homepage's quote tab directly. On recovered pages, cross-page navigation reloads the destination so route-specific support sections mount consistently.
 
