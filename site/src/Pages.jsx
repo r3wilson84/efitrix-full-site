@@ -172,7 +172,7 @@ export function Contact() {
 export function About() {
   return <>
     <Intro label="Germansville, Pennsylvania" title="About EFItrix" banner="about">
-      At 17, Ryan Wilson built a car with both a turbocharger and a supercharger. Finding someone to tune it turned out to be the hard part.
+      You can feel the quality of a tune in the first inch of throttle travel. Ryan Wilson learned that at 17, behind the wheel of a car he built with both a supercharger and a turbocharger.
     </Intro>
     <div className="shell page-body about-story">
       <section className="shop-feature">
