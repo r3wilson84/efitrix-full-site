@@ -1,0 +1,56 @@
+.shop-lead,.shop-work,.shop-prototype { --gap:clamp(16px,2vw,30px) }
+.shop-lead { display:grid; grid-template-columns:minmax(0, 2fr) minmax(0, 3.4fr); gap:clamp(24px,4vw,60px); align-items:center; padding-block:clamp(32px,5vw,76px); border-bottom:1px solid var(--line) }
+.shop-lead h1 { font-size:clamp(56px,7vw,98px) }
+.shop-lead p:not(.eyebrow) { margin-top:18px; color:#c0c7ca; max-width:48ch; font-size:17px; line-height:1.6 }
+.shop-lead .text-link { margin-top:24px; font-size:16px; text-align:left }
+.shop-lead .text-link span { color:var(--orange) }
+.shop-lead figure,.shop-grid figure { margin:0; min-width:0 }
+.shop-lead figcaption { margin-top:10px; color:#bfc4c7; font-size:14px }
+.shop-prototype { margin-bottom:40px; border-top:1px solid #414649 }
+.shop-prototype .shop-lead { padding-block:34px }
+.shop-prototype .shop-lead h2,.shop-work h2,.methods { font-size:clamp(34px,3.5vw,50px); letter-spacing:-.02em; text-transform:none; line-height:1.06 }
+.shop-work h2 { margin:48px 0 26px }
+.shop-grid { display:grid; gap:36px var(--gap); grid-template-columns:repeat(3,minmax(0,1fr)) }
+.shop-cars { grid-template-columns:repeat(6,minmax(0,1fr)) }
+.shop-cars figure { grid-column:span 2 }
+.shop-cars figure:nth-child(-n+2) { grid-column:span 3 }
+.shop-parts { grid-template-columns:repeat(4,minmax(0,1fr)) }
+.shop-details { margin-top:26px }
+.shop-grid h3 { margin:15px 0 6px; font:600 clamp(24px,2vw,30px)/1.12 'Barlow Condensed',Arial,sans-serif }
+.shop-grid p { color:#b8c1c5; line-height:1.5 }
+.shop-open { position:relative; width:100%; display:block; border:0; padding:0; background:#0c0e0f; color:white }
+.shop-open>span:last-child { position:absolute; bottom:10px; right:10px; display:grid; place-items:center; background:#0a0c0edb; width:34px; height:34px; font:22px/1 Arial; border:1px solid #ffffff55 }
+.shop-open:hover>span:last-child,.shop-open:focus-visible>span:last-child { background:var(--orange); color:#101112 }
+.shop-shot { display:block; aspect-ratio:16/9; overflow:hidden }
+.shop-cars figure:nth-child(n+3) .shop-shot { aspect-ratio:3/2 }
+.shop-parts .shop-shot { aspect-ratio:3/4 }
+.shop-shot img { width:100%; height:100%; object-fit:cover; filter:contrast(1.035) brightness(1.045) }
+.shot-viper-special img,.shot-camaro-ls3 img { filter:none }
+.shot-itb-assembly img,.shot-lt4-assembly img { filter:brightness(1.25) contrast(.98) }
+.shot-chevy-ss img { object-position:50% 60%; filter:contrast(1.1) }
+.shot-viper-hub img { filter:brightness(1.12) contrast(1.04) }
+.shot-f150-whipple img { object-position:50% 66% }
+.methods { margin:12px 0 0; padding-top:38px; border-top:1px solid #383d40 }
+body:has(.shop-dialog[open]) { overflow:hidden }
+.shop-dialog { width:min(96vw,1450px); max-width:96vw; max-height:96dvh; padding:0; background:#101213; color:#fff; border:1px solid #404548 }
+.shop-dialog::backdrop { background:#050608ec }
+.shop-dialog .shop-shot { height:68vh; height:67dvh; aspect-ratio:auto }
+.shop-dialog img { object-fit:contain }
+.shop-dialog .shot-viper-hub { width:min(100%,95vh); height:auto; aspect-ratio:880/612; margin:auto }
+.shop-dialog .shot-viper-hub img { object-fit:cover }
+.shop-tools { display:flex; align-items:center; justify-content:space-between; padding:8px 16px; gap:15px; text-align:center }
+.shop-tools button { color:white; min-width:44px; min-height:44px; background:none; border:1px solid #505558; font-size:18px }
+.shop-tools button:hover { border-color:var(--orange) }
+.shop-tools small { display:block; margin-top:5px; color:#bcc2c5 }
+@media(max-width:850px) {
+  .shop-lead { grid-template-columns:minmax(0,1fr) }
+  .shop-parts { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .shop-dialog .shop-shot:not(.shot-viper-hub) { height:55dvh }
+}
+@media(max-width:650px) {
+  .shop-grid:not(.shop-parts) { grid-template-columns:minmax(0,1fr); row-gap:28px }
+  .shop-cars figure:nth-child(n) { grid-column:auto }
+  .shop-parts h3 { font-size:21px }
+  .shop-parts p { font-size:14px }
+  .shop-tools { padding:8px; gap:8px }
+}

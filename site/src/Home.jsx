@@ -2,6 +2,7 @@ import React from 'react';
 import { RaceFuelsSection } from './RaceFuels.jsx';
 
 import { requestLink, emailLink, inbox } from './site.mjs';
+import { Prototype } from './ShopGallery.jsx';
 import Photo from './Photo.jsx';
 
 const Arrow = ({ diagonal = false }) => <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M4 12h15m-6-6 6 6-6 6'} /></svg>;
@@ -24,7 +25,7 @@ export function ProductsSection({ standalone = true }) {
     ['Fuel System Upgrades', 'Injectors, pumps, and supporting hardware for high-power setups.'],
     ['Electronics & Sensors', 'Widebands, pressure sensors, and monitoring solutions.'],
   ];
-  return <section className={`section products-section${standalone ? ' products-page' : ''}`} id="new-products" aria-labelledby="products-title"><div className="shell"><div className="section-heading"><div><p className="eyebrow">Parts / packages / support</p>{standalone ? <h1 id="products-title">New Products</h1> : <h2 id="products-title">New Products</h2>}</div><p className="section-intro">Planning a parts change? Ask us how it fits your build before you order.</p></div><div className="product-grid">{products.map(([title, description]) => <article className="product-card" key={title}><h3>{title}</h3><p>{description}</p><a className="text-link" aria-label={`Ask about ${title}`} href={emailLink(title + ' inquiry')}>Ask about this option <Arrow diagonal /></a></article>)}</div><p className="products-status">Contact us to confirm fitment, pricing, and availability.</p></div></section>;
+  return <section className={`section products-section${standalone ? ' products-page' : ''}`} id="new-products" aria-labelledby="products-title"><div className="shell"><div className="section-heading"><div><p className="eyebrow">Parts / packages / support</p>{standalone ? <h1 id="products-title">New Products</h1> : <h2 id="products-title">New Products</h2>}</div><p className="section-intro">Planning a parts change? Ask us how it fits your build before you order.</p></div><Prototype standalone={standalone} /><div className="product-grid">{products.map(([title, description]) => <article className="product-card" key={title}><h3>{title}</h3><p>{description}</p><a className="text-link" aria-label={`Ask about ${title}`} href={emailLink(title + ' inquiry')}>Ask about this option <Arrow diagonal /></a></article>)}</div><p className="products-status">Contact us to confirm fitment, pricing, and availability.</p></div></section>;
 }
 
 export default function Home() {
@@ -58,7 +59,7 @@ export default function Home() {
         <div className="shell work-intro">
           <div><p className="eyebrow">02 / Our work</p><h2 id="work-title">What changed<br />between runs?</h2></div>
           <div><p>When a car falls off at the top of a pull, the peak power number tells only part of the story. We compare engine speed, fuel pressure, lambda and boost to see where the runs diverge.</p>
-          <a className="text-link" href="/our-work">See how we approach a build <Arrow /></a></div>
+          <a className="text-link" href="/our-work">See customer cars and shop work <Arrow /></a></div>
         </div>
       </section>
 

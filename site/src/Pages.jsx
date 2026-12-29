@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { WorkGallery } from './ShopGallery.jsx';
 import Photo from './Photo.jsx';
 import { emailLink, inbox, requestLink } from './site.mjs';
 
@@ -77,10 +78,9 @@ export function Equipment() {
 
 export function Work() {
   return <>
-    <Intro label="Our work / Test methods" title="Behind the numbers">
-      A dyno sheet shows what happened. To find out why, we look at the data behind the run. Here are three questions we work through in the shop.
-    </Intro>
+    <WorkGallery />
     <div className="shell page-body">
+      <h2 className="methods">How we compare results</h2>
       <Rows entries={[
         ['dyno-testing', 'Where did the runs split?', 'We line up the runs by engine speed and look for the first point where torque changes. Comparing boost, lambda, fuel pressure and timing at that point helps narrow down what to check next.', 'Compare dyno options', '/services'],
         ['head-testing', 'Did the port change help?', 'We compare the same port at the same valve lifts before and after a change. Looking across the lift range can reveal a loss lower in the curve even when peak airflow improves.', 'See the flow bench', '/equipment#airflow'],
@@ -125,9 +125,14 @@ export function Waiver() {
   return <>
     <Intro label="Before your appointment" title="Dyno waiver" banner="dyno-waiver" />
     <div className="shell page-body story">
-      <h2>Request your waiver before testing.</h2>
-      <p>All vehicles run on our dyno must have a completed waiver on file. Contact us for the current form and return instructions. Review the waiver carefully before signing and bringing your vehicle in for testing.</p>
-      <div className="page-links"><Action primary href={emailLink('Request the dyno waiver', 'tuning', 'Name:\nVehicle:\nAppointment date (if scheduled):\n')}>Request the dyno waiver</Action><Action href="/tuning-prep">Tuning prep checklist</Action></div>
+      <h2>Hub dyno waiver</h2>
+      <p>Review all three pages before your appointment. Bring the completed, signed waiver with you for hub dyno testing.</p>
+      <div className="page-links">
+        <a className="button primary" href="/shop/efitrix-dyno-waiver.pdf" download>Download waiver (PDF) <span aria-hidden="true">↓</span></a>
+        <a className="text-link" href="/shop/efitrix-dyno-waiver.pdf" target="_blank" rel="noopener">View PDF in a new tab <span aria-hidden="true">↗</span></a>
+      </div>
+      <p>Scheduled for the Mustang MD500 AWD chassis dyno? <a className="inline-action" href={emailLink('AWD chassis dyno paperwork', 'tuning')}>Contact us for the right paperwork</a>.</p>
+      <p><a className="inline-action" href="/tuning-prep">Review the tuning prep checklist</a> before you arrive.</p>
       <p>Need to arrange dyno time? <a className="inline-action" href="/request-tune">Start a tuning request</a>.</p>
     </div>
   </>;

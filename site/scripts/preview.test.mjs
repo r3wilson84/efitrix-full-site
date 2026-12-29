@@ -48,15 +48,34 @@ test('mail links preserve the inbox, topic and setup prompts', () => {
 });
 
 test('customer links resolve to known paths and named page sections', () => {
-  const pages = ['Home', 'SiteLayout', 'RequestTune', 'Pages', 'RaceFuels', 'FuelSupport', 'main'];
+  const pages = ['Home', 'SiteLayout', 'RequestTune', 'Pages', 'RaceFuels', 'FuelSupport', 'ShopGallery', 'main'];
   const sources = pages.map(page => read('src/' + page + '.jsx')).join('\n');
   const targets = new Set([...sources.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
   // Rows take their id from the first item in each entry.
   for (const row of sources.matchAll(/^ +\['([a-z-]+)', '/gm)) targets.add(row[1]);
   for (const match of sources.matchAll(/(?:href=|, )["']([/#][^"']*)["']/g)) {
     const [path, id] = match[1].split('#');
+    if (path === '/shop/efitrix-dyno-waiver.pdf') {
+      assert.ok(read('public' + path).startsWith('%PDF-'));
+      continue;
+    }
     if (path) assert.ok(Object.hasOwn(titles, path.split('?')[0]), match[1]);
     if (id) assert.ok(targets.has(id), match[1]);
   }
   assert.doesNotMatch(sources, /href=["']#["']|mailto:[^"']+@efitrix\.com|Replace placeholders|Swap in real PDF/);
+});
+
+test('gallery has fourteen distinct shop photos and working waiver links', () => {
+  const gallery = read('src/ShopGallery.jsx');
+  const ids = [...gallery.matchAll(/^  \['([a-z0-9-]+)', '/gm)].map(m => m[1]);
+  assert.equal(ids.length, 14);
+  assert.equal(new Set(ids).size, 14);
+  for (const id of ids) {
+    const bytes = readFileSync(new URL('../public/shop/' + id + '.jpg', import.meta.url));
+    assert.equal(bytes.readUInt16BE(), 0xffd8);
+    assert.equal(bytes.readUInt16BE(bytes.length - 2), 0xffd9);
+  }
+  assert.match(gallery, /Availability depends on the results/);
+  assert.match(read('src/Pages.jsx'), /efitrix-dyno-waiver.pdf" download/);
+  assert.match(read('src/Pages.jsx'), /efitrix-dyno-waiver.pdf" target="_blank"/);
 });
