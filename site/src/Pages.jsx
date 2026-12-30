@@ -141,7 +141,7 @@ export function Services() {
       <div className="shell">
         <a href="#tuning">Tuning</a>
         <a href="#airflow">Porting</a>
-        <a href="#ecu">ECU diagnostics</a>
+        <a href="#ecu">ECU &amp; wiring</a>
         <a href="#fuel">Fuel systems</a>
         <a href="#build">Engine builds</a>
         <a href="#track">Track support</a>
@@ -175,6 +175,7 @@ export function Services() {
       <Rows entries={[
         ['airflow', 'Airflow & cylinder heads', 'We port cylinder heads and intake manifolds, then check airflow across the valve lift range on our SuperFlow SF-600. Send us the head casting, cam specs and intended RPM range so we can talk through your combination.', 'Email us about porting', shopInquiry('Porting and airflow', 'Cylinder head or intake', 'Cam specs and RPM range')],
         ['ecu', 'ECU strategy & diagnostics', 'When the throttle closes mid-pull, we look at what the driver requested, what the ECU allowed and which limit came into play. We work with factory controls and standalone systems including MoTeC, Haltech, FuelTech and Holley on torque management, boost control, flex fuel and engine protection.', 'Email us about ECU support', shopInquiry('ECU support', 'ECU and software', 'When the issue occurs', 'tuning')],
+        ['wiring', 'Race car wiring', 'We wire race cars around the ECU, sensors and controls you run. Tell us what’s already in the car, what you’re adding and what the driver needs to control from the seat.', 'Email us about race car wiring', shopInquiry('Race car wiring', 'ECU, sensors and controls', 'Existing wiring and planned changes')],
         ['fuel', 'Injectors & fuel systems', 'One cylinder running lean can be a fuel delivery problem. We check injector flow and spray patterns side by side and review pump and injector capacity for the fuel you plan to run.', 'Email us about injector service', shopInquiry('Injector service', 'Injector part number and quantity', 'Current and planned fuel')],
         ['build', 'Engine builds & race car development', 'The gearing, fuel and way you use the car all influence where the engine needs to make torque. We plan around that RPM range, from component selection and rotating assembly balancing through assembly and calibration.', 'Email us about a build', shopInquiry('Engine build', 'Current parts', 'Intended use and timeframe')],
         ['track', 'Track & competition support', 'If the car falls flat coming out of the same corner every lap, tell us which corner and which gear. We can line up the driver’s notes with the logs, compare sessions and plan a change for the next outing.', 'Email us about track support', shopInquiry('Track support', 'Event and date', 'ECU and logging equipment')],
