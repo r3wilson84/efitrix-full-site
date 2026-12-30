@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { begin,origin } from '../server/google.mjs';
-import { messages,envelope,sendApproval,recordMail,dispatch } from '../server/mail.mjs';
+import { messages,envelope,sendApproval,recordMail,dispatch,testApproval } from '../server/mail.mjs';
 import { slotStart } from '../src/booking-preview.mjs';
 
 const hour=3600000,start=slotStart('2027-03-17',10),now=start-180*hour;
@@ -69,4 +69,42 @@ test('repeated event produces only one dispatch key and a superseded claim canno
   assert.equal(await recordMail(db,r,'request',now,1),undefined);
   assert.equal(seen.size,2);
   assert.equal(await dispatch(db,key,{}),undefined);
+});
+
+test('approval test renders saved copy in both formats with one fixed recipient',()=>{
+  for(const baseFile of [false,true]){
+    const [draft]=messages({...r,name:'Alex',model:'<Z06>',baseFile,status:'approved',holdUntil:now+24*hour},'approve',now);
+    assert.throws(()=>envelope(draft));
+    const raw=Buffer.from(envelope({...draft,audience:'owner',kind:'approval-copy',appointment_id:r.id}),'base64url').toString();
+    const [head,text,html]=raw.split('--efi-preview-alternative');
+    const decode=part=>Buffer.from(part.split('\r\n\r\n')[1],'base64').toString();
+    assert.deepEqual(head.split('\r\n').filter(l=>/^(?:to|cc|bcc):/i.test(l)),['To: efitrix@gmail.com']);
+    assert.match(head,/multipart\/alternative/);
+    assert.ok(decode(text).replaceAll('\r\n','\n').includes(draft.body));
+    const content=decode(html);
+    assert.ok(content.includes('href="'+origin+'/request-tune?visit=sample#tune-details"'));
+    assert.ok(content.includes(baseFile?'$250':'$100'));
+    assert.ok(content.includes('&lt;Z06&gt;'));
+    assert.doesNotMatch(content,/<Z06>|driver@example.com|\/admin/);
+    assert.match(content,/waiver code/);
+    assert.match(content,/24 hours/);
+  }
+});
+test('manual test only delivers a successful database claim once',async()=>{
+  let claimed=false,count=0;
+  const pool={query:async(sql,args)=>{
+    if(sql.startsWith('INSERT')){
+      assert.match(sql,/a.record->>'status'='approved'/);
+      assert.match(sql,/shop_mail.status='failed'/);
+      if(claimed)return {rows:[]};
+      claimed=true;
+      return {rows:[{mail_key:'copy/sample',kind:'approval-copy',audience:'owner'}]};
+    }
+    if(sql.startsWith('SELECT'))return {rows:[{gmail_refresh:'sample'}]};
+    assert.deepEqual(args,['copy/sample','accepted']);return {};
+  }};
+  const deliver=async()=>{count++;return 'accepted'};
+  const send=()=>testApproval(pool,'sample',{},deliver);
+  assert.deepEqual(await Promise.all([send(),send()]),['accepted','skipped']);
+  assert.equal(count,1);
 });

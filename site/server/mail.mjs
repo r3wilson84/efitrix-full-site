@@ -50,7 +50,10 @@ export function messages(r,action,now){
       break;
     case 'approve': case 'accept': case 'pay': case 'waive':
       if(r.status==='approved'){
-        customer('Time approved · $'+amount+' deposit due','Please place your $'+amount+' deposit or enter your waiver code by '+when(r.holdUntil)+' to confirm your appointment. This hold expires after 24 hours.');
+        const vehicle=[r.year,r.make,r.model].map(short).join(' ').trim();
+        const hold='We’ve approved your requested time'+(vehicle?' for your '+vehicle:'')+'. We’ll hold it for 24 hours.';
+        const pay='To confirm your appointment, place a $'+amount+' deposit or enter your waiver code by '+when(r.holdUntil)+'. Your deposit goes toward the final invoice.';
+        customer('Time approved · $'+amount+' deposit due',hold+'\n\n'+pay);
       }else if(r.status==='confirmed'){
         customer('Your EFItrix appointment is confirmed',
           (action==='waive'?'Your deposit was waived. ':action==='pay'?'We received your $'+amount+' deposit. ':'')+confirmation(r,now));
@@ -97,14 +100,48 @@ export async function recordMail(db,r,action,now,version){
   return alert;
 }
 
+// The preview sends a copy of the saved customer text only to the fixed shop inbox.
+// Use the stored appointment ID for the button, never a URL from a request field.
+function htmlCopy(message){
+  const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+  const link=origin+'/request-tune?visit='+encodeURIComponent(message.appointment_id)+'#tune-details';
+  const [intro,tail]=message.body.split('\n\nView appointment\n');
+  if(!tail?.startsWith(link+'\n'))throw Error('Missing appointment link');
+  const parts=intro.split('\n\n').map(s=>escape(s).replaceAll('\n','<br>'));
+  const slot=parts.pop();
+  const greeting=parts.shift();
+  return [
+    '<!doctype html><html lang="en"><body style="margin:0;background:#edf0f2;font:16px Arial,sans-serif;color:#20262b">',
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:20px 10px">',
+    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:570px;background:#fff;text-align:left;border-radius:10px">',
+    '<tr><td style="background:#141a1f;border-top:4px solid #ff772c;padding:20px 24px;font:bold italic 25px Arial;color:white">EFI<span style="color:#ff883e">trix</span></td></tr>',
+    '<tr><td style="padding:22px 24px;color:#20262b;font:16px/1.55 Arial,sans-serif">',
+    '<h1 style="font:bold 25px/1.2 Arial;margin:0 0 18px">Your time is approved</h1>',
+    greeting+'<p>'+parts.shift()+'</p>',
+    '<div style="background:#eef3f6;border-left:4px solid #f67529;padding:14px 16px;font-weight:bold">'+slot+'</div>',
+    parts.map(p=>'<p>'+p+'</p>').join(''),
+    '<a style="background:#ff812f;color:#10161b;display:inline-block;text-decoration:none;border-radius:5px;padding:14px 20px;font:bold 16px Arial" href="'+link+'">Review appointment &amp; deposit</a>',
+    '<p style="margin:22px 0 0">EFItrix<br><span style="font-size:13px;color:#52606a">Professional Tuning &amp; Airflow Research</span></p>',
+    '</td></tr></table><p style="font:12px Arial;color:#596671">Preview #1 · Owner test only · No payment will be taken</p>',
+    '</td></tr></table></body></html>'
+  ].join('');
+}
+
 export function envelope(message){
-  if(message.audience!=='owner'||!['request','reschedule'].includes(message.kind))throw Error('Only approval alerts can leave Preview #1');
+  const copy=message.kind==='approval-copy';
+  if(message.audience!=='owner'||(!copy&&!['request','reschedule'].includes(message.kind)))throw Error('Only owner messages can leave Preview #1');
   const lines=(s,n)=>Buffer.from(s).toString('base64').match(new RegExp('.{1,'+n+'}','g'));
   const subject=message.subject.match(/.{1,24}/gu).map(s=>'=?UTF-8?B?'+Buffer.from(s).toString('base64')+'?=').join('\r\n ');
   const raw=['From: EFItrix Shop <'+inbox+'>','To: '+inbox,'Subject: '+subject,
-    'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',
-    ...lines(message.body.replace(/\r?\n/g,'\r\n'),76),''].join('\r\n');
-  return Buffer.from(raw).toString('base64url');
+    'MIME-Version: 1.0'];
+  const boundary='efi-preview-alternative';
+  if(copy)raw.push('Content-Type: multipart/alternative; boundary="'+boundary+'"','','--'+boundary);
+  const plain=message.body+(copy?'\n\nPreview #1 · Owner test only · No payment will be taken':'');
+  raw.push('Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',
+    ...lines(plain.replace(/\r?\n/g,'\r\n'),76),'');
+  if(copy)raw.push('--'+boundary,'Content-Type: text/html; charset=UTF-8','Content-Transfer-Encoding: base64','',
+    ...lines(htmlCopy(message),76),'','--'+boundary+'--','');
+  return Buffer.from(raw.join('\r\n')).toString('base64url');
 }
 
 export async function sendApproval(message,encrypted,cfg,send=fetch,tokenFor=gmailToken){
@@ -135,6 +172,29 @@ export async function dispatch(pool,key,cfg,retry=false){
   if(!job)return;
   const state=await sendApproval(job,job.gmail_refresh,cfg);
   await pool.query("UPDATE shop_mail SET status=$2 WHERE mail_key=$1 AND status='sending'",[key,state]);
+}
+
+// Manual owner test only. Claim a live approval once, even across tabs.
+// Only a definite send failure may be retried. Never change the customer draft.
+export async function testApproval(pool,key,cfg,deliver=sendApproval){
+  const claim=await pool.query(
+    "INSERT INTO shop_mail(mail_key,appointment_id,audience,kind,due_ms,subject,body,status,attempted_at) "+
+    "SELECT 'copy/'||m.mail_key,m.appointment_id,'owner','approval-copy',$2,'[EFItrix test] '||m.subject,m.body,'sending',now() "+
+    "FROM shop_mail m JOIN shop_appointments a ON m.appointment_id=a.id "+
+    "WHERE m.mail_key=$1 AND m.audience='customer' AND m.status='preview' AND m.kind IN ('approve','accept') "+
+    "AND a.record->>'status'='approved' AND (a.record->>'holdUntil')::bigint=m.due_ms+86400000 "+
+    "AND m.due_ms+86400000>$2 AND (a.record->>'start')::bigint>$2 "+
+    "AND EXISTS (SELECT 1 FROM shop_owner WHERE singleton AND gmail_refresh IS NOT NULL) "+
+    "ON CONFLICT(mail_key) DO UPDATE SET status='sending',attempted_at=now(),due_ms=excluded.due_ms "+
+    "WHERE shop_mail.status='failed' AND shop_mail.kind='approval-copy' "+
+    "RETURNING mail_key,appointment_id,audience,kind,subject,body",
+    [key,Date.now()]);
+  const job=claim.rows[0];
+  if(!job)return 'skipped';
+  const account=await pool.query('SELECT gmail_refresh FROM shop_owner WHERE singleton');
+  const state=await deliver(job,account.rows[0].gmail_refresh,cfg);
+  await pool.query("UPDATE shop_mail SET status=$2 WHERE mail_key=$1 AND status='sending'",[job.mail_key,state]);
+  return state;
 }
 
 export async function outbox(pool){

@@ -216,7 +216,7 @@ export default function Admin({initial}) {
         {(failure||data.error||data.queued.length>0)&&<div className="sd-message" role="alert">{failure||data.error||'Google update pending.'}<button disabled={saving} onClick={()=>run('read')}>Refresh &amp; retry sync</button></div>}
         {saving && <p role="status">Updating schedule…</p>}
         {flash && <div className="sd-message" role="status">{flash}<button onClick={()=>setFlash('')}>Dismiss</button></div>}
-        {page!=='Email outbox' && data.mail?.items.some(x=>['unknown','failed','queued'].includes(x.status))&&<div className="sd-message" role="alert">Check the status of your approval alerts.<button onClick={()=>visit('Email outbox')}>Email outbox →</button></div>}
+        {page!=='Email outbox' && data.mail?.items.some(x=>x.kind!=='approval-copy'&&['unknown','failed','queued'].includes(x.status))&&<div className="sd-message" role="alert">Check the status of your approval alerts.<button onClick={()=>visit('Email outbox')}>Email outbox →</button></div>}
         {home?<><div className="sd-metrics">{metrics.map((m,i)=>
           <button key={m} onClick={()=>visit('Appointments',m)}>
             <Icon name={categories[i]}/><span>{m}</span><b>{rows.filter(filters[m]).length}</b><Icon name="arrow"/>

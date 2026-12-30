@@ -1,4 +1,4 @@
-import { recordMail,dispatch,outbox } from './mail.mjs';
+import { recordMail,dispatch,outbox,testApproval } from './mail.mjs';
 import { origin,config,random,digest,begin,finish,calendar,calendarClient } from './google.mjs';
 import { Problem,check,settings,expire,transition,availability,services } from './appointments.mjs';
 import { defaults, durationFor } from '../src/shop-hours.mjs';
@@ -53,7 +53,7 @@ async function schedule(db,owner,input,cfg){
   }
   let client,busy=[],error='';
   const linked=!!owner.calendar_id;
-  const write=!['read','slots','retry','retry-mail'].includes(input.action);
+  const write=!['read','slots','retry','retry-mail','test-approval'].includes(input.action);
   if(write)check(input.version===owner.version,'This schedule has changed. Refresh before continuing.',409);
   if(linked){
     try{
@@ -149,6 +149,14 @@ export async function handler(req,ctx,getPool,raw){
       return schedule(db,owner,input,cfg);
     });
     if(result instanceof Response)return result;
+    if(input.action==='test-approval'){
+      check(typeof input.key==='string'&&input.key.length<160);
+      const sent=await testApproval(pool,input.key,cfg);
+      result.description=sent==='accepted'?'Gmail accepted the approval test for efitrix@gmail.com.':
+        sent==='failed'?'Gmail test failed. Check your connection before retrying.':
+        sent==='unknown'?'Delivery uncertain. Check your inbox. No automatic retry.':
+        'No new email sent. Check the hold and test status.';
+    }
     if(result.alert||input.action==='retry-mail'){
       const retry=input.action==='retry-mail';
       try{await dispatch(pool,retry?String(input.key):result.alert,cfg,retry)}
