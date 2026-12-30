@@ -64,7 +64,7 @@ body:has(.shop-dialog[open]) { overflow:hidden }
 .work-stage { position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:center; min-height:clamp(426px,39vw,592px); padding-block:52px }
 .work-backdrop { position:absolute; inset:0 -7% 0 28%; z-index:-1 }
 .work-backdrop .shop-open,.work-backdrop .shop-shot { height:100%; aspect-ratio:auto }
-.work-backdrop .shop-open::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,var(--ink),#090b0d99 10%,transparent 37%,transparent 91%,#090b0d70),linear-gradient(0deg,var(--ink),#090b0d80 10%,transparent 26%,transparent 72%,#090b0d60); pointer-events:none }
+.work-backdrop .shop-open::after { content:''; position:absolute; inset:0 -1px; background:linear-gradient(90deg,var(--ink) 1%,#090b0d99 10%,transparent 37%,transparent 91%,#090b0d70),linear-gradient(0deg,var(--ink),#090b0d80 10%,transparent 26%,transparent 72%,#090b0d60); pointer-events:none }
 .work-backdrop .shop-open>span:last-child { z-index:1; bottom:26px; right:calc(7% / .79); width:43px; height:43px; font-size:25px }
 .work-backdrop .shop-open:focus-visible { outline-offset:-4px }
 .work-backdrop .shot-viper-special img { filter:contrast(1.08) saturate(.76) }
@@ -100,8 +100,10 @@ body:has(.shop-dialog[open]) { overflow:hidden }
   .work-stage { min-height:380px; padding-block:36px }
   .work-intro h1 { font-size:7.7vw }
   .work-film { width:40%; gap:7px; margin-top:28px }
-  .work-backdrop { left:29% }
-  .work-backdrop .shop-open>span:last-child,.work-credit { bottom:15px }
+  .work-backdrop { left:29%; bottom:34px; top:12px }
+  .work-backdrop .shop-open>span:last-child { bottom:-19px }
+  .work-backdrop .shop-open::after { background:linear-gradient(90deg,var(--ink) 1%,#090b0d99 12%,transparent 36%),linear-gradient(0deg,var(--ink),transparent 18%,transparent 76%,var(--ink)) }
+  .work-credit { bottom:15px }
 }
 @media(max-width:760px) {
   .work-stage { display:grid; grid-template-columns:minmax(0,1fr); padding:30px 0 24px }
@@ -109,7 +111,7 @@ body:has(.shop-dialog[open]) { overflow:hidden }
   .work-intro h1 { font-size:clamp(55px,16vw,84px); margin:8px 0 14px }
   .work-intro p:last-child { max-width:47ch; font-size:16px; line-height:1.46 }
   .work-label { font-size:10px }
-  .work-backdrop { position:relative; inset:auto; margin:12px calc(50% - 50vw) 0; aspect-ratio:1.63; grid-row:2 }
+  .work-backdrop { position:relative; inset:auto; margin:12px -32px 0; aspect-ratio:1.63; grid-row:2 }
   .work-backdrop .shop-open::after { background:linear-gradient(0deg,var(--ink),transparent 17%,transparent 81%,var(--ink)) }
   .work-backdrop .shop-open>span:last-child { right:6%; bottom:5px }
   .work-credit { position:static; height:auto; min-height:32px; grid-row:3; font-size:14px; gap:12px; padding-right:30px }
@@ -121,6 +123,9 @@ body:has(.shop-dialog[open]) { overflow:hidden }
   .work-nav a:nth-child(odd) { border:none; padding-left:0 }
   .work-nav a:nth-child(even) { padding-right:0 }
   .work-nav svg { width:21px }
+}
+@media(max-width:640px) {
+  .work-backdrop { margin-inline:-20px }
 }
 @media(max-width:430px) {
   .work-nav span { display:none }
@@ -156,7 +161,7 @@ body:has(.shop-dialog[open]) { overflow:hidden }
 .holley-pair figcaption { position:absolute; top:14px; left:14px; background:#090c10e6; font-weight:600; font-size:13px; letter-spacing:.06em; padding:8px 12px; pointer-events:none; border-left:3px solid #aeb8be }
 .holley-pair figure:last-child figcaption { border-color:var(--orange) }
 .holley-pair .shop-shot { aspect-ratio:1.45 }
-.holley-pair .shot-holley-port img { object-position:50% 53%; scale:1.37; transform-origin:34% 51% }
+.holley-pair .shot-holley-port img { object-position:50% 59%; scale:1.23; transform-origin:20% 51% }
 .holley-pair .shot-holley-finished img { object-position:50% 54%; scale:1.32; transform-origin:25% 47% }
 .manifold-detail { display:grid; grid-template-columns:1fr 2fr; gap:5%; align-items:center; margin-top:34px }
 .manifold-detail .shop-shot { aspect-ratio:1.55 }
