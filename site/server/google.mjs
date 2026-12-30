@@ -28,14 +28,15 @@ export function unseal(data,secret){
   cipher.setAuthTag(b.subarray(-16));
   return Buffer.concat([cipher.update(b.subarray(12,-16)),cipher.final()]).toString();
 }
-export function begin(cfg,connect){
+export function begin(cfg,connect,visit=''){
+  if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(visit))visit='';
   const verifier=random(),state=random();
   const params=new URLSearchParams({client_id:cfg.client_id,redirect_uri:callback,response_type:'code',
     code_challenge_method:'S256',code_challenge:digest(verifier),state,
     scope:['openid','email',...(connect?calendarScopes:[])].join(' '),
     ...(connect?{access_type:'offline',prompt:'consent'}:{prompt:'select_account'})});
   return {url:'https://accounts.google.com/o/oauth2/v2/auth?'+params,
-    cookie:seal(JSON.stringify({verifier,state,connect,expires:Date.now()+600000}),'state:'+cfg.client_secret)};
+    cookie:seal(JSON.stringify({verifier,state,connect,visit,expires:Date.now()+600000}),'state:'+cfg.client_secret)};
 }
 async function oauth(cfg,params){
   const r=await fetch('https://oauth2.googleapis.com/token',{method:'POST',signal:AbortSignal.timeout(6500),
@@ -58,7 +59,7 @@ export async function finish(cfg,params,cookie,sub,session){
   check(identity.ok,'Google sign-in failed.',403);
   const profile=await identity.json();
   ownerCheck(profile,sub);
-  if(!flow.connect) return {sub:profile.sub};
+  if(!flow.connect) return {sub:profile.sub,visit:flow.visit};
   check(token.refresh_token && calendarScopes.every(s=>token.scope?.split(' ').includes(s)),'Calendar access is incomplete.',403);
   return {sub:profile.sub,refresh:seal(token.refresh_token,'refresh:'+cfg.client_secret),token:token.access_token};
 }

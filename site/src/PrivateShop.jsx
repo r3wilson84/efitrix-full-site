@@ -28,7 +28,7 @@ export default function PrivateShop(){
       <h1>Shop dashboard</h1>
       <p>Sign in with the authorized Google account to review appointments, build sheets and customer records.</p>
       {retry&&<p role="alert">Access wasn’t granted. Check the Google account and permissions, then try again.</p>}
-      {state?.ready&&state.configured?<a className="sd-primary" href={endpoint+'?action=login'}>Sign in with Google <span>→</span></a>:
+      {state?.ready&&state.configured?<a className="sd-primary" href={endpoint+'?action=login&visit='+encodeURIComponent(location.hash.slice(1))}>Sign in with Google <span>→</span></a>:
         <p role="status">{!state?'Checking access…':error||(!state.ready?'Shop storage is unavailable. Access is locked.':'Google sign-in setup is pending. Access is locked.')}</p>}
       {state&&(!state.ready||!state.configured)&&<button onClick={load}>Check again</button>}
     </div>

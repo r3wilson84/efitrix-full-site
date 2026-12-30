@@ -100,7 +100,7 @@ export async function handler(req,ctx,getPool,raw){
     }
     check(cfg,'Google sign-in has not been configured.',503);
     if(req.method==='GET'&&q.get('action')==='login'){
-      const start=begin(cfg,false);
+      const start=begin(cfg,false,q.get('visit')||'');
       return redirect(start.url,cookie(flow,start.cookie,600));
     }
     if(req.method==='GET'&&callback){
@@ -116,7 +116,7 @@ export async function handler(req,ctx,getPool,raw){
         const newId=random();
         await db.query('DELETE FROM shop_access WHERE sid_hash=$1 OR expires_at<=now()',[hash]);
         await db.query("INSERT INTO shop_access VALUES ($1,$2,now()+interval '12 hours')",[digest(newId),result.sub]);
-        return redirect(origin+'/admin',cookie(sid,newId,43200),cookie(flow,'',0));
+        return redirect(origin+'/admin'+(result.visit?'#'+result.visit:''),cookie(sid,newId,43200),cookie(flow,'',0));
       });
     }
     check(req.method==='POST'&&req.headers.get('origin')===origin&&req.headers.get('content-type')==='application/json','Invalid request.',403);

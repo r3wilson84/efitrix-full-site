@@ -134,7 +134,7 @@ export default function Admin({initial}) {
   const [menu,setMenu]=useState(false);
   const [selected,setSelected]=useState(()=>initial.rows.find(x=>x.id===location.hash.slice(1))?.id||'');
   const [flash,setFlash]=useState('');
-  const [failure,setFailure]=useState('');
+  const [failure,setFailure]=useState(()=>location.search.includes('signin=retry')?'Calendar authorization was not completed. Check the selected account and allow both calendar permissions.':'');
   const [saving,setSaving]=useState(false);
   const lock=useRef(false);
   async function run(action,params={},close=false){
@@ -155,12 +155,12 @@ export default function Admin({initial}) {
   }
   useEffect(()=>{
     const refresh=()=>{
-      if(!document.hidden&&!selected&&page!=='Settings'&&page!=='Waiver codes')run('read');
+      if(!document.hidden&&!selected&&!failure&&page!=='Settings'&&page!=='Waiver codes')run('read');
     };
     const timer=setInterval(refresh,120000);
     document.addEventListener('visibilitychange',refresh);
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
-  },[data,page,selected]);
+  },[data,page,selected,failure]);
   function visit(tab,scope='All appointments') {
     setPage(tab);setFilter(scope);setQuery('');setMenu(false);setFlash('');
     window.scrollTo({top:0,behavior:'instant'});

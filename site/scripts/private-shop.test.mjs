@@ -126,3 +126,10 @@ test('calendar writes only to the test calendar, no attendees, no reminders, sta
   assert.ok(calls[1][0].endsWith('/'+body.id+'?sendUpdates=none'));assert.equal(calls[1][1].method,'DELETE');
   assert.ok(!JSON.stringify(body).includes(r.email));
 });
+
+test('calendar links restore a single appointment after sign-in and never redirect off site',()=>{
+  const cfg=config(fixture),id='229b3186-b397-412c-ba38-36fe8add705a';
+  const visit=value=>JSON.parse(unseal(begin(cfg,false,value).cookie,'state:'+cfg.client_secret)).visit;
+  assert.equal(visit(id),id);
+  for(const value of ['https://example.org','//example.org','?action=other','admin',''])assert.equal(visit(value),'');
+});
