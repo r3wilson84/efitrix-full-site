@@ -13,6 +13,7 @@ import { Services, Equipment, Work, Contact, About, Prep, Waiver, Emissions, Not
 import Schedule from './Schedule.jsx';
 
 const routes = {
+  '/admin': React.lazy(()=>import('./Admin.jsx')),
   '/schedule': Schedule,
   '/': Home, '/services': Services, '/equipment': Equipment, '/new-products': ProductsSection,
   '/our-work': Work, '/about': About, '/contact': Contact, '/request-tune': RequestTune,
@@ -29,6 +30,7 @@ function App() {
     const id = location.hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
   }, []);
+  if (path==='/admin') return <React.Suspense fallback={<p>Loading shop preview…</p>}><Page/></React.Suspense>;
   return <>
     <div id="site-header-root"><SiteHeader path={path} /></div>
     <main id="main" tabIndex="-1"><Page /></main>

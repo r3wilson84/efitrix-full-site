@@ -1,8 +1,11 @@
 import React, { useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { tuningOptions, inbox } from './site.mjs';
 import { Preference, formatDate } from './Preference.jsx';
 import { firstDay, slots, availableSlots, depositFor, slotStart, when, dueAt, demoCode, acceptsCode, reminders, startupStatus } from './booking-preview.mjs';
 import './booking-preview.css';
+
+const ShopDemo = React.lazy(()=>import('./Admin.jsx'));
 
 const sample = {
   name:'Alex Taylor', email:'alex@example.com', phone:'484-555-0148', year:'2017',
@@ -175,6 +178,7 @@ export default function BookingPreview({ service, dyno, BuildSheet }) {
   const remote = service===tuningOptions[2] && dyno;
   const label = consultation ? 'Tuning consultation' : remote ? 'Remote dyno tuning' :
     service===tuningOptions[3] ? 'In-shop dyno · Help me choose' : service;
+  const [shop, setShop] = useState(false);
   const [page, setPage] = useState('time');
   const [day, setDay] = useState(()=>firstDay(consultation));
   const [hour, setHour] = useState(null);
@@ -240,6 +244,15 @@ export default function BookingPreview({ service, dyno, BuildSheet }) {
   function chooseAgain() {
     setHour(null); go('time');
   }
+  function shopDecision(decision, offer) {
+    setShop(false);
+    if (decision==='approve') approved();
+    if (decision==='decline') go('declined');
+    if (decision==='offer') {
+      setRequested({day,hour,start});
+      setDay(offer.day); setHour(offer.hour); go('offered');
+    }
+  }
   return <div className="bp" ref={top} tabIndex="-1">
     <div className="bp-row">
       <p className="tune-kicker">EFITRIX / {label.toUpperCase()}</p>
@@ -286,7 +299,15 @@ export default function BookingPreview({ service, dyno, BuildSheet }) {
           </>}
           <div className="bp-demo"><p className="tune-kicker">SHOP PREVIEW</p>
             <p>Switch to Ryan’s view to review this request.</p>
-            {action('Preview shop review →',()=>go('review'),true)}</div>
+            <div className="bp-actions">
+              {action('Open shop dashboard →',()=>setShop(true))}
+              {action('Preview shop review →',()=>go('review'),true)}
+            </div>
+            {shop && createPortal(<React.Suspense fallback={<p>Loading shop preview…</p>}>
+              <ShopDemo incoming={{customer,day,hour,start,sheet,service:label,consultation,booked,deposit,received,delivered,ready,waiver}}
+                onDecision={shopDecision}/>
+            </React.Suspense>, document.body)}
+          </div>
         </>}
         {page==='review' && <>
           <p className="tune-kicker">OWNER PREVIEW / AWAITING YOUR DECISION</p>
