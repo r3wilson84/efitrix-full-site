@@ -75,14 +75,25 @@ function Deposit({ confirm }) {
   </>;
 }
 
-function Timeline({ start, complete }) {
-  return <details className="bp-reminders">
+function Timeline({ start, complete, consultation }) {
+  const [compare,setCompare] = useState(false);
+  const submitted = compare ? !complete : complete;
+  return <details open className="bp-reminders">
     <summary>Email schedule</summary>
-    <p>Build sheet reminders stop once the sheet is submitted. Past reminders are skipped.</p>
-    {reminders(start, complete).map(item=><div key={item.label}>
-      <strong>{item.label}</strong>{item.time && <small>{when(item.time)}</small>}
-      <p>{item.copy}</p>
-    </div>)}
+    {!consultation && <>
+      <p>Each email depends on the build sheet status at send time. Only one message goes out at 72 hours.</p>
+      <div className="bp-switch" role="group" aria-label="Preview reminder emails">
+        {[false,true].map(done=><button type="button" key={String(done)} aria-pressed={submitted===done}
+          onClick={()=>setCompare(done!==complete)}>{done ? 'Submitted' : 'Incomplete'}</button>)}
+      </div>
+      <p className="bp-hint">{compare ? 'Comparing schedules only. Your sheet is unchanged.' : 'Showing the current build sheet status.'}</p>
+    </>}
+    <section aria-live="polite">
+      {reminders(start, submitted, Date.now(), consultation).map(item=><article key={item.label}>
+        <strong>{item.label}</strong>{item.time && <small>{when(item.time)}</small>}
+        <p>{item.copy}</p>
+      </article>)}
+    </section>
   </details>;
 }
 
@@ -106,7 +117,7 @@ function Summary({ customer, start, service, deposit, consultation, sheet, draft
         <dt>Build sheet</dt><dd>{sheet ? 'Submitted' : <>{draft && 'In progress · '}{start ? 'Due '+when(dueAt(start)) : 'Due 72 hours before tuning'}</>}</dd>
       </>}
     </dl>
-    {booked && <Timeline key={booked.start} start={booked.start} complete={consultation || !!sheet}/>}
+    {booked && <Timeline key={booked.start + '-' + !!sheet} start={booked.start} complete={!!sheet} consultation={consultation}/>}
   </aside>;
 }
 
@@ -235,7 +246,7 @@ export default function BookingPreview({ service, dyno, BuildSheet }) {
         {page==='cancel' && <><h2>Cancel this appointment?</h2><p>Only this sample booking will be cancelled. No payment or refund will be processed.</p>
           <div className="bp-actions">{action('Keep appointment',restore)}{action('Confirm cancellation',()=>go('cancelled'),true)}</div></>}
         {page==='cancelled' && <><h2>Sample appointment cancelled</h2><p>Reminders for this session have stopped.</p><a className="tune-submit" href="/request-tune">Start again →</a></>}
-        {page==='submitted' && <><h2>Thanks for completing your build sheet.</h2><p>Build sheet reminders are now off. Your appointment is still confirmed for {when(start)}.</p>
+        {page==='submitted' && <><h2>Thanks for completing your build sheet.</h2><p>Your appointment is confirmed for {when(start)}. You’ll now receive only the remaining appointment reminders before your session.</p>
           <div className="bp-actions">{action('View confirmation',restore)}{action('View shop summary',()=>go('manage'),true)}</div></>}
       </div>
       {page!=='cancelled' && <Summary booked={booked} customer={customer} start={start} service={label} deposit={deposit} consultation={consultation}

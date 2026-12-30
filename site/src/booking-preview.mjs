@@ -38,13 +38,24 @@ export function firstDay(consultation, now = Date.now()) {
 }
 
 export const dueAt = start => start - 72 * hour;
-export function reminders(start, completed, now = Date.now()) {
+// Evaluate submission status at each send time. There is one 72-hour slot,
+// shared by the paperwork notice and appointment reminder. Never catch up
+// on expired slots when a sheet arrives late.
+export function reminders(start, completed, now = Date.now(), consultation = false) {
+  const date = when(start);
+  const confirmation = [
+    { label:'72 hours before', time:dueAt(start), copy:'Thanks for sending your build sheet. Your EFItrix appointment is coming up on '+date+'.' },
+    { label:'24 hours before', time:start-24*hour, copy:'Your appointment is tomorrow, '+date+'. Please review your preparation instructions.' },
+    { label:'Appointment day', time:slotStart(shopDate(new Date(start)),7), copy:'We’ll see you today for your EFItrix appointment at '+date+'.' }
+  ];
+  const paperwork = [
+    { label:'7 days before', time:start-168*hour, copy:'Please submit your build sheet by '+when(dueAt(start))+' so we can review your setup.' },
+    { label:'72 hours before', time:dueAt(start), copy:'Your build sheet is due now. Please submit it or contact us if you need help.' }
+  ];
+  const notices = consultation ? [{label:'24 hours before',time:start-24*hour,copy:'Your consultation is tomorrow, '+date+'.'}]
+    : completed ? confirmation : paperwork;
   return [
-    ...(!completed ? [
-      { label:'7 days before', time:start-168*hour, copy:'Please complete your build sheet so we can review your setup.' },
-      { label:'72 hours before', time:dueAt(start), copy:'Your build sheet is due now. Please submit it or contact us if you need help.' }
-    ] : []),
-    { label:'24 hours before', time:start-24*hour, copy:'Your appointment is tomorrow. Review your session details and preparation instructions.' },
+    ...notices.filter(item=>item.time>now && item.time<start),
     { label:'After the session', copy:'Thanks for choosing EFItrix. How did we do? We’d appreciate a review.' }
-  ].filter(item => !item.time || item.time > now);
+  ];
 }

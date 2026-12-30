@@ -19,12 +19,23 @@ test('first sample appointment leaves time for the sheet and skips weekends',()=
   assert.deepEqual(slots('2027-02-01',false,Date.parse('2027-01-29T14:00Z')),[13]);
 });
 
-test('no 48-hour alert, no late or redundant paperwork reminders',()=>{
+test('one email per window, no 48-hour alert, only submitted sheets get tuning reminders',()=>{
   const at=slotStart('2027-01-15',9);
   const schedule=(hours,done)=>reminders(at,done,at-hours*3600000).map(r=>(at-r.time)/3600000 || 'followup');
-  assert.deepEqual(schedule(200,false),[168,72,24,'followup']);
-  assert.deepEqual(schedule(100,false),[72,24,'followup']);
-  assert.deepEqual(schedule(200,true),[24,'followup']);
+  assert.deepEqual(schedule(200,false),[168,72,'followup']);
+  assert.deepEqual(schedule(100,false),[72,'followup']);
+  assert.deepEqual(schedule(200,true),[72,24,2,'followup']);
+  assert.deepEqual(schedule(50,false),['followup']);
+  assert.deepEqual(schedule(50,true),[24,2,'followup']);
+  assert.deepEqual(schedule(5,true),[2,'followup']);
+  assert.deepEqual(schedule(1,true),['followup']);
+  assert.match(reminders(at,false,0)[1].copy,/due now/);
+  assert.match(reminders(at,true,0)[0].copy,/Thanks for sending/);
+});
+test('same-day email is at 7 AM Eastern and consultation has no sheet notices',()=>{
+  const summer=slotStart('2027-07-15',16);
+  assert.equal(reminders(summer,true,0)[2].time,Date.parse('2027-07-15T11:00Z'));
+  assert.deepEqual(reminders(summer,false,0,true).map(r=>r.label),['24 hours before','After the session']);
 });
 test('demo waiver code ignores casing and rejects partial codes',()=>{
   assert.ok(acceptsCode(' demo100 '));
