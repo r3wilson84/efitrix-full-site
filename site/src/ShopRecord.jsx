@@ -22,11 +22,11 @@ function Sheet({r,change}) {
     <p>{r.ready?'Readiness checks submitted.':r.baseFile?(r.delivered?'Waiting for vehicle checks.':'Vehicle checks follow startup file delivery.'):'Waiting for vehicle checks.'}</p>
     <Data items={Object.fromEntries(Object.entries(r.sheet).filter(([k])=>!omit.includes(k)))}/>
     {r.status==='confirmed' && r.baseFile && r.delivered && !r.ready &&
-      <button onClick={()=>change({ready:true,sheet:{...r.sheet,readiness:'Vehicle checks submitted · sample'}},'Sample readiness checks received')}>Simulate completed checks</button>}
+      <a href={'/request-tune?visit='+r.id+'#tune-details'}>Complete test checks →</a>}
   </>;
 }
 
-export default function Record({r,rows,hours,page,close,change,decide,open,codes,setCodes}) {
+export default function Record({r,rows,hours,page,close,change,decide,open,codes,failure,saving}) {
   const dialog=useRef(null);
   const [tab,setTab]=useState(page==='Build sheets'?1:['Calibration files','Payments'].includes(page)?2:0);
   const [mode,setMode]=useState('');
@@ -35,42 +35,43 @@ export default function Record({r,rows,hours,page,close,change,decide,open,codes
   const [note,setNote]=useState(r.notes);
   const [code,setCode]=useState('');
   const [notice,setNotice]=useState('');
-  const current=r.id==='Current';
-  const available=canBook(r.start,rows,hours,r.id);
+  const current=false;
+  const available=canBook(r.start,rows,hours,r.id) && r.start>Date.now()+(r.consultation?0:72*3600000);
   const slots=mode==='offer'?alternatives(day,r,rows,hours):[];
   useEffect(()=>{
     const el=dialog.current;
     el.showModal();
     return ()=>el.close();
   },[]);
-  function update(values,description) {
-    change(values,description);
-    setNotice(description);setMode('');
+  async function update(action,description,params={}) {
+    setNotice('');
+    if(await change(action,params)){setNotice(description);setMode('')}
   }
   const show=value=>{setMode(value);setNotice('');dialog.current.scrollTop=0};
   const showTab=index=>{setTab(index);show('')};
   function waive() {
     const found=codes.find(c=>c.code===code && c.active);
     if(!found){setNotice('Enter an active demo code from Waiver codes.');return}
-    setCodes(codes.map(c=>c===found?{...c,uses:c.uses+1}:c));
-    update({status:'confirmed',payment:'Waived',code},'Deposit waived with '+code);
+    update('waive','Deposit waived with '+code,{code});
   }
   function confirmAction() {
     if(mode==='decline') decide('decline');
-    if(mode==='cancel') update({status:'cancelled'},'Appointment cancelled in preview');
-    if(mode==='complete') update({status:'completed'},'Appointment completed');
+    if(mode==='cancel') change('cancel',{},true);
+    if(mode==='complete') change('complete',{},true);
     if(mode==='offer' && offer) decide('offer',offer);
   }
   const title={decline:'Decline this request?',cancel:'Cancel this appointment?',complete:'Mark session completed?',offer:'Offer an alternate time'};
   const caption={decline:'Decline time',cancel:'Confirm cancellation',complete:'Mark completed',offer:'Offer this time'};
   return <dialog ref={dialog} className="sd-dialog" aria-labelledby="sd-title" onCancel={e=>{e.preventDefault();close()}}>
     <header className="sd-record-head">
-      <div className="sd-flex"><em className={'sd-status '+r.status}>{statuses[r.status]}</em><small>{r.id} · PREVIEW</small>
+      <div className="sd-flex"><em className={'sd-status '+r.status}>{statuses[r.status]}</em><small>{r.id.slice(0,8)} · PREVIEW</small>
         <button aria-label="Close appointment" onClick={close}>×</button></div>
       <h2 id="sd-title">{r.name}</h2><p>{vehicle(r)} · {r.service}</p>
     </header>
     {!mode && <div className="sd-tabs">{tabs.map((t,i)=><button key={t} aria-pressed={i===tab} onClick={()=>showTab(i)}>{t}</button>)}</div>}
     <div className="sd-record-body">
+      {failure&&<p className="sd-message" role="alert">{failure}</p>}
+      {saving&&<p role="status">Saving…</p>}
       {notice && <p className="sd-message" role="status">{notice}</p>}
       {mode?<><h3>{title[mode]}</h3><p>{when(r.start)}</p>
         {mode==='offer'?<>
@@ -78,14 +79,16 @@ export default function Record({r,rows,hours,page,close,change,decide,open,codes
           <div className="sd-flex">{slots.map(s=><button key={s.start} aria-pressed={offer?.start===s.start} onClick={()=>setOffer(s)}>{timeLabel(s.start)}</button>)}</div>
           {!slots.length&&<p>No other times are available that day. Choose another weekday.</p>}
           <p>{offer?'Offer '+when(offer.start)+'. ':''}The customer must accept the alternate time.{r.booked?' The original appointment stays in place.':''}</p>
-        </>:<p>This changes the sample record only. No email, calendar update or refund will be sent.</p>}
+        </>:<p>This updates the test schedule. No email or refund will be sent. {mode==='cancel' && (r.booked||r.status==='confirmed') && 'The confirmed test calendar event will be removed.'}</p>}
       </>:<>
         {tab===0 && <>
           <div className="sd-session"><small>{r.status==='pending'?'Requested time':r.status==='offered'?'Offered time':'Session time'}</small><strong>{when(r.start)}</strong>
             {r.booked && <p>Current booking · {when(r.booked.start)}</p>}
+            {r.holdUntil && <p>{r.status==='offered'?'Offer expires':'Deposit due'} · {when(r.holdUntil)}</p>}
             {r.original && <p>Originally requested · {when(r.original)}</p>}
           </div>
-          {r.status==='pending' && !available && <p className="sd-warm">This time is blocked or overlaps another session. Offer a different time.</p>}
+          {r.status==='pending' && !available && <p className="sd-warm">This time is unavailable or too close to the appointment deadline. Offer a different time.</p>}
+          <a href={'/request-tune?visit='+r.id+'#tune-details'}>View as test customer →</a>
           <h3>{r.consultation?'Consultation':'Vehicle & request'}</h3>
           <p>{r.mods}</p>
           <Data items={{'estimated hp':r.hp,ecu:r.ecu,'remote dyno':r['remote-dyno'],comments:r.comments,deposit:paymentLabel(r),
@@ -98,7 +101,7 @@ export default function Record({r,rows,hours,page,close,change,decide,open,codes
           </div>
           {current && <p>Deciding this request returns you to the customer preview. Other demo edits in this window will reset.</p>}
           {r.status==='confirmed' && <>
-            {!r.consultation && r.service.toLowerCase().includes('hub') && <label className="sd-check"><input type="checkbox" checked={!!r.waiver} onChange={e=>update({waiver:e.target.checked},e.target.checked?'Signed waiver received':'Waiver pending')}/>Signed hub waiver received</label>}
+            {!r.consultation && r.service.toLowerCase().includes('hub') && <label className="sd-check"><input type="checkbox" checked={!!r.waiver} onChange={e=>update('waiver',e.target.checked?'Signed waiver received':'Waiver pending',{value:e.target.checked})}/>Signed hub waiver received</label>}
             <details><summary>Reminder schedule</summary>{reminders(r.start,!!r.sheet,Date.now(),r.consultation).map(item=><p key={item.label}>{item.label} {item.time?'· '+when(item.time):'· Thank-you email'}</p>)}</details>
           </>}
         </>}
@@ -107,13 +110,13 @@ export default function Record({r,rows,hours,page,close,change,decide,open,codes
           <h3>Startup calibration</h3>
           {!r.baseFile?<p>No startup file requested.</p>:<>
             <Data items={{ecu:r.ecu,'customer file':r.received?r.source||'Received':'Waiting for base or OE file','startup file':r.delivered?'Delivered':'Pending',readiness:r.ready?'Submitted':'Pending'}}/>
-            {active(r)&&!current&&!r.received&&<button onClick={()=>update({received:true,source:'OE file · sample'},'Source file received')}>Simulate file receipt</button>}
-            {r.received&&!r.delivered&&r.status==='confirmed'&&<button onClick={()=>update({delivered:true},'Startup file delivered · readiness unlocked')}>Simulate startup file delivery</button>}
+            {active(r)&&!current&&!r.received&&<button onClick={()=>update('receive','Source file received')}>Simulate file receipt</button>}
+            {r.received&&!r.delivered&&r.status==='confirmed'&&<button onClick={()=>update('deliver','Startup file delivered · readiness unlocked')}>Simulate startup file delivery</button>}
             {r.status==='pending'&&<p>Delivery follows confirmation of the appointment.</p>}
           </>}
           <h3>Deposit</h3><p>{paymentLabel(r)} {r.code && '· '+r.code}</p>
           {r.status==='approved' && <>
-            <button className="sd-primary" onClick={()=>update({status:'confirmed',payment:'Paid'},'Deposit paid · appointment confirmed')}>Simulate ${amount(r)} payment</button>
+            <button className="sd-primary" onClick={()=>update('pay','Deposit paid · appointment confirmed')}>Simulate ${amount(r)} payment</button>
             <div className="sd-flex"><label>Waiver code<input value={code} placeholder="DEMO100" onChange={e=>setCode(e.target.value.trim().toUpperCase())}/></label>
               <button onClick={waive}>Apply waiver</button></div>
           </>}
@@ -121,7 +124,7 @@ export default function Record({r,rows,hours,page,close,change,decide,open,codes
         </>}
         {tab===3&&<>
           <label>Technician notes · demo only<textarea rows="4" maxLength={1800} value={note} placeholder="Use fictional details only" onChange={e=>setNote(e.target.value)}/></label>
-          <button onClick={()=>update({notes:note},'Note saved for this preview')}>Save note</button>
+          <button onClick={()=>update('note','Note saved for this preview',{notes:note})}>Save note</button>
           <h3>Appointment activity</h3>{r.log.map((line,i)=><p key={i}>· {line}</p>)}
           <h3>Other appointments</h3>
           {rows.filter(x=>x.email===r.email && x.id!==r.id).map(x=><button key={x.id} onClick={()=>open(x)}>{when(x.start)} · {statuses[x.status]} →</button>)}
@@ -137,12 +140,14 @@ export default function Record({r,rows,hours,page,close,change,decide,open,codes
         <button onClick={()=>show('offer')}>Offer alternate time</button>
         <button className="sd-decline" onClick={()=>show('decline')}>Decline time</button>
       </>:r.status==='offered'?<>
-        <button className="sd-primary" onClick={()=>update({status:'approved'},'Alternate accepted · deposit due')}>Simulate acceptance</button>
-        <button onClick={()=>show('offer')}>Revise offer</button><button onClick={()=>show('cancel')}>Cancel offer</button>
+        <button className="sd-primary" onClick={()=>change('accept',{},true)}>Simulate acceptance</button>
+        <button onClick={()=>show('offer')}>Revise offer</button><button onClick={()=>show('cancel')}>Cancel appointment</button>
+        {r.booked&&<button onClick={()=>change('decline',{},true)}>Keep original</button>}
       </>:r.status==='confirmed'?<>
-        <button onClick={()=>show('complete')}>Complete session</button>
+        {r.start>Date.now()?<button onClick={()=>show('offer')}>Offer new time</button>:<button onClick={()=>show('complete')}>Complete session</button>}
         <button onClick={()=>show('cancel')}>Cancel appointment</button>
       </>:<>
+        {r.status==='approved' && <button onClick={()=>show('cancel')}>Cancel hold</button>}
         {r.status==='approved' && tab!==2 && <button className="sd-primary" onClick={()=>showTab(2)}>Review deposit →</button>}
         <button onClick={close}>Close</button>
       </>}

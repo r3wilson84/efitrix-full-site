@@ -13,7 +13,7 @@ const images = {
   fuel: ['images/fuelpouring.png', 'Race fuel being poured'],
 };
 const pages = {
-  '/admin': ['Explore the EFItrix shop dashboard preview using fictional appointments and vehicle records.', 'dyno'],
+  '/admin': ['Authorized shop access for EFItrix scheduling and vehicle records.', 'dyno'],
   '/': ['Explore EFItrix in Germansville, PA for hub and AWD dyno tuning, remote ECU calibration, cylinder head porting and race fuel selection.', 'lineup'],
   '/services': ['Compare hub, AWD and remote tuning. Get help with ECU diagnostics, intake and cylinder head porting, injector testing and engine builds.', 'corvette'],
   '/equipment': ['Compare the hub dyno and Mustang MD500 AWD chassis dyno. See how EFItrix uses a SuperFlow SF-600 flow bench and ASNU injector testing.', 'dyno'],

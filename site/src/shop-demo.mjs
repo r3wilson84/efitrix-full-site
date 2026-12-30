@@ -15,7 +15,7 @@ export const needsSheet = r => r.status==='confirmed' && !r.consultation && !r.s
 export const filters = {
   'All appointments':()=>true,
   'Pending approval':r=>r.status==='pending',
-  'Upcoming':r=>r.status==='confirmed',
+  'Upcoming':r=>r.status==='confirmed'||!!r.booked,
   'Missing sheets':needsSheet,
   'Startup files':needsFile,
   'Awaiting deposit':r=>r.status==='approved',

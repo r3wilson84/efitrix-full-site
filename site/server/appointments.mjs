@@ -116,7 +116,7 @@ export function transition(state,input,now=Date.now()){
       if(action==='offer')is('pending','offered','confirmed','approved');
       else is('confirmed','offered','declined','expired','pending');
       const next=slot(input);
-      check(next.start!==r.start && next.start!==r.booked?.start,'Pick a different time.');
+      check((['expired','declined'].includes(r.status)||next.start!==r.start) && next.start!==r.booked?.start,'Pick a different time.');
       if(r.status==='confirmed')r.booked={day:r.day,hour:r.hour,start:r.start,duration:r.duration};
       r.original??=r.start;
       Object.assign(r,next);r.status=action==='offer'?'offered':'pending';

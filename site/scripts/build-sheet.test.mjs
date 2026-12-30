@@ -29,7 +29,9 @@ test('dyno and remote scheduling use the preview without sending real files or e
   assert.match(schedule,/appointment=1/);
   const demo = read('BookingPreview.jsx');
   assert.doesNotMatch(demo+build,/submitTuneRequest|fetch\(|localStorage|sessionStorage|data-netlify/);
-  assert.match(demo,/Approve time/);
+  assert.doesNotMatch(demo,/Approve time|ShopDemo|createPortal/);
+  assert.match(read('ShopRecord.jsx'),/Approve time/);
+  assert.match(demo,/shopCall\('slots'/);
   assert.match(demo,/Complete build sheet/);
   assert.match(build,/data-step="3"/);
   for (const key of ['engine-healthy','leak-free','fresh-plugs','pressure-verified','oe-sensors','boost-leak-free']) {

@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { shopDate, monthCells } from './scheduling.mjs';
 import { when, dueAt, slotStart } from './booking-preview.mjs';
-import { seeded, statuses, initialHours, initialCodes, dateLabel, timeLabel, stamp, vehicle, filters, needsFile, needsSheet,
-  paymentLabel, decision, active } from './shop-demo.mjs';
+import { statuses, dateLabel, timeLabel, stamp, vehicle, filters, needsFile, needsSheet,
+  paymentLabel, active } from './shop-demo.mjs';
+import { shopCall } from './shop-api.mjs';
 import Record from './ShopRecord.jsx';
 import './admin.css';
 
@@ -37,7 +38,7 @@ function Calendar({rows,open,hours}) {
     const date=new Date(month+'-01T12:00Z');
     date.setUTCMonth(date.getUTCMonth()+n);setMonth(date.toISOString().slice(0,7));setDay('');
   };
-  const list=rows.filter(r=>r.day.startsWith(month) && (active(r)||r.status==='completed')).sort(byTime);
+  const list=rows.flatMap(r=>r.booked?[r,{...r,...r.booked,id:r.id+'-active',sourceId:r.id,status:'confirmed'}]:[r]).filter(r=>r.day.startsWith(month) && (active(r)||r.status==='completed')).sort(byTime);
   const selected=list.filter(r=>!day || r.day===day);
   return <div className="sd-grid">
     <section className="sd-panel">
@@ -49,14 +50,18 @@ function Calendar({rows,open,hours}) {
           if(!d)return <i key={i}/>;
           const matches=list.filter(r=>r.day===d);
           return <button key={d} aria-pressed={d===day} aria-current={today===d?'date':undefined} title={d}
-            className={hours.blocked.includes(d)?'blocked':''} onClick={()=>setDay(d===day?'':d)}>
+            className={hours.blocked.includes(d)||hours.busy.some(b=>['personal','shop'].includes(b.id)&&b.start<slotStart(d,hours.close)&&b.end>slotStart(d,hours.open))?'blocked':''} onClick={()=>setDay(d===day?'':d)}>
             {Number(d.slice(-2))}<span>{matches.map(x=><i key={x.id} className={x.status}/>)}</span></button>;
         })}
       </div>
       <div className="sd-legend"><span><i className="pending"/>Pending</span><span><i className="confirmed"/>Confirmed</span><span><i/>Other</span><span>Striped · blocked</span></div>
     </section>
     <section className="sd-panel"><header><h2>{day?dateLabel(slotStart(day,12)):'Month agenda'}</h2>{day && <button onClick={()=>setDay('')}>Full month</button>}</header>
-      <Agenda rows={selected} open={open}/></section>
+      {day&&<div className="sd-blocks"><strong>Calendar blocks</strong>
+        {hours.busy.filter(b=>['personal','shop'].includes(b.id)&&b.start<slotStart(day,24)&&b.end>slotStart(day,0)).map((b,i)=>
+          <p key={i}>{b.id==='personal'?'Personal':'Shop'} · {b.start<=slotStart(day,0)&&b.end>=slotStart(day,24)?'All day':timeLabel(b.start)+' – '+timeLabel(b.end)}</p>)}
+        {hours.blocked.includes(day)&&<p>Shop closed</p>}
+      </div>}<Agenda rows={selected} open={open}/></section>
   </div>;
 }
 function Empty({children}) {return <p className="sd-empty">{children || 'No appointments here.'}</p>}
@@ -89,9 +94,9 @@ function Settings({hours,save}) {
   const [edit,setEdit]=useState(hours);
   const [message,setMessage]=useState('');
   return <section className="sd-panel sd-pad"><h2>Shop availability</h2>
-    <p>Monday through Friday · Eastern time. These settings apply to new alternate offers in this dashboard only.</p>
+    <p>Monday through Friday · Eastern time. New requests and alternate times use these hours. Existing appointments keep their original duration.</p>
     <form onSubmit={e=>{e.preventDefault();if(edit.open+edit.duration>edit.close){setMessage('Choose a longer window to fit a full appointment.');return}
-      save({...edit,blocked:hours.blocked});setMessage('Preview hours saved.')}}>
+      save({...edit,blocked:hours.blocked});setMessage('')}}>
       <div className="sd-flex">{['open','close','duration'].map((key,i)=><label key={key}>{['Open','Close','Slot length'][i]}
         <select value={edit[key]} onChange={e=>{setEdit({...edit,[key]:Number(e.target.value)});setMessage('')}}>
           {Array.from({length:i===2?8:17},(_,n)=>i===2?n+1:n+6).map(n=><option key={n} value={n}>{i===2?n+' hr':timeLabel(slotStart(shopDate(),n))}</option>)}
@@ -119,50 +124,59 @@ function Codes({codes,save}) {
   </section>;
 }
 
-export default function Admin({incoming,onDecision}) {
-  const [rows,setRows]=useState(()=>seeded(incoming));
-  const [hours,setHours]=useState(initialHours);
-  const [codes,setCodes]=useState(initialCodes);
+export default function Admin({initial}) {
+  const [data,setData]=useState(initial);
+  const {rows,codes}=data;
+  const hours={...data.hours,busy:data.busy};
   const [page,setPage]=useState('Overview');
   const [filter,setFilter]=useState('All appointments');
   const [query,setQuery]=useState('');
   const [menu,setMenu]=useState(false);
-  const [selected,setSelected]=useState('');
-  const [reset,setReset]=useState(false);
+  const [selected,setSelected]=useState(()=>initial.rows.find(x=>x.id===location.hash.slice(1))?.id||'');
   const [flash,setFlash]=useState('');
-  const shell=useRef(null);
-  useEffect(()=>{
-    if(!incoming) return;
-    const el=shell.current;
-    el.showModal();
-    return ()=>el.close();
-  },[]);
-  function visit(tab,scope='All appointments') {
-    setPage(tab);setFilter(scope);setQuery('');setMenu(false);setReset(false);setFlash('');
-    if (incoming) shell.current.scrollTop=0;
-    else window.scrollTo({top:0,behavior:'instant'});
+  const [failure,setFailure]=useState('');
+  const [saving,setSaving]=useState(false);
+  const lock=useRef(false);
+  async function run(action,params={},close=false){
+    if(lock.current)return false;
+    lock.current=true;setSaving(true);setFailure('');setFlash('');
+    try{
+      const next=await shopCall(action,{...params,version:data.version});
+      if(action==='logout'){location.replace('/admin');return}
+      if(action==='connect'){location.assign(next.url);return}
+      setData(next);
+      if(close){setSelected('');history.replaceState(null,'','/admin')}
+      setFlash(next.description || (action==='read'?'Schedule refreshed.':'Settings saved.'));
+      return true;
+    }catch(e){
+      if(e.status===401){location.replace('/admin');return}
+      setFailure(e.message);return false;
+    }finally{lock.current=false;setSaving(false)}
   }
-  const open=r=>{setSelected(r.id);setFlash('')};
+  useEffect(()=>{
+    const refresh=()=>{
+      if(!document.hidden&&!selected&&page!=='Settings'&&page!=='Waiver codes')run('read');
+    };
+    const timer=setInterval(refresh,120000);
+    document.addEventListener('visibilitychange',refresh);
+    return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
+  },[data,page,selected]);
+  function visit(tab,scope='All appointments') {
+    setPage(tab);setFilter(scope);setQuery('');setMenu(false);setFlash('');
+    window.scrollTo({top:0,behavior:'instant'});
+  }
+  const open=r=>{setSelected(r.sourceId||r.id);setFailure('');setFlash('')};
   const record=rows.find(r=>r.id===selected);
-  const ordered=rows.slice().sort((a,b)=>a.id==='Current'?-1:b.id==='Current'?1:byTime(a,b));
+  const ordered=rows.slice().sort(byTime);
   const pending=ordered.filter(filters[metrics[0]]);
-  const upcoming=ordered.filter(filters.Upcoming);
+  const upcoming=ordered.flatMap(r=>r.booked?[{...r,...r.booked,status:"confirmed"}]:filters.Upcoming(r)?[r]:[]).sort(byTime);
   const matches=ordered.filter(r=>[r.name,vehicle(r),r.email,r.phone,r.ecu,r.service,r.id].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const scope=page==='Build sheets'?r=>!r.consultation:page==='Calibration files'?r=>r.baseFile:
     page==='Payments'?r=>!r.consultation:filters[filter];
   const home=page==='Overview';
-  function change(patch,description,close=false) {
-    const updated={...record,...patch,log:[description,...record.log]};
-    setRows(rows.map(r=>r===record?updated:r));
-    if(close){setSelected('');setFlash(record.name+' · '+description)}
-  }
-  function decide(action,offer) {
-    if(record.id==='Current') return onDecision(action,offer);
-    const patch=decision(record,action,offer);
-    change(patch,action==='offer'?'Alternate offered for '+when(offer.start):action==='decline'?'Request declined':'Time approved · '+statuses[patch.status],true);
-  }
-  const Wrapper=incoming?'dialog':'div';
-  return <Wrapper className={'sd'+(incoming?' sd-embedded':'')} ref={shell} onCancel={e=>{if(e.target===shell.current)onDecision?.('back')}}>
+  const change=(action,params={},close=false)=>run(action,{...params,id:record.id},close);
+  const decide=(action,offer)=>change(action,offer,true);
+  return <div className="sd">
     <aside className="sd-side">
       <div className="sd-brand"><img alt="EFItrix" src="/assets/efitrix-logo.png"/><span>Shop dashboard</span>
         <button aria-label="Toggle dashboard menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}><Icon name="menu"/></button></div>
@@ -173,20 +187,25 @@ export default function Admin({incoming,onDecision}) {
             {tab==='Appointments'&&pending.length>0&&<b>{pending.length}</b>}</button>
         </React.Fragment>)}
       </nav>
-      <div className="sd-owner"><b>RW</b><div><strong>Ryan Wilson</strong><small>Shop owner · Demo</small></div></div>
+      <div className="sd-owner"><b>RW</b><div><strong>Ryan Wilson</strong><small>Shop owner · Private</small></div></div>
     </aside>
     <main className="sd-main">
       <div className="sd-top"><span><i/>Preview #1</span>
-        <small>Sample data only · Changes reset on reload</small>
-        <button onClick={()=>setReset(!reset)}><Icon name="reset"/>Reset demo</button>
-        {incoming?<button onClick={()=>onDecision('back')}>Back to request</button>:<a href="/request-tune">Customer view <Icon name="exit"/></a>}
+        <small>Private test records · No charges or email</small>
+        <button disabled={saving} onClick={()=>run('read')}><Icon name="reset"/>Refresh</button>
+        <button disabled={saving} onClick={()=>run('logout')}>Sign out</button>
       </div>
-      {reset && <div className="sd-message">Discard your preview edits?
-        <button onClick={()=>{setRows(seeded(incoming));setHours(initialHours);setCodes(initialCodes);visit('Overview')}}>Reset everything</button>
-        <button onClick={()=>setReset(false)}>Keep changes</button></div>}
       <div className="sd-content">
         <div className="sd-head"><div><small>GERMANSVILLE, PA &nbsp; / &nbsp; EASTERN TIME</small><h1>{home?'Shop overview':page}</h1></div>
           <span><Icon name="Calendar"/>{stamp(Date.now(),{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</span></div>
+        <div className="sd-retry">
+          <span>{data.linked?<><strong>Google Calendar</strong> · {data.error?'Needs attention':'Personal busy times + test calendar'}</>:
+            'Connect your primary calendar for busy times and create a separate EFItrix test calendar.'}</span>
+          {(!data.linked||data.error||page==='Settings')&&<button className="sd-primary" disabled={saving} onClick={()=>run('connect')}>{data.linked?'Reconnect Google':'Connect Google Calendar'} →</button>}
+          {data.linked&&<><a href="/request-tune">New test booking ↗</a><a href="/request-tune?service=Build%20drop-off#tune-details">Build drop-off ↗</a></>}
+        </div>
+        {(failure||data.error||data.queued.length>0)&&<div className="sd-message" role="alert">{failure||data.error||'Google update pending.'}<button disabled={saving} onClick={()=>run('read')}>Refresh &amp; retry sync</button></div>}
+        {saving && <p role="status">Updating schedule…</p>}
         {flash && <div className="sd-message" role="status">{flash}<button onClick={()=>setFlash('')}>Dismiss</button></div>}
         {home?<><div className="sd-metrics">{metrics.map((m,i)=>
           <button key={m} onClick={()=>visit('Appointments',m)}>
@@ -203,11 +222,11 @@ export default function Admin({incoming,onDecision}) {
           <section className="sd-panel sd-follow"><header><h2>Follow-up</h2></header>
             {ordered.filter(r=>['approved','offered'].includes(r.status)||needsSheet(r)||needsFile(r)&&r.status==='confirmed').map(r=>
               <button className="sd-line" key={r.id} onClick={()=>open(r)}><strong>{r.name}</strong><span>{r.model}</span>
-                <span>{needsSheet(r)?'Build sheet due '+dateLabel(dueAt(r.start)):r.status==='confirmed'?(r.received?'Prepare startup file':'Waiting on ECU file'):r.status==='approved'?'Waiting on deposit':'Waiting on customer'}</span><Icon name="arrow"/></button>)}
+                <span>{needsSheet(r)?'Build sheet due '+dateLabel(dueAt(r.start)):r.status==='confirmed'?(r.received?'Prepare startup file':'Waiting on ECU file'):r.status==='approved'?'Deposit due '+when(r.holdUntil):'Waiting on customer'}</span><Icon name="arrow"/></button>)}
           </section>
         </>:page==='Calendar'?<Calendar rows={rows} hours={hours} open={open}/>:
-        page==='Settings'?<Settings hours={hours} save={setHours}/>:
-        page==='Waiver codes'?<Codes codes={codes} save={setCodes}/>:
+        page==='Settings'?<Settings hours={hours} save={value=>run('hours',{value})}/>:
+        page==='Waiver codes'?<Codes codes={codes} save={value=>run('codes',{value})}/>:
         <section className="sd-panel">
           <header className="sd-tools"><label><Icon name="search"/><input aria-label="Search records" type="search" placeholder="Search name, vehicle or ECU" value={query} onChange={e=>setQuery(e.target.value)}/></label>
             {page==='Appointments'&&<select aria-label="Appointment filter" value={filter} onChange={e=>setFilter(e.target.value)}>
@@ -221,7 +240,7 @@ export default function Admin({incoming,onDecision}) {
         </section>}
       </div>
     </main>
-    {record&&<Record key={record.id} r={record} rows={rows} hours={hours} page={page} close={()=>setSelected('')} change={change}
-      decide={decide} open={open} codes={codes} setCodes={setCodes}/>}
-  </Wrapper>;
+    {record&&<Record key={record.id} r={record} rows={rows} hours={hours} page={page} close={()=>{setSelected('');history.replaceState(null,'','/admin')}} change={change}
+      decide={decide} open={open} codes={codes} failure={failure} saving={saving}/>}
+  </div>;
 }

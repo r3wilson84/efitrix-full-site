@@ -1,0 +1,128 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { handler } from '../server/handler.mjs';
+import { HOUR,transition,availability,expire,settings } from '../server/appointments.mjs';
+import { begin,calendar,ownerCheck,origin,callback,config,unseal } from '../server/google.mjs';
+import { slotStart } from '../src/booking-preview.mjs';
+
+const ctx={site:{id:'8082eb07-4619-4937-891f-2183a436cab9'},deploy:{context:'deploy-preview'}};
+const fixture=JSON.stringify({web:{client_id:'sample.apps.googleusercontent.com',client_secret:'sample-configuration-only'}});
+const day='2027-01-13',now=Date.parse('2027-01-04T12:00:00Z');
+const customer={name:'Sample',email:'driver@example.com',phone:'4845550100',make:'Dodge',model:'Viper',year:'2014',modifications:'Test','power-estimate':'900'};
+const fresh=()=>({rows:[],codes:[{code:'TEST',active:true,uses:0}],hours:{open:9,close:17,duration:2,blocked:[],busy:[]}});
+const request=(state,fields={})=>transition(state,{action:'request',day,hour:10,service:'Hub dyno tuning',customer,...fields},now).r;
+const act=(s,r,action,extra={},at=now)=>transition(s,{action,id:r.id,...extra},at);
+
+test('private endpoints reject other deploys, missing sessions and cross-origin calls before DB use',async()=>{
+  const fail=()=>assert.fail('DB opened');
+  const post=(root=origin,from=root)=>new Request(root+'/.netlify/functions/shop',{method:'POST',headers:{origin:from,'content-type':'application/json'},body:'{"action":"read"}'});
+  assert.equal((await handler(post('https://efitrix.com'),ctx,fail,fixture)).status,404);
+  assert.equal((await handler(post(),{...ctx,deploy:{context:'production'}},fail,fixture)).status,404);
+  assert.equal((await handler(post(origin,'https://example.org'),ctx,fail,fixture)).status,403);
+  assert.equal((await handler(post(),ctx,fail,fixture)).status,401);
+  assert.equal((await handler(post(),ctx,fail,'')).status,503);
+  const req=post();req.headers.set('cookie','__Host-efi-session=invalid');
+  assert.equal((await handler(req,ctx,()=>({query:async()=>({rowCount:0})}),fixture)).status,401);
+});
+test('only verified owner with the bound Google subject is allowed',()=>{
+  const p={email:'efitrix@gmail.com',email_verified:true,sub:'test-owner'};
+  ownerCheck(p,null);ownerCheck(p,p.sub);
+  assert.throws(()=>ownerCheck({...p,email:'test@example.com'},null));
+  assert.throws(()=>ownerCheck({...p,email_verified:false},null));
+  assert.throws(()=>ownerCheck(p,'someone-else'));
+});
+test('login is separate from calendar consent, with a fixed preview callback and protected state',async()=>{
+  const cfg=config(fixture),a=begin(cfg,false),b=begin(cfg,true);
+  assert.equal(new URL(a.url).searchParams.get('scope'),'openid email');
+  const params=new URL(b.url).searchParams;
+  assert.equal(params.get('redirect_uri'),callback);
+  assert.equal(params.get('code_challenge_method'),'S256');
+  assert.equal(params.get('scope'),'openid email https://www.googleapis.com/auth/calendar.freebusy https://www.googleapis.com/auth/calendar.app.created');
+  assert.equal(JSON.parse(unseal(b.cookie,'state:'+cfg.client_secret)).state,params.get('state'));
+  assert.throws(()=>unseal(b.cookie,'incorrect'));
+  const res=await handler(new Request(callback+'?action=login'),ctx,null,fixture);
+  assert.match(res.headers.get('set-cookie'),/Secure; HttpOnly; SameSite=Lax/);
+  assert.equal(res.status,303);
+});
+test('hold releases after 24 elapsed hours, blocks overlaps, and permits adjacent starts',()=>{
+  const s=fresh(),r=request(s),other=request(s,{hour:11});act(s,r,'approve');
+  assert.equal(r.holdUntil,now+24*HOUR);
+  assert.deepEqual(availability(s,now,false)[day],[12,13,14,15]);
+  assert.throws(()=>act(s,other,'approve'),/unavailable/);
+  assert.equal(expire(s,now+24*HOUR-1).length,0);
+  assert.equal(expire(s,now+24*HOUR).length,1);
+  assert.equal(r.status,'expired');assert.throws(()=>act(s,r,'pay'));
+  act(s,other,'approve');assert.equal(other.status,'approved');
+});
+test('personal and shop blocks are checked when offering, approving and paying',()=>{
+  const s=fresh(),r=request(s);
+  s.hours.busy.push({id:'personal',start:r.start+HOUR,end:r.start+HOUR+60000});
+  assert.throws(()=>act(s,r,'approve'));
+  assert.throws(()=>act(s,r,'offer',{day,hour:11}));
+  s.hours.busy=[];act(s,r,'approve');
+  s.hours.busy.push({id:'shop',start:r.start,end:r.start+HOUR});
+  assert.throws(()=>act(s,r,'pay'));
+  assert.ok(!availability(s,now,false)[day].includes(10));
+  settings(s,{action:'hours',value:{open:9,close:17,duration:2,blocked:[day]}});
+  assert.equal(availability(s,now,false)[day],undefined);
+});
+test('confirmation is explicit, waivers persist and cancellations clean up Google',()=>{
+  const s=fresh(),r=request(s);
+  act(s,r,'offer',{day,hour:12});assert.equal(r.status,'offered');
+  assert.throws(()=>act(s,r,'approve'));
+  act(s,r,'accept',{},now+HOUR);assert.equal(r.holdUntil,now+25*HOUR);
+  assert.throws(()=>act(s,r,'waive',{code:'bad'}));
+  assert.equal(act(s,r,'waive',{code:'TEST'}).operation,'put');assert.equal(s.codes[0].uses,1);
+  assert.equal(act(s,r,'cancel').operation,'delete');assert.equal(r.status,'cancelled');
+});
+test('a reschedule preserves the first confirmed time through decline and offer expiry',()=>{
+  const s=fresh(),r=request(s);act(s,r,'approve');act(s,r,'pay');
+  act(s,r,'reschedule',{day,hour:13});
+  assert.ok(!availability(s,now,false)[day].includes(10));
+  act(s,r,'decline');assert.equal(r.hour,10);assert.equal(r.status,'confirmed');
+  act(s,r,'offer',{day,hour:14});expire(s,now+24*HOUR);
+  assert.equal(r.hour,10);assert.equal(r.status,'confirmed');
+  act(s,r,'reschedule',{day,hour:14});assert.equal(act(s,r,'approve').operation,'put');
+  assert.equal(r.payment,'Paid');assert.equal(r.hour,14);
+});
+test('consultation and drop-off confirm without collecting a tuning deposit',()=>{
+  for(const service of ['Tuning consultation','Build drop-off']){
+    const s=fresh(),r=request(s,{service});assert.equal(act(s,r,'approve').operation,'put');assert.equal(r.status,'confirmed');
+  }
+});
+test('startup requires ECU and build, readiness waits for delivery',()=>{
+  const s=fresh(),details={...customer,baseFile:true,ecu:'M150','ecu-type':'Standalone'};
+  const sheet=Object.fromEntries('engine engine-build transmission injectors fuel fuel-system pressure-type induction goals power-basis nitrous source-file'.split(' ').map(k=>[k,'Test']));
+  assert.throws(()=>request(s,{customer:details}));
+  assert.throws(()=>request(s,{customer:{...details,ecu:''},sheet}));
+  const r=request(s,{customer:details,sheet});act(s,r,'approve');act(s,r,'pay');
+  assert.throws(()=>act(s,r,'checks',{sheet:{}}));
+  act(s,r,'deliver');assert.throws(()=>act(s,r,'checks',{sheet:{}}));
+  const checks=Object.fromEntries('engine-healthy leak-free fresh-plugs oe-sensors pressure-verified boost-leak-free'.split(' ').map(k=>[k,'Yes']));
+  act(s,r,'checks',{sheet:{...checks,'plug-number':'Test','plug-gap':'0.028','pressure-psi':'58'}});
+  assert.equal(r.ready,true);assert.equal(r.sheet.ecu,'M150');
+});
+test('calendar returns busy ranges only, skips transparent events, and fails on permission errors',async()=>{
+  const calls=[],range={start:'2027-01-13T14:00:00Z',end:'2027-01-13T15:00:00Z'};
+  const cal=calendar('sample','test',async(url,opts)=>{
+    calls.push([url,opts]);return Response.json(url.endsWith('freeBusy')?
+      {calendars:{primary:{busy:[range]}}}:{items:[{summary:'Private name',start:{date:day},end:{date:'2027-01-14'}},{transparency:'transparent'}]});
+  });
+  const busy=await cal.busy(now);
+  assert.equal(busy.length,2);assert.equal(busy[1].start,slotStart(day,0));
+  assert.deepEqual(JSON.parse(calls[0][1].body).items,[{id:'primary'}]);
+  assert.ok(!JSON.stringify(busy).includes('Private name'));
+  await assert.rejects(calendar('sample','test',async()=>Response.json({calendars:{primary:{errors:[{}]}}})).busy(now));
+});
+test('calendar writes only to the test calendar, no attendees, no reminders, stable update ID',async()=>{
+  const r=request(fresh()),calls=[];
+  const cal=calendar('sample','test@group.calendar.google.com',async(url,opts)=>{
+    calls.push([url,opts]);return opts.method==='DELETE'?new Response(null,{status:204}):Response.json({});
+  });
+  await cal.sync(r,'put');await cal.sync(r,'delete');
+  const body=JSON.parse(calls[0][1].body);
+  assert.equal(body.visibility,'private');assert.equal(body.attendees,undefined);
+  assert.ok(calls[0][0].includes('test%40group.calendar.google.com/events?sendUpdates=none'));
+  assert.ok(calls[1][0].endsWith('/'+body.id+'?sendUpdates=none'));assert.equal(calls[1][1].method,'DELETE');
+  assert.ok(!JSON.stringify(body).includes(r.email));
+});

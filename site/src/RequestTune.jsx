@@ -164,7 +164,7 @@ function BuildSheet({ service, customer, timeframe, send, pause, readinessFor })
           <div className="tune-fields">
             <Field wide label="How will you provide your file?" name="source-file" choices={[
               'Attach a sample base file','Attach a sample OE file','Email it separately'
-            ]} hint="This preview simulates attachments. To send separately, reply to the appointment request email with the file attached and include your name and vehicle."/>
+            ]} hint="Attachments are simulated. No files or emails are sent."/>
           </div>
           <p className="tune-helper">Once you receive the startup file, return to your appointment to finish the vehicle checks.</p>
         </fieldset> : <fieldset data-step="3" hidden={!last}>
@@ -185,7 +185,7 @@ function BuildSheet({ service, customer, timeframe, send, pause, readinessFor })
           </div>
         </fieldset>}
         <div className="tune-send">
-          {last && <p>Preview only. Your answers stay on this page.</p>}
+          {last && <p>Preview only. Use fictional details. Signed-in test requests are saved.</p>}
           <button type="button" className="tune-text-button" onClick={pause}>{startup ? 'Edit appointment details' : 'Save & return to appointment'}</button>
           <div className="build-actions">
             {step>first && <button type="button" className="tune-text-button" onClick={()=>jump(step-1)}>← Back</button>}
@@ -219,15 +219,16 @@ function BuildSheet({ service, customer, timeframe, send, pause, readinessFor })
 
 function readService() {
   const selected = new URLSearchParams(location.search).get('service');
-  return tuningOptions.includes(selected) ? selected : '';
+  return tuningOptions.includes(selected) || selected==='Build drop-off' ? selected : '';
 }
 
 export default function RequestTune() {
   const service = readService();
+  const visit = new URLSearchParams(location.search).get('visit');
   const dyno = new URLSearchParams(location.search).get('appointment') === '1';
   return <div className="tune-page">
     <section className="tune-shell build-head" id="tune-details">
-      {service ? <BookingPreview service={service} dyno={dyno} BuildSheet={BuildSheet}/> : <>
+      {service || visit ? <BookingPreview visit={visit} service={service||''} dyno={dyno} BuildSheet={BuildSheet}/> : <>
         <p className="tune-kicker">EFItrix / Tuning inquiries</p>
         <h1>Request <span>a tune.</span></h1>
         <p className="tune-lede">Choose a service and request a time. After approval, secure your session with a deposit or waiver code. The deposit is $100, or $250 if you need a startup base file. Standard build sheets are due 72 hours before tuning. For a startup file, send your build details with your request and complete readiness checks later.</p>
@@ -238,7 +239,7 @@ export default function RequestTune() {
             <span className="tune-option-bottom">{i===3 ? 'Request a consultation' : 'Schedule now'} <span aria-hidden="true">→</span></span>
           </a>
         )}</div>
-        <p className="bp-note">Booking preview only · Try a sample appointment without sending email, making a payment or reserving shop time.</p>
+        <p className="bp-note">Preview only · Use fictional details. Signed-in tests use the private shop calendar. No charges or email.</p>
       </>}
     </section>
     <section className="tune-contact tune-shell"><div><p className="tune-kicker">QUESTIONS ABOUT YOUR SETUP?</p><h2>Talk to EFItrix</h2></div><div><a href={emailLink('Build sheet question','tuning')}>{inbox.tuning} ↗</a><a href="tel:+14846331483">484-633-1483</a><p>Germansville, Pennsylvania</p></div></section>
