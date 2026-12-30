@@ -185,80 +185,172 @@ export function Services() {
   </div>;
 }
 
-export function Equipment() {
-  return <>
-    <section className="shell shop-lead">
-      <div>
-        <p className="eyebrow">Inside EFItrix / Germansville, PA</p>
-        <h1>Equipment <br />&amp; facilities</h1>
-        <p>A dyno pull shows where torque drops off. A flow bench can show where a port stops gaining airflow. An injector test can tell us whether one cylinder is getting less fuel. Each test answers a different question about your build.</p>
-        <a className="text-link" href="#dynos">Compare the dynos <span aria-hidden="true">↓</span></a>
+function DynoDrawing({ awd }) {
+  return <svg className="eq-drawing" viewBox="0 0 490 174" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round">
+    <path stroke="#667179" strokeWidth="1" d="M12 137h466M26 141h438"/>
+    <path stroke="#636d74" strokeWidth="1" strokeDasharray="3 6" d="M112 18v140M374 18v140M12 103h466"/>
+    <path fill="#222a30" d="M32 68l-5-9h43l8 4 40-9 55-21q14-5 44-5l35 1q18 1 33 9l58 31 53 6q24 3 42 11l15 8 4 15-2 9 10 4-2 4h-51l-1-23a37 37 0 00-74 0v22H149v-22a37 37 0 00-74 0v18l-37-8-10-8 4-13-2-8 5-11z"/>
+    <path fill="#0f1418" d="M122 63l55-25q10-5 35-5l37 1q14 0 29 8l49 27-118-2z"/>
+    <path stroke="#9eacb3" d="M181 37l-16 28m26-30-10 30m135 4-1 13-12 34H187l-8-22 2-28m-149 9 127-3 135 8 49-11m-182 53h159m-34-9 25-14 12-2-9 15zM191 79h14m206 17 31 1 8-4-21-7-25-3zM35 80h29l-7 9H33m-4 14 43 8m347-5 29-3-5 13h-22z"/>
+    <path fill="#11161a" d="M294 67l-6-9 3-3 14 1 4 7-4 3 6 5h-7z"/>
+    {[112,374].map((x,i) => <g key={x} transform={'translate('+x+' 103)'}>
+      {awd || i===1 ? <>
+        <circle r="33" fill="#101417" /><circle r="25" stroke="#95a3ac" />
+        <circle r="20" stroke="#4d5b63" />
+        {Array.from({length:5},(_,j)=><path key={j} transform={'rotate('+j*72+')'} stroke="#8c999f" d="M-3-6l-3-18m7 18 9-16"/>)}
+        <circle r="6" />
+      </> : <g stroke="#ff863f">
+        <path fill="#33241d" d="M-42-22h79l8 10v39h-87z" />
+        <path d="M-41 20h85M-32-14v25m5-25v25m5-25v25m45-25v25m5-25v25m5-25v25" />
+        <circle r="16" fill="#171b1f"/><circle r="10"/><circle r="4" fill="#ff792e"/>
+        <path d="M-36 28v5h9v-5m51 0v5h9v-5M-43 9c-15 2-2 22-32 23H-94" />
+      </g>}
+      {awd && <g stroke="#ff863f" fill="#33241d">
+        <path d="M-39 35v17h78V35" />
+        {[-21,21].map(dx=><g key={dx}><circle cx={dx} cy="40" r="11" /><circle cx={dx} cy="40" r="5"/></g>)}
+      </g>}
+    </g>)}
+    <path stroke="#ff863f" strokeWidth="2.5" d={awd?'M72 154h80m182 0h80':'M63 38h39l10 10v27'} />
+    {!awd && <circle cx="112" cy="76" r="3" stroke="none" fill="#ff863f" />}
+  </svg>;
+}
+
+function InjectorDrawing() {
+  return <svg className="eq-spray" viewBox="0 0 460 260" aria-hidden="true" stroke="#d1dade" strokeWidth="1.6" fill="#20282d" strokeLinejoin="round">
+    <defs>
+      <linearGradient id="eq-fuel" x2="0" y2="1"><stop stopColor="#ff8d42" stopOpacity=".48"/><stop offset="1" stopColor="#f06a24" stopOpacity="0"/></linearGradient>
+    </defs>
+    {[112,230,348].map(x=><g key={x} transform={'translate('+x+' 14)'}>
+      <path stroke="#69767e" strokeDasharray="3 6" d="M0 0v234"/>
+      <path d="M-12 13h24v35h-24zm-7 34h38v50h-38zM-12 98h24v26h-24zm4 26h16v10H-8zM16 57l18-17 11 12-25 27z" />
+      <path d="M-15 20h30v7h-30zm0 90h30v7h-30z" fill="#483322" stroke="#ff883b"/>
+      <path d="M-13 55h26m-26 5h26m-26 29h26m-21-20v13m-7-46h29m-17 67h6" stroke="#89979e"/>
+      <path d="M-3 135l-48 95H51L3 135z" fill="url(#eq-fuel)" stroke="none"/>
+      {Array.from({length:13},(_,i)=><path key={i} stroke="#ff984d" strokeWidth={1+i%2*.4} strokeDasharray={'1 '+(3+i%3)} strokeDashoffset={i} d={'M0 135l'+((i-6)*8)+' '+(88-i%4*4)}/>)}
+    </g>)}
+  </svg>;
+}
+
+function TestPhotos({ title, views }) {
+  const [index, setIndex] = useState(0);
+  const [id, , caption] = views[index];
+  return <figure className="eq-photos">
+    <ShopPhoto key={id} id={id} />
+    <figcaption>
+      <div className="eq-angles" role="group" aria-label={title}>
+        {views.map(([key, label], i) => <button key={key} type="button" aria-pressed={index===i} onClick={()=>setIndex(i)}>{label}</button>)}
       </div>
-      <figure className="shop-scene"><ShopPhoto id="viper-hub" first />
-        <figcaption>Gen 5 Viper connected directly to our hub dyno</figcaption>
-      </figure>
+      <p aria-live="polite">{caption}</p>
+    </figcaption>
+  </figure>;
+}
+
+export function Equipment() {
+  return <div className="eq-page">
+    <section className="eq-hero">
+      <div className="shell">
+        <div className="eq-photo">
+          <img src="/shop/f150-whipple.jpg" alt="White Whipple-supercharged F-150 with the rear wheel removed and a red dyno unit bolted to the hub" width="1680" height="1260" />
+        </div>
+        <div className="eq-title">
+          <p className="work-label">Inside EFItrix</p>
+          <h1>Equipment <em>&amp; facilities</em></h1>
+          <p>How much power reaches the hubs? Where does airflow taper off? Is one injector short on fuel? Here’s how we find out.</p>
+          <div className="page-links"><a className="button primary" href="#dynos">Compare dynos <span aria-hidden="true">↓</span></a><Action href="/tuning-prep">Plan your visit</Action></div>
+        </div>
+        <div className="eq-reading"><strong>1,070 <small>whp</small></strong><span>2021 Ford F-150 · Hub dyno</span></div>
+      </div>
     </section>
-    <div className="shell page-body equipment">
-      <h2 id="dynos">Which dyno fits your build?</h2>
-      <div className="dyno-options">
+    <nav aria-label="Equipment sections" className="eq-nav">
+      <div className="shell">
+        {[['dynos','Dyno testing'],['airflow','Flow bench'],['injectors','Injector testing'],['development','Engine development']].map(([id,name],i)=>
+          <a key={id} href={'#'+id}><span aria-hidden="true">0{i+1}</span>{name}</a>)}
+      </div>
+    </nav>
+    <section className="shell eq-dynos" id="dynos" aria-labelledby="eq-compare">
+      <div className="eq-heading"><h2 id="eq-compare">Which dyno fits your build?</h2><Action href={requestLink(3)}>Help me choose</Action></div>
+      <div className="eq-pair">
         <section id="hub">
-          <p className="eyebrow">01 / Direct hub connection</p>
-          <h3>High-capacity hub dyno</h3>
-          <p>We bolt the dyno to the driven hubs in place of the wheels. That removes tire slip from the measurement so we can compare back-to-back pulls or hold a specific load to trace a hesitation.</p>
-          <dl>
-            <dt>Best fit</dt><dd>High-power or traction-limited cars</dd>
-            <dt>Setup</dt><dd>Direct hub connection · rated at 2,500 hp and 250 mph</dd>
-            <dt>Send us</dt><dd>Drivetrain, tire size and recent changes</dd>
-          </dl>
-          <Action href={requestLink(0)}>Request hub dyno tuning</Action>
+          <div className="eq-grid"><DynoDrawing /></div>
+          <div className="eq-facts">
+            <p className="work-label">Direct to the hubs</p>
+            <h3>Hub dyno</h3>
+            <p>When the tires spin on a roller, it’s hard to tell what a tuning change accomplished. We remove the driven wheels and bolt the dyno to the hubs so we can compare pulls without tire slip.</p>
+            <dl>
+              <dt>Best fit</dt><dd>High-power or traction-limited cars</dd>
+              <dt>Dyno rating</dt><dd>2,500 hp · 250 mph</dd>
+              <dt>Tell us</dt><dd>Drivetrain, tire size and recent changes</dd>
+            </dl>
+            <Action href={requestLink(0)}>Request hub dyno tuning</Action>
+          </div>
         </section>
         <section id="awd">
-          <p className="eyebrow">02 / All-wheel drive</p>
-          <h3>Mustang MD500 chassis dyno</h3>
-          <p>Both axles drive rollers with the wheels in place. We can test an AWD car in the shop and compare how it responds at the same point in a gear after a calibration change.</p>
-          <dl>
-            <dt>Best fit</dt><dd>All-wheel-drive vehicles, subject to fit</dd>
-            <dt>Setup</dt><dd>Front and rear rollers · wheels installed</dd>
-            <dt>Send us</dt><dd>AWD system, transmission and tire sizes front and rear</dd>
-          </dl>
-          <Action href={requestLink(1)}>Request AWD chassis dyno tuning</Action>
+          <div className="eq-grid"><DynoDrawing awd /></div>
+          <div className="eq-facts">
+            <p className="work-label">All-wheel drive</p>
+            <h3>Mustang MD500 chassis dyno</h3>
+            <p>All four wheels stay on the car. Both axles turn rollers so we can compare the car’s response in the same gear, at the same RPM, before and after a calibration change.</p>
+            <dl>
+              <dt>Best fit</dt><dd>AWD vehicles, subject to fit</dd>
+              <dt>Setup</dt><dd>Front and rear rollers</dd>
+              <dt>Tell us</dt><dd>AWD system, transmission and tire sizes</dd>
+            </dl>
+            <Action href={requestLink(1)}>Request AWD chassis dyno tuning</Action>
+          </div>
         </section>
       </div>
-      <Action href={requestLink(3)}>Help me choose a dyno</Action>
-      <section id="airflow" className="shop-feature">
-        <figure className="shop-scene">
-          <ShopPhoto id="gen5-intake" />
-          <figcaption>Gen 5 Viper intake runner · Valve guide detail</figcaption>
-        </figure>
-        <div>
-          <p className="eyebrow">Airflow development</p>
-          <h2>SuperFlow SF-600 flow bench</h2>
-          <p>The valve passes through mid-lift twice, once as it opens and again as it closes. We test the same port at several lifts before and after shaping it. That tells us whether a gain at peak lift came at the expense of airflow elsewhere in the range your cam actually uses.</p>
+    </section>
+    <section id="airflow" className="eq-band">
+      <div className="shell eq-feature">
+        <TestPhotos title="Gen 5 Viper cylinder head views" views={[
+          ['gen5-intake','Intake','Gen 5 Viper · Intake runner at the valve guide'],
+          ['gen5-exhaust-runner','Exhaust','Gen 5 Viper · Exhaust runner viewed from the flange'],
+          ['gen5-exhaust-chamber','Chamber','Gen 5 Viper · Exhaust port from the combustion chamber'],
+        ]}/>
+        <div className="eq-copy">
+          <p className="work-label">Cylinder head testing</p>
+          <h2>SuperFlow SF-600 <br/>flow bench</h2>
+          <p>A valve passes through mid-lift twice, once on the way open and again as it closes. A port that flows more air at full lift can still lose flow in the middle.</p>
+          <p>We measure the same port at several valve lifts before and after shaping it, then compare the results across the range your cam uses.</p>
           <div className="page-links"><Action href="/our-work#cylinder-heads">See porting work</Action><Action href="/services#airflow">Airflow services</Action></div>
         </div>
-      </section>
-      <section className="shop-feature">
-        <figure className="shop-scene">
-          <ShopPhoto id="itb-parts" />
-          <figcaption>Machined intake components for the Gen 3 Viper prototype</figcaption>
-        </figure>
-        <div>
-          <p className="eyebrow">Engine development</p>
-          <h2>From machining to assembly</h2>
-          <p>On our Gen 3 Viper prototype, ten throttle bodies share space with two fuel rails and two banks of curved stacks. A trial assembly lets us check how the linkage moves and where the rails sit before the intake goes on the engine.</p>
-          <div className="page-links"><Action href="/new-products#viper-itb">View the intake</Action><Action href="/our-work#engine-builds">Engine builds</Action></div>
+      </div>
+    </section>
+    <section className="shell eq-feature eq-injection" id="injectors">
+      <div className="eq-copy">
+        <p className="work-label">Fuel delivery</p>
+        <h2>ASNU injector testing</h2>
+        <p>Two injectors can deliver the same volume of fuel with very different spray patterns. We compare both across the set, clean the injectors and check them again.</p>
+        <p>We test direct, port and side-feed injectors with 12–120 V drive capability. Send the part number, quantity and fuel type so we can confirm your setup.</p>
+        <div className="page-links"><Action href={shopInquiry('Injector testing', 'Injector part number and quantity', 'Fuel and symptoms')}>Ask about injector testing</Action></div>
+      </div>
+      <div className="eq-grid"><InjectorDrawing /></div>
+    </section>
+    <section id="development" className="eq-band">
+      <div className="shell eq-feature">
+        <TestPhotos title="Gen 3 Viper intake assembly views" views={[
+          ['itb-parts','Machining','Gen 3 Viper · Machined runners and throttle bodies'],
+          ['itb-throttles','Linkage','Gen 3 Viper · Throttle plates and linkage'],
+          ['itb-assembly','Assembly','Gen 3 Viper · Curved stacks and fuel rails in place'],
+        ]}/>
+        <div className="eq-copy">
+          <p className="work-label">Engine development</p>
+          <h2>Fitting ten throttles <br/>to a Viper V10</h2>
+          <p>Our Gen 3 Viper prototype puts ten individual throttle bodies between two fuel rails. With the curved stacks in place, we check how the linkage travels and how much clearance it has around the rails.</p>
+          <div className="page-links"><Action href="/new-products#viper-itb">Explore the intake</Action><Action href="/our-work#engine-builds">Engine builds</Action></div>
         </div>
-      </section>
-      <h2 className="shop-support">Injector service &amp; shop tools</h2>
-      <Rows entries={[
-        ['injectors', 'ASNU injector testing', 'Two injectors can deliver the same volume and produce very different spray patterns. We check both on our ASNU bench, clean the set and compare each injector with the others. We service direct, port and side-feed injectors with 12–120 V drive capability.', 'Email us about injector testing', shopInquiry('Injector testing', 'Injector part number and quantity', 'Fuel and symptoms')],
-        ['ultrasonic', 'Ultrasonic cleaning', 'Ultrasonic cleaning helps remove carbon, oil residue and contamination from internal passages in injectors, housings and small engine components.'],
-        ['hot-tank', 'Industrial hot tank', 'We degrease engine blocks, heads and large castings to remove oil, grease and gasket residue before inspection, machining or assembly.'],
-        ['laser', '50 W fiber laser', 'We use the xTool fiber laser to mark timing references, part identification and shop or race car logos on steel and aluminum.'],
-      ]} />
-      <Next title="Planning a shop visit?"><Action primary href="/tuning-prep">Review the checklist</Action><Action href="/dyno">Dyno waiver</Action></Next>
-    </div>
-  </>;
+      </div>
+    </section>
+    <section className="shell eq-tools">
+      <h2>Parts preparation &amp; marking</h2>
+      <div>
+        <section id="ultrasonic"><h3>Ultrasonic cleaning</h3><p>We clean carbon and oil residue from small parts and the internal passages of injectors and housings.</p></section>
+        <section id="hot-tank"><h3>Industrial hot tank</h3><p>Blocks, heads and large castings go through the hot tank to remove oil, grease and gasket residue before inspection or machining.</p></section>
+        <section id="laser"><h3>50 W fiber laser</h3><p>We use our xTool laser to mark timing references, part numbers and team logos on steel and aluminum.</p></section>
+      </div>
+      <Next title="Planning a dyno visit?"><Action primary href="/tuning-prep">Review the checklist</Action><Action href="/dyno">Dyno waiver</Action></Next>
+    </section>
+  </div>;
 }
 
 export function Work() {
