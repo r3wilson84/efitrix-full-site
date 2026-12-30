@@ -6,7 +6,11 @@ const read = file => readFileSync(new URL('../src/' + file, import.meta.url), 'u
 const build = read('RequestTune.jsx');
 
 test('intake inputs reach the registered form, including both halves of twin-charged builds', async () => {
-  const keys = [...build.matchAll(/\bname="([a-z-]+)"/g)].map(m=>m[1]);
+  const fields = [...build.matchAll(/\bname="([a-z-]+)"/g)].map(m=>m[1]);
+  // These two fields belong only to the simulated startup workflow.
+  const previewOnly = ['source-file','pressure-conditions'];
+  for (const field of previewOnly) assert.ok(fields.includes(field));
+  const keys = fields.filter(name=>!previewOnly.includes(name));
   for (const unit of ['turbo','supercharger']) keys.push(unit + '-model', unit + '-oem');
   assert.deepEqual([...new Set(keys)].sort(), [...TUNE_FIELDS].sort());
   const data = new FormData();
@@ -18,7 +22,7 @@ test('intake inputs reach the registered form, including both halves of twin-cha
   });
 });
 
-test('dyno and remote scheduling route to approval before the build sheet', () => {
+test('dyno and remote scheduling use the preview without sending real files or email', () => {
   const schedule=read('Schedule.jsx');
   assert.match(schedule,/tuning \? <DynoStart/);
   assert.match(schedule,/requestLink\(remote \? 2 : option\)/);

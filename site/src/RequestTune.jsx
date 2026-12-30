@@ -12,7 +12,7 @@ const options = [
 ];
 
 
-const steps = ['Vehicle & contact', 'Engine & fuel', 'Power adders', 'Readiness checks'];
+const standardSteps = ['Vehicle & contact', 'Engine & fuel', 'Power adders', 'Readiness checks'];
 
 function Field({ label, name, required = true, wide = false, hint, choices, rows, ...props }) {
   const common = { name, id: 'tune-' + name, required, 'aria-describedby': hint ? 'hint-' + name : undefined, ...props };
@@ -44,20 +44,23 @@ function Hardware({ id, label }) {
   </>;
 }
 
-function BuildSheet({ service, customer, timeframe, send, pause }) {
-  const [step, setStep] = useState(0);
+function BuildSheet({ service, customer, timeframe, send, pause, readinessFor }) {
+  const startup = customer.baseFile && !readinessFor;
+  const first = readinessFor ? 3 : startup ? 1 : 0;
+  const steps = startup ? ['Engine & fuel','Power adders','Base or OE file'] : standardSteps.slice(first);
+  const [step, setStep] = useState(first);
   const [contact, setContact] = useState('Email');
   const [build, setBuild] = useState('');
   const [ecu, setECU] = useState(customer['ecu-type'] || '');
   const [inj, setInj] = useState('');
-  const [induction, setInduction] = useState('');
+  const [induction, setInduction] = useState(readinessFor?.induction || '');
   const [nitrous, setNitrous] = useState('');
-  const [pressure, setPressure] = useState('');
+  const [pressure, setPressure] = useState(readinessFor?.['pressure-type'] || '');
   const title = useRef(null);
   const turbo = ['Turbocharged', 'Twin-charged'].includes(induction);
   const blower = ['Supercharged', 'Centrifugal supercharger', 'Twin-charged'].includes(induction);
   const remote = service === tuningOptions[2];
-  const last = step === steps.length - 1;
+  const last = step === 3;
   const jump = (index, target) => {
     setStep(index);
     requestAnimationFrame(() => {
@@ -73,7 +76,7 @@ function BuildSheet({ service, customer, timeframe, send, pause }) {
     if (!service) return;
     const form = event.currentTarget;
     // Validate earlier panels again before sending and reveal any field needing attention.
-    for (let i = 0; i <= step; i++) {
+    for (let i = first; i <= step; i++) {
       for (const field of form.querySelector('[data-step="' + i + '"]').elements) {
         if (!field.willValidate) continue;
         if (field.required && ['text','textarea'].includes(field.type)) {
@@ -94,16 +97,16 @@ function BuildSheet({ service, customer, timeframe, send, pause }) {
     <input type="hidden" name="timeframe" value={timeframe} />
     <input type="hidden" name="service" value={service} />
     <p hidden><label>Leave this field empty<input name="bot-field" tabIndex="-1" autoComplete="off" /></label></p>
-    <div className="build-progress" ref={title} tabIndex="-1">
-      <ol aria-label="Build sheet steps">{steps.map((label,i)=><li key={label} aria-current={step===i ? 'step' : undefined}>
-        <span>{i<step ? '✓' : '0'+(i+1)}</span> {label}
+    <div className="build-progress" hidden={!!readinessFor} ref={title} tabIndex="-1">
+      <ol aria-label="Build sheet steps" style={{gridTemplateColumns:'repeat('+steps.length+', minmax(0,1fr))'}}>{steps.map((label,i)=><li key={label} aria-current={step===i+first ? 'step' : undefined}>
+        <span>{i+first<step ? '✓' : '0'+(i+1)}</span> {label}
       </li>)}</ol>
-      <p role="status">Step {step+1} of 4 · {steps[step]}</p>
+      <p role="status">Step {step-first+1} of {steps.length} · {steps[step-first]}</p>
     </div>
     <div className="tune-details-layout">
       <div className="tune-form-panel">
         <p className="tune-required-note">All fields are required unless marked optional.</p>
-        <fieldset data-step="0" hidden={step!==0}>
+        {!customer.baseFile && <fieldset data-step="0" hidden={step!==0}>
           <legend>Vehicle &amp; contact</legend>
           <div className="tune-fields">
             <Field label="Vehicle year" name="year" defaultValue={customer['year']} type="number" min="1900" max={new Date().getFullYear()+2} inputMode="numeric" />
@@ -117,25 +120,26 @@ function BuildSheet({ service, customer, timeframe, send, pause }) {
             <Field label="City / state or country" name="location" wide autoComplete="address-level2" required={false} />
             {remote && <Field label="Dyno location, time zone, operator and logging software" name="remote-dyno" defaultValue={customer['remote-dyno']} rows={2} wide />}
           </div>
-        </fieldset>
-        <fieldset data-step="1" hidden={step!==1}>
+        </fieldset>}
+        {!readinessFor && <><fieldset data-step="1" hidden={step!==1}>
           <legend>Engine &amp; fuel</legend>
           <div className="tune-fields">
+            {startup && <Field label="Transmission & drivetrain" name="transmission" wide placeholder="6-speed manual, RWD" />}
             <Field label="Engine & displacement" name="engine" placeholder="LT1 6.2 L"/>
             <Field label="Engine configuration" name="engine-build" choices={['Stock long block','Built / modified engine']} value={build} onChange={e=>setBuild(e.target.value)}/>
             {build.startsWith('Built') && <>
               <Field label="Static compression ratio" name="compression" placeholder="Ratio, e.g. 10.5:1" wide />
               <Field label="Engine build details" name="engine-internals" rows={3} wide hint="Include rotating assembly, pistons, heads, cam specs and valvetrain changes."/>
             </>}
-            <Field label="ECU type" name="ecu-type" choices={['Stock / OEM','Standalone']} value={ecu} onChange={e=>setECU(e.target.value)} />
-            <Field label="ECU model or tuning platform" name="ecu" defaultValue={customer.ecu} required={customer.baseFile || ecu==='Standalone'} placeholder="E92, MoTeC M150, Holley…"/>
+            {!startup && <><Field label="ECU type" name="ecu-type" choices={['Stock / OEM','Standalone']} value={ecu} onChange={e=>setECU(e.target.value)} />
+            <Field label="ECU model or tuning platform" name="ecu" defaultValue={customer.ecu} required={customer.baseFile || ecu==='Standalone'} placeholder="E92, MoTeC M150, Holley…"/></>}
             <Field label="Fuel injectors" name="injectors" choices={['Stock / OEM','Aftermarket','Mixed / supplemental']} value={inj} onChange={e=>setInj(e.target.value)} />
             <Field label="Fuel type & grade" name="fuel" placeholder="93 pump, E85, race fuel…"/>
             {inj && inj!=='Stock / OEM' && <Field label="Injector brand, part number & flow rating" name="injector-details" wide hint="Include units and details for both sets if you run supplemental injection." />}
             <Field label="Fuel system" name="fuel-system" rows={2} wide hint="Enter stock or list pumps, regulator, lines and other changes."/>
             <Field label="Fuel pressure control" name="pressure-type" choices={['Fixed / regulated','Variable / ECU controlled']} value={pressure} onChange={e=>setPressure(e.target.value)}/>
-            <Field label={pressure.startsWith('Variable') ? 'Verified supply pressure (psi)' : 'Base fuel pressure (psi)'} name="pressure-psi" type="number" min="0.01" step="any" inputMode="decimal"
-              hint={pressure.startsWith('Variable') ? 'Note the operating conditions and pressure range in Fuel system.' : 'Enter your verified base setting.'}/>
+            {startup ? <p className="tune-helper tune-wide">Include your intended pressure setting in the fuel system notes if you know it. We’ll ask for a verified reading after you receive the startup file.</p> : <Field label={pressure.startsWith('Variable') ? 'Verified supply pressure (psi)' : 'Base fuel pressure (psi)'} name="pressure-psi" type="number" min="0.01" step="any" inputMode="decimal"
+              hint={pressure.startsWith('Variable') ? 'Note the operating conditions and pressure range in Fuel system.' : 'Enter your verified base setting.'}/>}
           </div>
         </fieldset>
         <fieldset data-step="2" hidden={step!==2}>
@@ -147,17 +151,28 @@ function BuildSheet({ service, customer, timeframe, send, pause }) {
             {blower && <Hardware id="supercharger" label="supercharger" />}
             <Field label="Nitrous installed?" name="nitrous" wide choices={['No','Yes']} value={nitrous} onChange={e=>setNitrous(e.target.value)} />
             {nitrous==='Yes' && <Field label="Nitrous system, shot size & stages" name="nitrous-details" wide />}
-            <Field label="Estimated horsepower" name="power-estimate" defaultValue={customer['power-estimate']} type="number" min="1" step="any" inputMode="decimal" />
+            {startup ? <div className="bp-carry tune-wide"><strong>From your request · {customer['power-estimate']} hp</strong><span>{customer.modifications}</span></div> : <Field label="Estimated horsepower" name="power-estimate" defaultValue={customer['power-estimate']} type="number" min="1" step="any" inputMode="decimal" />}
             <Field label="Power measured at" name="power-basis" choices={['Wheels (whp)','Crankshaft (hp)']} />
-            <Field label="Other modifications" name="modifications" defaultValue={customer['modifications']} rows={3} wide hint="Include intake, exhaust, boost, cam, sensors and any other changes. Enter “stock” or “none” if applicable." />
+            {!startup && <Field label="Other modifications" name="modifications" defaultValue={customer['modifications']} rows={3} wide hint="Include intake, exhaust, boost, cam, sensors and any other changes. Enter “stock” or “none” if applicable." />}
             <Field label="Goals & intended use" name="goals" rows={3} wide hint={service===tuningOptions[1] ? 'Include front and rear tire sizes for the MD500.' : remote ? 'Include your logging software and how you use the vehicle.' : 'How do you use the vehicle and what would you like to change?'} />
-            <Field label="Symptoms, codes or other notes" name="current-issues" rows={2} wide required={false} />
+            <Field label={startup ? 'Additional modifications, symptoms or codes' : 'Symptoms, codes or other notes'} name="current-issues" rows={2} wide required={false} />
           </div>
-        </fieldset>
-        <fieldset data-step="3" hidden={!last}>
+        </fieldset></>}
+        {startup ? <fieldset data-step="3" hidden={!last}>
+          <legend>Send your base or OE file</legend>
+          <p>We need the current base calibration or original factory (OE) file for your <strong>{customer.ecu}</strong> to prepare your startup file.</p>
+          <div className="tune-fields">
+            <Field wide label="How will you provide your file?" name="source-file" choices={[
+              'Attach a sample base file','Attach a sample OE file','Email it separately'
+            ]} hint="This preview simulates attachments. To send separately, reply to the appointment request email with the file attached and include your name and vehicle."/>
+          </div>
+          <p className="tune-helper">Once you receive the startup file, return to your appointment to finish the vehicle checks.</p>
+        </fieldset> : <fieldset data-step="3" hidden={!last}>
           <legend>Vehicle readiness</legend>
           <p className="tune-helper">Confirm only what you’ve verified. If something needs attention, <a className="inline-action" href="/contact" target="_blank" rel="noopener">contact EFItrix</a> before your session.</p>
           <div className="tune-fields">
+            {readinessFor && <Field wide label={pressure.startsWith('Variable') ? 'Verified supply pressure (psi)' : 'Base fuel pressure (psi)'} name="pressure-psi" type="number" min="0.01" step="any" inputMode="decimal"/>}
+            {readinessFor && pressure.startsWith('Variable') && <Field wide label="Operating conditions and pressure range" name="pressure-conditions" />}
             <Field label="Spark plug brand & part number" name="plug-number" wide />
             <Field label="Measured plug gap" name="plug-gap" type="number" min="0.0001" step="any" inputMode="decimal" />
             <Field label="Gap units" name="gap-unit" choices={['Inches','Millimeters']} defaultValue="Inches" />
@@ -166,16 +181,16 @@ function BuildSheet({ service, customer, timeframe, send, pause }) {
             <Check name="fresh-plugs">Fresh spark plugs are installed. I verified the part number and gap above.</Check>
             {(turbo || blower) && <Check name="boost-leak-free">I’ve checked the charge system and confirmed there are no boost leaks.</Check>}
             <Check name="oe-sensors">I’ve verified the OE sensors are genuine, with no counterfeit replacements.</Check>
-            <Check name="pressure-verified">I’ve checked fuel pressure and confirmed the {pressure.startsWith('Variable') ? 'supply reading' : 'base setting'} entered on the engine step.</Check>
+            <Check name="pressure-verified">I’ve checked fuel pressure and confirmed the {pressure.startsWith('Variable') ? 'supply reading' : 'base setting'} entered {readinessFor ? 'above' : 'on the engine step'}.</Check>
           </div>
-        </fieldset>
+        </fieldset>}
         <div className="tune-send">
           {last && <p>Preview only. Your answers stay on this page.</p>}
-          <button type="button" className="tune-text-button" onClick={pause}>Save &amp; return to appointment</button>
+          <button type="button" className="tune-text-button" onClick={pause}>{startup ? 'Edit appointment details' : 'Save & return to appointment'}</button>
           <div className="build-actions">
-            {step>0 && <button type="button" className="tune-text-button" onClick={()=>jump(step-1)}>← Back</button>}
+            {step>first && <button type="button" className="tune-text-button" onClick={()=>jump(step-1)}>← Back</button>}
             <button type="submit" className="tune-submit">
-              {last ? 'Submit build sheet' : 'Next · ' + steps[step+1]} <span aria-hidden="true">→</span>
+              {last ? (startup ? 'Submit build & request time' : readinessFor ? 'Submit readiness checks' : 'Submit build sheet') : 'Next · ' + steps[step-first+1]} <span aria-hidden="true">→</span>
             </button>
           </div>
         </div>
@@ -183,11 +198,18 @@ function BuildSheet({ service, customer, timeframe, send, pause }) {
       <aside className="tune-next">
         <p className="tune-kicker">BEFORE YOU SEND</p>
         <h2>Have these handy</h2>
-        <ol>
+        {startup ? <ol>
+          <li><strong>{customer.year} {customer.make} {customer.model}</strong><span>{customer['ecu-type']} · {customer.ecu}</span></li>
+          <li><strong>Build details</strong><span>Engine, injectors, fuel system, modifications and goals.</span></li>
+          <li><strong>Current calibration</strong><span>Send your existing base or factory file. Readiness checks come later.</span></li>
+        </ol> : readinessFor ? <ol>
+          <li><strong>Spark plugs</strong><span>Part number and measured gap.</span></li>
+          <li><strong>Fuel pressure</strong><span>Verified reading for your {pressure.toLowerCase()} system.</span></li>
+        </ol> : <ol>
           <li><strong>Build sheet</strong><span>Engine specs, injector details, ECU, fuel type and an estimate of current horsepower.</span></li>
           <li><strong>Part numbers</strong><span>Aftermarket turbo or supercharger model, spark plug number and measured gap.</span></li>
           <li><strong>Verified fuel pressure</strong><span>Include the base setting or the measured supply pressure for an ECU-controlled system.</span></li>
-        </ol>
+        </ol>}
         <a href="/tuning-prep" target="_blank" rel="noopener">Prep checklist (new tab) <span aria-hidden="true">↗</span></a>
         {service===tuningOptions[0] && <a href="/dyno" target="_blank" rel="noopener">Hub dyno waiver (new tab) <span aria-hidden="true">↗</span></a>}
       </aside>
@@ -208,7 +230,7 @@ export default function RequestTune() {
       {service ? <BookingPreview service={service} dyno={dyno} BuildSheet={BuildSheet}/> : <>
         <p className="tune-kicker">EFItrix / Tuning inquiries</p>
         <h1>Request <span>a tune.</span></h1>
-        <p className="tune-lede">Choose a service and request a time. After approval, secure your session with a deposit or waiver code. The deposit is $100, or $250 if you need a startup base file. Your build sheet is due 72 hours before tuning.</p>
+        <p className="tune-lede">Choose a service and request a time. After approval, secure your session with a deposit or waiver code. The deposit is $100, or $250 if you need a startup base file. Standard build sheets are due 72 hours before tuning. For a startup file, send your build details with your request and complete readiness checks later.</p>
         <div className="tune-options" id="tune-choices">{options.map((option,i)=>
           <a className="tune-option" key={option.value} href={requestLink(i)}>
             <span className="tune-option-top">{option.detail}</span>

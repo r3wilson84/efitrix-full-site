@@ -48,11 +48,18 @@ export function firstDay(consultation, now = Date.now()) {
   return day;
 }
 
+export function startupStatus(sheet, received, delivered, ready) {
+  if (!sheet) return 'Build details due now';
+  if (!received) return 'Waiting for your base or OE file';
+  if (!delivered) return 'With EFItrix for preparation';
+  return ready ? 'Readiness submitted' : 'Ready for vehicle checks';
+}
+
 export const dueAt = start => start - 72 * hour;
 // Evaluate submission status at each send time. There is one 72-hour slot,
 // shared by the paperwork notice and appointment reminder. Never catch up
 // on expired slots when a sheet arrives late.
-export function reminders(start, completed, now = Date.now(), consultation = false) {
+export function reminders(start, completed, now = Date.now(), consultation = false, startup = '') {
   const date = when(start);
   const confirmation = [
     { label:'72 hours before', time:dueAt(start), copy:'Thanks for sending your build sheet. Your EFItrix appointment is coming up on '+date+'.' },
@@ -63,6 +70,16 @@ export function reminders(start, completed, now = Date.now(), consultation = fal
     { label:'7 days before', time:start-168*hour, copy:'Please submit your build sheet by '+when(dueAt(start))+' so we can review your setup.' },
     { label:'72 hours before', time:dueAt(start), copy:'Your build sheet is due now. Please submit it or contact us if you need help.' }
   ];
+  // Keep one email per reminder window. A submitted startup build never
+  // triggers another build-sheet request, even while the file is pending.
+  if (completed && startup) {
+    const note = {
+      'Waiting for your base or OE file':' Please reply with your current base or OE file so we can prepare your startup file.',
+      'With EFItrix for preparation':' We’ll let you know when your startup file is ready.',
+      'Ready for vehicle checks':' Please finish your readiness checks before the session.'
+    }[startup] || '';
+    for (const item of confirmation) item.copy += note;
+  }
   const notices = consultation ? [{label:'24 hours before',time:start-24*hour,copy:'Your consultation is tomorrow, '+date+'.'}]
     : completed ? confirmation : paperwork;
   return [

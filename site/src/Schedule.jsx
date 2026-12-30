@@ -10,7 +10,7 @@ function DynoStart({ remote }) {
   const [option, setOption] = useState(3);
   const href = requestLink(remote ? 2 : option).replace('#', '&appointment=1#');
   return <>
-    <p>Preview a time request. After approval, confirm with a deposit or waiver code. The deposit is $100, or $250 with a startup base file. Your build sheet is due 72 hours before tuning.</p>
+    <p>Preview a time request. After approval, confirm with a deposit or waiver code. The deposit is $100, or $250 with a startup base file. Standard build sheets are due 72 hours before tuning. For a startup file, send your build details with your request.</p>
     {!remote && <label>Dyno preference
       <select value={option} onChange={event=>setOption(Number(event.target.value))}>
         <option value="3">Help me choose</option>

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { firstDay, slots, slotStart, dueAt, reminders, acceptsCode, depositFor, availableSlots } from '../src/booking-preview.mjs';
+import { firstDay, slots, slotStart, dueAt, reminders, acceptsCode, startupStatus, depositFor, availableSlots } from '../src/booking-preview.mjs';
 
 test('appointment clock stays Eastern and deadlines are 72 elapsed hours across DST',()=>{
   const spring = slotStart('2027-03-15',9);
@@ -56,4 +56,22 @@ test('alternate times exclude requested and booked slots and retain lead time',(
   assert.deepEqual(availableSlots(day,false,booked,requested,dueAt(slotStart(day,16))),[]);
   assert.deepEqual(availableSlots(day,true,booked,requested,dueAt(slotStart(day,16))),[16]);
   assert.deepEqual(availableSlots('2027-01-20',false,booked,requested,now),[9,13]);
+});
+
+test('startup details come first, then file receipt, delivery and vehicle checks',()=>{
+  const build={induction:'Turbocharged'};
+  assert.equal(startupStatus(null,false,false,false),'Build details due now');
+  assert.equal(startupStatus(build,false,false,false),'Waiting for your base or OE file');
+  assert.equal(startupStatus(build,true,false,false),'With EFItrix for preparation');
+  assert.equal(startupStatus(build,true,true,false),'Ready for vehicle checks');
+  assert.equal(startupStatus(build,true,true,true),'Readiness submitted');
+});
+test('startup messages use existing windows without requesting a completed build again',()=>{
+  const start=slotStart('2027-01-15',9);
+  const schedule = (received,delivered,ready)=>reminders(start,true,0,false,startupStatus({},received,delivered,ready));
+  assert.match(schedule(false,false,false)[0].copy,/reply with your current base or OE/);
+  assert.match(schedule(true,false,false)[0].copy,/startup file is ready/);
+  assert.match(schedule(true,true,false)[0].copy,/finish your readiness/);
+  assert.doesNotMatch(schedule(true,true,true)[0].copy,/finish your readiness/);
+  assert.deepEqual(schedule(true,true,false).map(item=>item.label),['72 hours before','24 hours before','Appointment day','After the session']);
 });
