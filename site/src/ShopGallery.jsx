@@ -86,7 +86,7 @@ export function FeaturedBuilds() {
   </section>;
 }
 
-function Shot({ photo: [id, , alt], full = false, first = false }) {
+function Shot({ photo: [id, , alt], full = false, first = false, sizes }) {
   const src = '/shop/' + id + '.jpg';
   const [fallback, setFallback] = useState(false);
   // Serve the small shop originals directly instead of scaling them up on the CDN.
@@ -98,7 +98,7 @@ function Shot({ photo: [id, , alt], full = false, first = false }) {
   return <span className={'shop-shot shot-' + id}>
     <img src={src} alt={alt} loading={first || full ? 'eager' : 'lazy'}
       srcSet={resize ? widths.map(w => '/.netlify/images?url=' + encodeURIComponent(src) + '&w=' + w + '&q=88 ' + w + 'w').join(', ') : undefined}
-      sizes={resize ? '(max-width: 750px) 100vw, ' + (first ? '800px' : '520px') : undefined}
+      sizes={resize ? sizes || ('(max-width: 750px) 100vw, ' + (first ? '800px' : '520px')) : undefined}
       onError={resize ? () => setFallback(true) : undefined} />
   </span>;
 }
@@ -110,10 +110,10 @@ function Viewer({ photos, children }) {
   const [open, setOpen] = useState(false);
   const move = by => setIndex(i => (i + by + photos.length) % photos.length);
   const photo = photos[index];
-  function trigger(item, first = false) {
+  function trigger(item, first = false, sizes) {
     return <button type="button" className="shop-open" aria-label={'Enlarge ' + item[1]}
       onClick={() => { setIndex(photos.indexOf(item)); setOpen(true); ref.current.showModal(); }}>
-      <Shot photo={item} first={first} /><span aria-hidden="true">＋</span>
+      <Shot photo={item} first={first} sizes={sizes} /><span aria-hidden="true">＋</span>
     </button>;
   }
   return <>
@@ -153,9 +153,52 @@ function Grid({ items, trigger, layout }) {
     </figure>)}</div>;
 }
 
+const highlights = [cars[0], cars[1], cars[4], cars[3]];
+const sections = [
+  { id: 'dyno-cars', title: 'Hub dyno', path: 'M3 14V9l4-5h10l4 5v5M2 10h20v7h-2v2h-3v-2H7v2H4v-2H2zM5 13h3m8 0h3' },
+  { id: 'manifolds', title: 'Manifolds', path: 'M3 5h18v5H3zM5 10v7m5-7v7m4-7v7m5-7v7M3 17h18v3H3zM7 3v2m10-2v2' },
+  { id: 'cylinder-heads', title: 'Cylinder heads', path: 'M2 6h20v13H2zM4 9h1m14 0h1M4 16h1m14 0h1M11 12.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0m7 0a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0' },
+  { id: 'engine-builds', title: 'Engine builds', path: 'M3 3h14v9H3zM3 6h14M3 9h14m-7 3 5 5m-1-5 4 3m3 3a3 3 0 1 1-6 0 3 3 0 1 1 6 0' },
+];
+
+function WorkLead({ trigger }) {
+  const [active, select] = useState(0);
+  const photo = highlights[active];
+  return <>
+    <section className="work-lead" aria-label="Shop highlights">
+      <div className="shell work-stage">
+        <div className="work-backdrop" key={photo[0]}>
+          {trigger(photo, true, '(max-width: 760px) 100vw, (max-width: 1500px) 74vw, 1120px')}
+        </div>
+        <div className="work-intro">
+          <p className="work-label">Inside EFItrix</p>
+          <h1>Our <em>work</em></h1>
+          <p>From a 9.0-liter Viper on the hub dyno to the final pass inside an LS3 intake, take a closer look at what we do in the shop.</p>
+        </div>
+        <div className="work-film" role="group" aria-label="Choose a featured photo">
+          {highlights.map((item, i) => <button key={item[0]} type="button"
+            aria-label={'Show ' + item[1]} aria-pressed={i === active} onClick={() => select(i)}>
+            <Shot photo={item} sizes="90px" first />
+          </button>)}
+        </div>
+        <div className="work-credit" aria-live="polite" aria-atomic="true">
+          <span>0{active + 1} <i>/</i> 0{highlights.length}</span>{photo[1]}
+        </div>
+      </div>
+    </section>
+    <nav className="work-nav" aria-label="Our work sections">
+      <div className="shell">{sections.map(({id, title, path}) =>
+        <a key={id} href={'#' + id}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true"><path d={path}/></svg>
+          {title}<span aria-hidden="true">↓</span>
+        </a>)}</div>
+    </nav>
+  </>;
+}
+
 function ProjectHeading({ id, number, title, children }) {
   return <div className="project-heading" id={id}>
-    <div><p className="eyebrow">{number} / Our work</p><h2>{title}</h2></div>
+    <h2><span aria-hidden="true">{number}</span>{title}</h2>
     <p>{children}</p>
   </div>;
 }
@@ -164,62 +207,55 @@ export function WorkGallery() {
   const projects = featured.map(build => cars.find(photo => photo[0] === build.id));
   const otherCars = cars.slice(1).filter(car => !projects.includes(car));
   const photos = [cars[0], ...projects, ...otherCars, manifolds[1], manifolds[2], manifolds[0], ...ports, ...engines];
-  return <Viewer photos={photos}>{trigger => <>
-    <div className="shell shop-lead portfolio-lead">
-      <div><p className="eyebrow">EFItrix / Inside the shop</p><h1>Our work</h1>
-        <p>Start with a 9.0-liter Viper on the hub dyno, then get close enough to see the tool marks inside an intake. Open any photo for a closer look.</p>
-        <a className="text-link" href="#dyno-cars">See the featured builds <span aria-hidden="true">↓</span></a>
-      </div>
-      <figure>{trigger(cars[0], true)}<figcaption>Special edition Gen 5 Viper · Edited background</figcaption></figure>
-    </div>
+  return <Viewer photos={photos}>{trigger => <div className="work-gallery">
+    <WorkLead trigger={trigger} />
     <div className="shell shop-work">
-      <nav className="shop-jumps" aria-label="Our work sections">
-        <a href="#dyno-cars">Dyno sessions</a>
-        <a href="#manifolds">Manifolds</a>
-        <a href="#cylinder-heads">Cylinder heads</a>
-        <a href="#engine-builds">Engine builds</a>
-      </nav>
       <ProjectHeading id="dyno-cars" number="01" title="On the hub dyno">
-        The red dyno units bolt to the hubs in place of the wheels. That direct connection takes tire grip out of the equation when we compare runs.
+        We bolt the dyno directly to the hubs. That takes tire grip out of the equation when we compare one pull to the next.
       </ProjectHeading>
       <div className="project-grid">{featured.map((build, i) =>
         <article key={build.id}>
-          {trigger(projects[i])}
-          <p className="project-stat">{build.number} <span>{build.unit}</span></p>
+          <div className="work-result">
+            {trigger(projects[i])}
+            <p>{build.number} <span>{build.unit}</span></p>
+          </div>
           <h3>{build.name}</h3><p>{build.details}</p>
         </article>
       )}</div>
-      <h3 className="more-projects">More from the dyno bay</h3>
+      <div className="work-subhead"><h3>More from the dyno bay</h3>
+        <a className="work-inquiry" href={requestLink(0)}>Request hub dyno tuning</a>
+      </div>
       <Grid items={otherCars} trigger={trigger} layout="shop-cars" />
-      <a className="work-inquiry" href={requestLink(0)}>Request hub dyno tuning</a>
-      <ProjectHeading id="manifolds" number="02" title="Intake manifold porting">
-        Follow the lower edge of the throttle body opening on this Holley LS3 intake. You can see how the first cuts blend into the plenum in the finished piece.
+      <ProjectHeading id="manifolds" number="02" title="Intake manifolds">
+        Look along the lower edge of the throttle body opening. On the finished Holley LS3 intake, the rough casting gives way to a smooth transition into the plenum.
       </ProjectHeading>
       <div className="holley-pair">{manifolds.slice(1).map((photo, i) =>
         <figure key={photo[0]}>
-          <figcaption><span>Holley LS3</span>{i ? 'Finished' : 'In progress'}</figcaption>
-          {trigger(photo)}
+          {trigger(photo, false, '(max-width: 650px) 100vw, 610px')}
+          <figcaption>{i ? 'Finished' : 'In progress'}</figcaption>
         </figure>
       )}</div>
       <div className="manifold-detail">
         {trigger(manifolds[0])}
-        <div><p className="eyebrow">Gen 3 Viper</p><h3>At the cylinder head flange</h3>
-        <p>Here’s the other end of an intake runner. The machined face bolts to the head, and each opening lines up with an intake port.</p>
-        <a className="work-inquiry" href={emailLink('Intake manifold porting inquiry', 'general', 'Vehicle and engine:\nIntake manifold and throttle body:\nGoals:\n')}>Email us about manifold porting</a></div>
+        <div><p className="work-label">Gen 3 Viper</p><h3>Matching the runners to the heads</h3>
+        <p>At the other end of the manifold, each runner meets an intake port. The two center openings show where we’ve started shaping the transition at the flange.</p>
+        <a className="work-inquiry" href={emailLink('Intake manifold porting inquiry', 'general', 'Vehicle and engine:\nIntake manifold and throttle body:\nGoals:\n')}>Ask about manifold porting</a></div>
       </div>
       <ProjectHeading id="cylinder-heads" number="03" title="Viper cylinder heads">
-        Look at the shape around each valve guide. The first pair shows the Gen 3 intake and exhaust ports. The remaining views follow the Gen 5 passages from both sides of the head.
+        Compare the intake and exhaust ports on a Gen 3 head, then follow the contours around the valve guides on a Gen 5.
       </ProjectHeading>
       <Grid items={ports} trigger={trigger} layout="shop-ports" />
       <a className="work-inquiry" href="/equipment#airflow">How we check airflow on the SF-600</a>
-      <ProjectHeading id="engine-builds" number="04" title="Inside the engine">
-        A naturally aspirated Gen 5 Viper piston, followed by two views of an LT4 build. Look for the valve reliefs in the piston crown and the crosshatch in the cylinder wall.
+      <ProjectHeading id="engine-builds" number="04" title="Engine builds">
+        The valve reliefs in a custom Viper piston, the crosshatch in an LT4 bore and a look up at the rotating assembly before the oil pan goes on.
       </ProjectHeading>
       <Grid items={engines} trigger={trigger} layout="shop-engines" />
-      <a className="work-inquiry" href={emailLink('Engine build inquiry', 'general', 'Vehicle and engine:\nCurrent parts:\nIntended use and goals:\nTimeline:\n')}>Email us about an engine build</a>
-      <a className="work-inquiry prototypes-link" href="/new-products#viper-itb">Gen 3 Viper ITBs &amp; valve covers in development</a>
+      <div className="work-links">
+        <a className="work-inquiry" href={emailLink('Engine build inquiry', 'general', 'Vehicle and engine:\nCurrent parts:\nIntended use and goals:\nTimeline:\n')}>Ask about an engine build</a>
+        <a className="work-inquiry" href="/new-products#viper-itb">In development · Gen 3 Viper ITBs &amp; valve covers</a>
+      </div>
     </div>
-  </>}</Viewer>;
+  </div>}</Viewer>;
 }
 
 export function Prototype({ standalone }) {
