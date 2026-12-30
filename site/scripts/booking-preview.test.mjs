@@ -13,10 +13,10 @@ test('appointment clock stays Eastern and deadlines are 72 elapsed hours across 
 
 test('first sample appointment leaves time for the sheet and skips weekends',()=>{
   const now=Date.parse('2027-01-27T20:00Z');
-  assert.equal(firstDay(false,now),'2027-02-01');
-  assert.equal(firstDay(true,now),'2027-01-28');
-  assert.deepEqual(slots('2027-01-30',false,now),[]);
-  assert.deepEqual(slots('2027-02-01',false,Date.parse('2027-01-29T14:00Z')),[13]);
+  assert.equal(firstDay("Hub dyno tuning",now),'2027-02-01');
+  assert.equal(firstDay("Tuning consultation",now),'2027-01-28');
+  assert.deepEqual(slots('2027-01-30','Hub dyno tuning',now),[]);
+  assert.deepEqual(slots('2027-02-01','Hub dyno tuning',Date.parse('2027-01-29T14:00Z')),[10,11,12,13,14]);
 });
 
 test('one email per window, no 48-hour alert, only submitted sheets get tuning reminders',()=>{
@@ -51,11 +51,11 @@ test('startup file replaces the standard deposit and never charges consultations
 test('alternate times exclude requested and booked slots and retain lead time',()=>{
   const day='2027-01-19', now=Date.parse('2027-01-01T14:00Z');
   const booked={start:slotStart(day,10)}, requested={start:slotStart(day,14)};
-  assert.deepEqual(availableSlots(day,false,null,requested,now),[10,16]);
-  assert.deepEqual(availableSlots(day,false,booked,requested,now),[16]);
-  assert.deepEqual(availableSlots(day,false,booked,requested,dueAt(slotStart(day,16))),[]);
-  assert.deepEqual(availableSlots(day,true,booked,requested,dueAt(slotStart(day,16))),[16]);
-  assert.deepEqual(availableSlots('2027-01-20',false,booked,requested,now),[9,13]);
+  assert.deepEqual(availableSlots(day,'Hub dyno tuning',null,requested,now),[9,10,11,12,13]);
+  assert.deepEqual(availableSlots(day,'Hub dyno tuning',booked,requested,now),[9,11,12,13]);
+  assert.deepEqual(availableSlots(day,'Hub dyno tuning',booked,requested,dueAt(slotStart(day,16))),[]);
+  assert.deepEqual(availableSlots(day,'Tuning consultation',booked,requested,slotStart(day,13.5)),[13.75]);
+  assert.deepEqual(availableSlots('2027-01-20','Hub dyno tuning',booked,requested,now),[9,10,11,12,13,14]);
 });
 
 test('startup details come first, then file receipt, delivery and vehicle checks',()=>{

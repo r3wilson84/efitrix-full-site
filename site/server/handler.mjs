@@ -1,5 +1,6 @@
 import { origin,config,random,digest,begin,finish,calendar,calendarClient } from './google.mjs';
-import { Problem,check,settings,expire,transition,availability,noDeposit,services } from './appointments.mjs';
+import { Problem,check,settings,expire,transition,availability,services } from './appointments.mjs';
+import { defaults, durationFor } from '../src/shop-hours.mjs';
 
 const headers={'Cache-Control':'private, no-store','Netlify-CDN-Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
 const json=(obj,status=200)=>Response.json(obj,{status,headers});
@@ -41,7 +42,9 @@ async function sync(db,client){
   }
 }
 async function schedule(db,owner,input,cfg){
-  const state={hours:owner.hours,codes:owner.codes,rows:(await db.query('SELECT record FROM shop_appointments ORDER BY updated_at DESC')).rows.map(x=>x.record)};
+  // Carry blocked dates forward from the former one-length schedule.
+  const hours={blocked:owner.hours.blocked, durations:owner.hours.durations??defaults};
+  const state={hours,codes:owner.codes,rows:(await db.query('SELECT record FROM shop_appointments ORDER BY updated_at DESC')).rows.map(x=>x.record)};
   const now=Date.now(),expired=expire(state,now);
   for(const row of expired)await save(db,row);
   let client,busy=[],error='';
@@ -75,8 +78,8 @@ async function schedule(db,owner,input,cfg){
   }
   if(input.action==='slots'){
     check(services.includes(input.service));
-    const times=availability({...state,hours:{...state.hours,busy}},now,noDeposit(input.service));
-    return json({times,version});
+    const times=availability({...state,hours:{...state.hours,busy}},now,input.service);
+    return json({times,version,duration:durationFor(input.service,state.hours)});
   }
   return {state,version,linked,busy,error,changed:result?.r.id,description:result?.description,flush:!!result?.operation};
 }

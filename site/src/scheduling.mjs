@@ -7,9 +7,14 @@ export const appointmentTypes = [
   { id: 'change', label: 'Change an appointment', detail: 'Ask to reschedule or cancel an existing visit.', prompt: 'What needs to change?', note: 'Use the email from your original request. Your current appointment stands until we confirm the change.' },
 ];
 
-// Set a public booking-page URL for each service only once its calendar is approved.
-// Never expose a calendar feed, login, API key or owner edit link here.
-export const bookingPages = {};
+import { isWeekday } from './shop-hours.mjs';
+export const bookingPages = {
+  consultation:'/request-tune?service=Help%20me%20choose#tune-details',
+  'drop-off':'/request-tune?service=Build%20drop-off#tune-details'
+};
+export function validPreference(date,time=''){
+  return isWeekday(date) && (!time || /^(?:09|1[0-3]):[0-5]\d$|^14:00$/.test(time));
+}
 
 export function shopDate(now = new Date()) {
   const parts = new Intl.DateTimeFormat('en-US', {
@@ -45,6 +50,7 @@ export function appointmentPayload(form, type) {
   request.set('source', 'EFItrix scheduling preview');
   request.set('goals', ['Vehicle: ' + field('vehicle'), action && 'Original appointment: ' + field('original') + ' ET', field('details')].filter(Boolean).join('\n'));
   if (wantsDate(type.id, action)) {
+    if(!validPreference(field('date'),field('time')))throw Error('Choose a weekday start between 9 AM and 2 PM Eastern.');
     request.set('timeframe', 'Requested: ' + field('date') + ' · ' + (field('time') || 'Flexible') + ' ET');
   }
   return request;

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { startOptions, sessionLength, windowLabel } from './shop-hours.mjs';
 import { shopDate } from './scheduling.mjs';
 import { dueAt, when, reminders } from './booking-preview.mjs';
 import { alternatives, canBook, vehicle, statuses, paymentLabel, amount, active, timeLabel } from './shop-demo.mjs';
@@ -36,8 +37,8 @@ export default function Record({r,rows,hours,page,close,change,decide,open,codes
   const [code,setCode]=useState('');
   const [notice,setNotice]=useState('');
   const current=false;
-  const available=r.hour>=hours.open && r.hour+r.duration<=hours.close &&
-    canBook(r.start,rows,{...hours,duration:r.duration},r.id) && r.start>Date.now()+(r.consultation?0:72*3600000);
+  const available=startOptions(r.service).includes(r.hour) &&
+    canBook(r.start,rows,hours,r.id,r.duration) && r.start>Date.now()+(r.consultation?0:72*3600000);
   const slots=mode==='offer'?alternatives(day,r,rows,hours):[];
   useEffect(()=>{
     const el=dialog.current;
@@ -76,14 +77,14 @@ export default function Record({r,rows,hours,page,close,change,decide,open,codes
       {notice && <p className="sd-message" role="status">{notice}</p>}
       {mode?<><h3>{title[mode]}</h3><p>{when(r.start)}</p>
         {mode==='offer'?<>
-          <label>Alternate date (Eastern)<input type="date" min={shopDate()} value={day} onChange={e=>{setDay(e.target.value);setOffer(null)}}/></label>
+          <p>{windowLabel}</p><label>Alternate date (Eastern)<input type="date" min={shopDate()} value={day} onChange={e=>{setDay(e.target.value);setOffer(null)}}/></label>
           <div className="sd-flex">{slots.map(s=><button key={s.start} aria-pressed={offer?.start===s.start} onClick={()=>setOffer(s)}>{timeLabel(s.start)}</button>)}</div>
           {!slots.length&&<p>No other times are available that day. Choose another weekday.</p>}
-          <p>{offer?'Offer '+when(offer.start)+'. ':''}The customer must accept the alternate time.{r.booked?' The original appointment stays in place.':''}</p>
+          <p>{offer?'Offer '+when(offer.start)+' for '+sessionLength(offer.duration)+'. ':''}The customer must accept the alternate time.{r.booked?' The original appointment stays in place.':''}</p>
         </>:<p>This updates the test schedule. No email or refund will be sent. {mode==='cancel' && (r.booked||r.status==='confirmed') && 'The confirmed test calendar event will be removed.'}</p>}
       </>:<>
         {tab===0 && <>
-          <div className="sd-session"><small>{r.status==='pending'?'Requested time':r.status==='offered'?'Offered time':'Session time'}</small><strong>{when(r.start)}</strong>
+          <div className="sd-session"><small>{r.status==='pending'?'Requested time':r.status==='offered'?'Offered time':'Session time'}</small><strong>{when(r.start)}</strong><p>{sessionLength(r.duration)} · Ends at {timeLabel(r.start+r.duration*3600000)} Eastern</p>
             {r.booked && <p>Current booking · {when(r.booked.start)}</p>}
             {r.holdUntil && <p>{r.status==='offered'?'Offer expires':'Deposit due'} · {when(r.holdUntil)}</p>}
             {r.original && <p>Originally requested · {when(r.original)}</p>}

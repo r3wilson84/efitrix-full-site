@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { appointmentTypes, shopDate, monthCells, appointmentPayload, wantsDate } from '../src/scheduling.mjs';
+import { bookingPages, validPreference, appointmentTypes, shopDate, monthCells, appointmentPayload, wantsDate } from '../src/scheduling.mjs';
 import { submitTuneRequest } from '../src/tune-form.mjs';
 
 test('calendar uses Eastern dates, including leap years and both sides of DST', () => {
@@ -40,4 +40,12 @@ test('request details reach the existing preview form without sending email duri
       return {ok:true};
     });
   }
+});
+
+test('consultation and drop-off use the picker, change requests respect weekday starts',()=>{
+  assert.ok(bookingPages.consultation.includes('Help%20me%20choose'));
+  assert.ok(bookingPages['drop-off'].includes('Build%20drop-off'));
+  for(const t of ['09:00','12:15','14:00',''])assert.equal(validPreference('2027-01-04',t),true);
+  for(const t of ['08:59','14:01','15:30'])assert.equal(validPreference('2027-01-04',t),false);
+  assert.equal(validPreference('2027-01-03','12:15'),false);
 });

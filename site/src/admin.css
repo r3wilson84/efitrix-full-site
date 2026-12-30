@@ -201,3 +201,6 @@ body:has(.sd-dialog[open],.sd-embedded[open]){overflow:hidden}
 .sd .sd-blocks p{margin:8px 0}
 .sd .sd-dialog .sd-message{flex-wrap:wrap;margin:6px 12px}
 .sd .sd-dialog footer{flex-wrap:wrap}
+
+.sd-lengths{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:16px;margin:18px 0}
+.sd-lengths select{display:block;margin-top:6px;width:100%}

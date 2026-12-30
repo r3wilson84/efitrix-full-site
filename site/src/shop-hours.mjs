@@ -1,0 +1,27 @@
+// Appointment lengths use hours, including exact quarter-hour fractions, so
+// old bookings and Google events keep the same units. Closing time is separate.
+export const services=['Hub dyno tuning','AWD chassis dyno tuning','Remote tuning','Remote dyno tuning','In-shop dyno · Help me choose','Tuning consultation','Build drop-off'];
+export const sessionTypes = {
+  dyno: { name:'Dyno tuning', duration:5, step:1 },
+  remote: { name:'Remote tuning', duration:1.5, step:0.5 },
+  consultation: { name:'Consultation', duration:0.25, step:0.25 },
+  drop: { name:'Build drop-off', duration:0.5, step:0.5 },
+};
+export const category = service => ({
+  'Remote tuning':'remote', 'Tuning consultation':'consultation', 'Build drop-off':'drop'
+})[service] || 'dyno';
+export const noDeposit = service => ['consultation','drop'].includes(category(service));
+export const defaults = Object.fromEntries(Object.entries(sessionTypes).map(([key,s])=>[key,s.duration]));
+export const durationFor = (service,hours) => hours?.durations?.[category(service)] ?? defaults[category(service)];
+export const sessionLength = duration => duration>=2 && Number.isInteger(duration) ? duration+' hours' : duration*60+' minutes';
+export const windowLabel = 'Monday–Friday, 9 AM–2 PM Eastern';
+export const firstStart=9, lastStart=14;
+export function isWeekday(day){
+  const weekday = new Date(day+'T12:00:00Z').getUTCDay();
+  return weekday>=1 && weekday<=5;
+}
+export function startOptions(service){
+  const {step}=sessionTypes[category(service)];
+  return Array.from({length:1+(lastStart-firstStart)/step},(_,i)=>firstStart+i*step);
+}
+export const startLabel=h=>(Math.floor(h)%12 || 12)+':'+String((h%1)*60).padStart(2,'0')+(h<12?' AM':' PM');

@@ -29,10 +29,10 @@ test('alternate offers respect lead time, unavailable dates, existing slots and 
   const booked={...pending[0],status:'confirmed',start:slotStart(day,9)};
   const r={...pending[1],start:slotStart(day,12)};
   const options=hours=>alternatives(day,r,[booked,r],hours,now).map(s=>s.hour);
-  assert.deepEqual(options(initialHours),[11,13,14,15]);
+  assert.deepEqual(options(initialHours),[14]);
   assert.deepEqual(options({...initialHours,blocked:[day]}),[]);
-  assert.deepEqual(options({...initialHours,open:13,duration:3}),[13,14]);
-  assert.equal(canBook(slotStart(day,10),[booked],initialHours,r.id),false);
+  assert.deepEqual(options({...initialHours,durations:{...initialHours.durations,dyno:3}}),[13,14]);
+  assert.equal(canBook(slotStart(day,10),[booked],initialHours,r.id,5),false);
   assert.deepEqual(alternatives(day,r,[],initialHours,slotStart(day,8)),[]);
 });
 test('an in-page preview booking keeps its build data and can be approved',()=>{
@@ -40,5 +40,5 @@ test('an in-page preview booking keeps its build data and can be approved',()=>{
   const demo=seeded({customer:{name:'Example',baseFile:true},start:source.start,sheet:{engine:'Test'}},'2026-12-29');
   assert.equal(demo[0].id,'Current');
   assert.equal(demo[0].sheet.engine,'Test');
-  assert.ok(canBook(source.start,demo,initialHours,'Current'));
+  assert.ok(canBook(source.start,demo,initialHours,'Current',5));
 });

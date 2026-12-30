@@ -77,3 +77,9 @@
 .bp-carry { display:grid; gap:6px; padding:14px; background:#101517; border-left:3px solid var(--orange); overflow-wrap:anywhere }
 .bp-carry span { color:#c5ced3 }
 .bp .tune-form-panel fieldset .tune-helper { margin-block:12px }
+
+.bp-window { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px 12px; font-size:15px; padding:12px 0 16px; color:#bec9cf; border-top:1px solid #364046 }
+.bp-window strong { color:#fff }
+.bp .bp-slots { display:grid; grid-template-columns:repeat(auto-fit,minmax(86px,1fr)) }
+.bp .bp-slots button { padding-inline:5px }
+@media(max-width:480px){.bp .bp-slots { grid-template-columns:repeat(3,minmax(0,1fr)) }}

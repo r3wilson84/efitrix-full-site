@@ -1,3 +1,4 @@
+import { startOptions, isWeekday, noDeposit } from './shop-hours.mjs';
 import { shopDate } from './scheduling.mjs';
 
 export const demoCode = 'DEMO100';
@@ -6,8 +7,8 @@ export const depositFor = ({baseFile}, consultation = false) => consultation ? 0
 
 // An offer must be available and distinct from both the request and any
 // existing confirmed appointment. All three use Eastern shop time.
-export function availableSlots(day, consultation, booked, requested, now = Date.now()) {
-  return slots(day, consultation, now).filter(h => {
+export function availableSlots(day, service, booked, requested, now = Date.now()) {
+  return slots(day, service, now).filter(h => {
     const time = slotStart(day, h);
     return time !== booked?.start && time !== requested?.start;
   });
@@ -37,16 +38,15 @@ export function when(time) {
   });
 }
 
-export function slots(day, consultation = false, now = Date.now()) {
-  const weekday = new Date(day + 'T12:00:00Z').getUTCDay();
-  if (weekday === 0 || weekday === 6) return [];
-  const hours = weekday % 2 ? [9,13] : [10,14,16];
-  return hours.filter(h => slotStart(day,h) > now + (consultation ? 0 : 72 * hour));
+export function slots(day, service, now = Date.now()) {
+  if (!isWeekday(day)) return [];
+  const after=now+(noDeposit(service) ? 0 : 72*hour);
+  return startOptions(service).filter(h=>slotStart(day,h)>after);
 }
 
-export function firstDay(consultation, now = Date.now()) {
+export function firstDay(service, now = Date.now()) {
   let day = shopDate(new Date(now));
-  while (!slots(day, consultation, now).length) {
+  while (!slots(day, service, now).length) {
     day = new Date(Date.parse(day+'T12:00:00Z')+24*hour).toISOString().slice(0,10);
   }
   return day;
@@ -84,7 +84,7 @@ export function reminders(start, completed, now = Date.now(), consultation = fal
     }[startup] || '';
     for (const item of confirmation) item.copy += note;
   }
-  const notices = consultation ? [{label:'24 hours before',time:start-24*hour,copy:'Your consultation is tomorrow, '+date+'.'}]
+  const notices = consultation ? [{label:'24 hours before',time:start-24*hour,copy:'Your appointment is tomorrow, '+date+'.'}]
     : completed ? confirmation : paperwork;
   return [
     ...notices.filter(item=>item.time>now && item.time<start),

@@ -4,8 +4,8 @@ import { slotStart, when } from '../src/booking-preview.mjs';
 import { canBook, offsetDay } from '../src/shop-demo.mjs';
 
 export const HOUR=3600000;
-export const services=['Hub dyno tuning','AWD chassis dyno tuning','Remote tuning','Remote dyno tuning','In-shop dyno · Help me choose','Tuning consultation','Build drop-off'];
-export const noDeposit=s=>services.slice(-2).includes(s);
+import { services, noDeposit, defaults, durationFor, startOptions, isWeekday } from '../src/shop-hours.mjs';
+export { services };
 export class Problem extends Error {
   constructor(message,status=409){super(message);this.status=status}
 }
@@ -50,24 +50,26 @@ export function customerRow(input){
     ecu:c.ecu||'', 'ecu-type':c['ecu-type']||'',hp:c['power-estimate']||'',mods:c.modifications,comments:c.comments||'','remote-dyno':c['remote-dyno']||'',
     baseFile:!!baseFile,sheet,source,received:!!source && source!=='Email it separately',notes:'',status:'pending',log:[]};
 }
-export function getSlot(input,now,consultation,hours,rows,id,lead=true){
+export function getSlot(input,now,service,hours,rows,id,lead=true,duration=durationFor(service,hours)){
   const {day,hour}=input;
-  check(validDay(day) && Number.isInteger(hour));
+  check(validDay(day) && startOptions(service).includes(hour),'Choose an available start from 9 AM through 2 PM Eastern.');
   const start=slotStart(day,hour);
-  check(day<=offsetDay(shopDate(new Date(now)),180) && ![0,6].includes(new Date(day).getUTCDay()) &&
-    hour>=hours.open && hour+hours.duration<=hours.close && start>now+(lead&&!consultation?72:0)*HOUR &&
-    canBook(start,rows,hours,id),'That time is unavailable. Refresh and choose another time.',409);
-  return {day,hour,start,duration:hours.duration};
+  check(isWeekday(day) && day<=offsetDay(shopDate(new Date(now)),180) &&
+    start>now+(lead&&!noDeposit(service)?72:0)*HOUR &&
+    canBook(start,rows,hours,id,duration),'That time is unavailable. Refresh and choose another time.',409);
+  return {day,hour,start,duration};
 }
-export function availability(state,now,consultation){
-  const result={};
-  const today=shopDate(new Date(now));
+export function availability(state,now,service){
+  const result={}, duration=durationFor(service,state.hours);
+  const today=shopDate(new Date(now)), starts=startOptions(service);
+  const after=now+(noDeposit(service)?0:72)*HOUR;
   for(let i=0;i<=180;i++){
     const d=offsetDay(today,i);
-    if([0,6].includes(new Date(d).getUTCDay()))continue;
-    for(let h=state.hours.open;h+state.hours.duration<=state.hours.close;h++){
-      const t=slotStart(d,h);
-      if(t>now+(consultation?0:72)*HOUR && canBook(t,state.rows,state.hours,'')) (result[d]??=[]).push(h);
+    if(!isWeekday(d) || state.hours.blocked.includes(d))continue;
+    const midnight=slotStart(d,0);
+    for(const h of starts){
+      const t=midnight+h*HOUR;
+      if(t>after && canBook(t,state.rows,state.hours,'',duration,d)) (result[d]??=[]).push(h);
     }
   }
   return result;
@@ -86,10 +88,15 @@ export function expire(state,now){
 }
 export function settings(state,input){
   if(input.action==='hours'){
-    const {open,close,duration,blocked}=input.value;
-    check([open,close,duration].every(Number.isInteger)&&open>=6&&close<=22&&duration>=1&&duration<=8&&open+duration<=close&&
-      Array.isArray(blocked)&&blocked.every(validDay));
-    state.hours={open,close,duration,blocked};
+    const {durations,blocked}=input.value||{};
+    check(Array.isArray(blocked)&&blocked.every(validDay));
+    const lengths={};
+    for(const key of Object.keys(defaults)){
+      const d=durations?.[key];
+      check(typeof d==='number'&&Number.isInteger(d*4)&&d>=0.25&&d<=8,'Check appointment lengths.');
+      lengths[key]=d;
+    }
+    state.hours={durations:lengths,blocked};
   }else{
     const codes=input.value;
     check(Array.isArray(codes)&&codes.length<=200&&new Set(codes.map(c=>c.code)).size===codes.length);
@@ -107,8 +114,8 @@ export function transition(state,input,now=Date.now()){
   const is=(...allowed)=>check(allowed.includes(r.status),'The appointment has changed. Refresh to review it.',409);
   // Recheck the entire interval originally requested or offered. The default
   // length may have changed since then. Only new time choices use today's default.
-  const slot=(data,lead=true)=>getSlot(data,now,r.consultation,
-    data===r ? {...state.hours,duration:r.duration} : state.hours,state.rows,r.id,lead);
+  const slot=(data,lead=true)=>getSlot(data,now,r.service,state.hours,state.rows,r.id,lead,
+    data===r ? r.duration : durationFor(r.service,state.hours));
   const confirm=()=>{r.status='confirmed';r.holdUntil=null;r.booked=null};
   let operation=null,description;
   switch(action){

@@ -59,7 +59,7 @@ function BuildSheet({ service, customer, timeframe, send, pause, readinessFor })
   const title = useRef(null);
   const turbo = ['Turbocharged', 'Twin-charged'].includes(induction);
   const blower = ['Supercharged', 'Centrifugal supercharger', 'Twin-charged'].includes(induction);
-  const remote = service === tuningOptions[2];
+  const remote = service === tuningOptions[2] || service === 'Remote dyno tuning';
   const last = step === 3;
   const jump = (index, target) => {
     setStep(index);
@@ -118,7 +118,7 @@ function BuildSheet({ service, customer, timeframe, send, pause, readinessFor })
             <Field label="Preferred contact" name="contact-preference" choices={['Email','Phone']} value={contact} onChange={e=>setContact(e.target.value)}/>
             <Field label="Phone number" name="phone" defaultValue={customer['phone']} type="tel" pattern="(?=(?:[^0-9]*[0-9]){7,}).*" title="Include your area code." required={contact==='Phone'} autoComplete="tel" maxLength={40} />
             <Field label="City / state or country" name="location" wide autoComplete="address-level2" required={false} />
-            {remote && <Field label="Dyno location, time zone, operator and logging software" name="remote-dyno" defaultValue={customer['remote-dyno']} rows={2} wide />}
+            {service==='Remote dyno tuning' && <Field label="Dyno location, time zone, operator and logging software" name="remote-dyno" defaultValue={customer['remote-dyno']} rows={2} wide />}
           </div>
         </fieldset>}
         {!readinessFor && <><fieldset data-step="1" hidden={step!==1}>

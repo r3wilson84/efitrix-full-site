@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
-import { appointmentTypes, appointmentPayload, bookingPages, shopDate, wantsDate } from './scheduling.mjs';
+import { appointmentTypes, appointmentPayload, bookingPages, shopDate, validPreference, wantsDate } from './scheduling.mjs';
+import { windowLabel } from './shop-hours.mjs';
 import { formatDate, Preference } from './Preference.jsx';
 import { requestLink } from './site.mjs';
 import { submitTuneRequest } from './tune-form.mjs';
@@ -54,7 +55,7 @@ export default function Schedule() {
   async function submit(event) {
     event.preventDefault();
     if (tuning || pending.current || status === 'done') return;
-    if (needsDate && (!date || date < shopDate())) {
+    if (needsDate && (!date || date < shopDate() || !validPreference(date,event.currentTarget.elements.time.value))) {
       setStatus('date'); focusPanel(); return;
     }
     const data = appointmentPayload(new FormData(event.currentTarget), kind);
@@ -75,7 +76,7 @@ export default function Schedule() {
     <header className="schedule-intro">
       <p className="eyebrow">EFItrix / Germansville, PA</p>
       <h1>Schedule an appointment</h1>
-      <p>Choose what you need. For an appointment, send a preferred time and we’ll check the shop calendar. For pricing alone, request a quote.</p>
+      <p>Appointment start times · {windowLabel}. Sessions can run past 2 PM. For pricing alone, request a quote.</p>
     </header>
     <div className="schedule-grid">
       <div className="visit-choices" id="visit-choices">

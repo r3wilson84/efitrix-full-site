@@ -6,11 +6,14 @@ import { begin,calendar,ownerCheck,origin,callback,config,unseal } from '../serv
 import { slotStart } from '../src/booking-preview.mjs';
 import { needsChecks, amount, needsFile } from '../src/shop-demo.mjs';
 
+import { defaults, services, startLabel } from '../src/shop-hours.mjs';
+import { alternatives } from '../src/shop-demo.mjs';
+import { slots } from '../src/booking-preview.mjs';
 const ctx={site:{id:'8082eb07-4619-4937-891f-2183a436cab9'},deploy:{context:'deploy-preview'}};
 const fixture=JSON.stringify({web:{client_id:'sample.apps.googleusercontent.com',client_secret:'sample-configuration-only'}});
 const day='2027-01-13',now=Date.parse('2027-01-04T12:00:00Z');
 const customer={name:'Sample',email:'driver@example.com',phone:'4845550100',make:'Dodge',model:'Viper',year:'2014',modifications:'Test','power-estimate':'900'};
-const fresh=()=>({rows:[],codes:[{code:'TEST',active:true,uses:0}],hours:{open:9,close:17,duration:2,blocked:[],busy:[]}});
+const fresh=()=>({rows:[],codes:[{code:'TEST',active:true,uses:0}],hours:{durations:{...defaults},blocked:[],busy:[]}});
 const request=(state,fields={})=>transition(state,{action:'request',day,hour:10,service:'Hub dyno tuning',customer,...fields},now).r;
 const act=(s,r,action,extra={},at=now)=>transition(s,{action,id:r.id,...extra},at);
 
@@ -46,9 +49,9 @@ test('login is separate from calendar consent, with a fixed preview callback and
   assert.equal(res.status,303);
 });
 test('hold releases after 24 elapsed hours, blocks overlaps, and permits adjacent starts',()=>{
-  const s=fresh(),r=request(s),other=request(s,{hour:11});act(s,r,'approve');
+  const s=fresh(),r=request(s,{hour:9}),other=request(s,{hour:11});act(s,r,'approve');
   assert.equal(r.holdUntil,now+24*HOUR);
-  assert.deepEqual(availability(s,now,false)[day],[12,13,14,15]);
+  assert.deepEqual(availability(s,now,r.service)[day],[14]);
   assert.throws(()=>act(s,other,'approve'),/unavailable/);
   assert.equal(expire(s,now+24*HOUR-1).length,0);
   assert.equal(expire(s,now+24*HOUR).length,1);
@@ -63,9 +66,9 @@ test('personal and shop blocks are checked when offering, approving and paying',
   s.hours.busy=[];act(s,r,'approve');
   s.hours.busy.push({id:'shop',start:r.start,end:r.start+HOUR});
   assert.throws(()=>act(s,r,'pay'));
-  assert.ok(!availability(s,now,false)[day].includes(10));
-  settings(s,{action:'hours',value:{open:9,close:17,duration:2,blocked:[day]}});
-  assert.equal(availability(s,now,false)[day],undefined);
+  assert.equal(availability(s,now,r.service)[day],undefined);
+  settings(s,{action:'hours',value:{durations:defaults,blocked:[day]}});
+  assert.equal(availability(s,now,r.service)[day],undefined);
 });
 test('confirmation is explicit, waivers persist and cancellations clean up Google',()=>{
   const s=fresh(),r=request(s);
@@ -79,7 +82,7 @@ test('confirmation is explicit, waivers persist and cancellations clean up Googl
 test('a reschedule preserves the first confirmed time through decline and offer expiry',()=>{
   const s=fresh(),r=request(s);act(s,r,'approve');act(s,r,'pay');
   act(s,r,'reschedule',{day,hour:13});
-  assert.ok(!availability(s,now,false)[day].includes(10));
+  assert.equal(availability(s,now,r.service)[day],undefined);
   act(s,r,'decline');assert.equal(r.hour,10);assert.equal(r.status,'confirmed');
   act(s,r,'offer',{day,hour:14});expire(s,now+24*HOUR);
   assert.equal(r.hour,10);assert.equal(r.status,'confirmed');
@@ -153,8 +156,9 @@ test('Eastern all-day boundaries follow both daylight saving changes',()=>{
   }
 });
 test('changing slot length never shortens a conflict check for a previous request or hold',()=>{
-  const s=fresh(),r=request(s);
-  s.hours.duration=1;
+  const s=fresh();s.hours.durations.dyno=2;
+  const r=request(s);
+  s.hours.durations.dyno=1;
   const busy={id:'personal',start:r.start+HOUR,end:r.start+2*HOUR};
   s.hours.busy=[busy];
   assert.throws(()=>act(s,r,'approve'),/unavailable/);
@@ -163,7 +167,7 @@ test('changing slot length never shortens a conflict check for a previous reques
   assert.throws(()=>act(s,r,'pay'),/unavailable/);
   assert.throws(()=>act(s,r,'waive',{code:'TEST'}),/unavailable/);
   assert.equal(r.status,'approved');assert.equal(s.codes[0].uses,0);
-  s.hours.duration=3;s.hours.busy=[{...busy,start:r.start+2*HOUR,end:r.start+3*HOUR}];
+  s.hours.durations.dyno=3;s.hours.busy=[{...busy,start:r.start+2*HOUR,end:r.start+3*HOUR}];
   act(s,r,'pay');
   assert.equal(r.duration,2);
   act(s,r,'offer',{day,hour:13});
@@ -191,4 +195,52 @@ test('an emailed source file keeps startup delivery locked until receipt',()=>{
   assert.equal(needsChecks(r),true);
   act(s,r,'cancel');
   assert.equal(needsChecks(r),false);
+});
+
+test('all services use weekday starts from 9 through 2, including alternate and rescheduled times',async()=>{
+  const expected={'Hub dyno tuning':5,'AWD chassis dyno tuning':5,'Remote tuning':1.5,
+    'Remote dyno tuning':5,'In-shop dyno · Help me choose':5,'Tuning consultation':0.25,'Build drop-off':0.5};
+  for(const service of services){
+    const s=fresh(),times=availability(s,now,service);
+    assert.equal(times[day][0],9);
+    assert.equal(times[day].at(-1),14);
+    assert.deepEqual(times[day],slots(day,service,now));
+    assert.equal(times['2027-01-16'],undefined);
+    for(const hour of [8.75,14.25,15])assert.throws(()=>request(s,{service,hour}));
+    assert.throws(()=>request(s,{service,day:'2027-01-16'}));
+    const r=request(s,{service,hour:14,duration:0.25});
+    assert.equal(r.duration,expected[service]);
+    assert.throws(()=>act(s,r,'offer',{day,hour:15}));
+    assert.throws(()=>act(s,r,'reschedule',{day,hour:14.25}));
+    assert.ok(alternatives(day,r,s.rows,s.hours,now).every(t=>t.hour>=9 && t.hour<14 && t.duration===expected[service]));
+    let event;
+    await calendar('sample','test',async(url,opts)=>{event=JSON.parse(opts.body);return Response.json({})}).sync(r,'put');
+    assert.equal(Date.parse(event.start.dateTime),slotStart(day,14));
+    assert.equal(Date.parse(event.end.dateTime),slotStart(day,14+expected[service]));
+  }
+});
+test('short appointments use exact minutes and a 2 PM dyno session checks through 7 PM',()=>{
+  const s=fresh();
+  const r=request(s,{service:'Tuning consultation',hour:9.25});
+  act(s,r,'approve');
+  assert.equal(startLabel(r.hour),'9:15 AM');
+  assert.deepEqual(availability(s,now,r.service)[day].slice(0,3),[9,9.5,9.75]);
+  assert.equal(startLabel(12.75),'12:45 PM');
+  assert.equal(startLabel(14),'2:00 PM');
+  assert.throws(()=>request(s,{service:'Build drop-off',hour:9.75}));
+  const remote=request(s,{service:'Remote tuning',hour:9.5});
+  act(s,remote,'approve');
+  assert.equal(availability(s,now,'Build drop-off')[day][0],11);
+  s.hours.busy=[{id:'personal',start:slotStart(day,18.75),end:slotStart(day,19)}];
+  assert.throws(()=>request(s,{hour:14}),/unavailable/);
+  assert.ok(availability(s,now,'Remote tuning')[day].includes(14));
+  s.hours.busy=[{id:'personal',start:slotStart(day,19),end:slotStart(day,20)}];
+  assert.equal(request(s,{hour:14}).duration,5);
+});
+test('only validated service durations can be saved',()=>{
+  const s=fresh();
+  for(const d of [0,1.1,9,'4',undefined])assert.throws(()=>settings(s,{action:'hours',value:{durations:{...defaults,dyno:d},blocked:[]}}));
+  settings(s,{action:'hours',value:{durations:{...defaults,dyno:4.5},blocked:[]}});
+  assert.equal(request(s).duration,4.5);
+  assert.equal(request(s,{service:'Remote tuning'}).duration,1.5);
 });

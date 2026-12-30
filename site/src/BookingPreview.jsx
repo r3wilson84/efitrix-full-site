@@ -4,6 +4,8 @@ import { access,shopCall } from './shop-api.mjs';
 import { tuningOptions, inbox } from './site.mjs';
 import { Preference, formatDate } from './Preference.jsx';
 import { firstDay, slots,  depositFor, slotStart, when, dueAt,  reminders, startupStatus } from './booking-preview.mjs';
+import { timeLabel } from './shop-demo.mjs';
+import { durationFor, sessionLength, startLabel, windowLabel } from './shop-hours.mjs';
 import './booking-preview.css';
 
 
@@ -14,7 +16,7 @@ const sample = {
   'power-estimate':'650', 'remote-dyno':'Example Dyno, Eastern time, Sam, HP Tuners'
 };
 
-function Details({ values, set, back, submit, remote, consultation, awd }) {
+function Details({ values, set, back, submit, remote, consultation, dropOff, awd }) {
   function field(label, name, props = {}, wide = false) {
     const Control = props.rows ? 'textarea' : 'input';
     return <label className={'tune-field' + (wide ? ' tune-wide' : '')}>
@@ -45,7 +47,7 @@ function Details({ values, set, back, submit, remote, consultation, awd }) {
       {field('Make','make')}
       {field('Model & trim','model')}
       {!consultation && field('Estimated horsepower','power-estimate',{type:'number',min:1,step:'any'},true)}
-      {field(consultation ? 'What would you like to discuss?' : 'Briefly describe your modifications','modifications',{rows:2},true)}
+      {field(dropOff ? 'Planned work and drop-off arrangements' : consultation ? 'What would you like to discuss?' : 'Briefly describe your modifications','modifications',{rows:2},true)}
       {remote && field('Dyno location, time zone, operator & logging software','remote-dyno',{rows:2},true)}
       {!consultation && <div className="bp-base tune-wide">
         <label className="build-check">
@@ -117,12 +119,13 @@ function Timeline({ start, complete, consultation, startup }) {
   </details>;
 }
 
-function Summary({ customer, start, service, deposit, consultation, sheet, draft, review, booked, alternate, startup }) {
+function Summary({ customer, start, service, duration, deposit, consultation, sheet, draft, review, booked, alternate, startup }) {
   return <aside className="bp-summary">
     <p className="tune-kicker">GOOGLE CALENDAR / PREVIEW</p>
     <h2>{service}</h2>
     <dl>
       <dt>{alternate ? 'Proposed time' : 'Appointment'}</dt><dd>{start ? when(start) : 'Select a start time'}</dd>
+      <dt>Time reserved</dt><dd>{sessionLength(duration)}{start && <small>Ends at {timeLabel(start+duration*3600000)} Eastern</small>}</dd>
       {customer.name && <>
         <dt>Customer</dt><dd>{customer.name}<small>{customer.email}<br/>{customer.phone}</small></dd>
         <dt>Vehicle</dt><dd>{customer.year} {customer.make} {customer.model} {customer['power-estimate'] && '· '+customer['power-estimate']+' hp'}</dd>
@@ -156,6 +159,8 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
   const remote=r?r.service.startsWith('Remote'):service===tuningOptions[2];
   const label=r?.service || (service==='Build drop-off'?service:consultation?'Tuning consultation':remote&&dyno?'Remote dyno tuning':
     service===tuningOptions[3]?'In-shop dyno · Help me choose':service);
+  const [newLength,setNewLength]=useState(()=>durationFor(label));
+  const duration=page==='time' ? newLength : (r?.duration??newLength);
   const start=hour===null?null:slotStart(day,hour);
   const sheet=r?.sheet||sampleSheet;
   const startup=customer.baseFile?startupStatus(sheet,r?.received,r?.delivered,r?.ready):'';
@@ -181,14 +186,14 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
   }
   async function choose(){
     const result=await shopCall('slots',{service:label});
-    setVersion(result.version);setTimes(result.times);setDay(Object.keys(result.times)[0]||firstDay(consultation));setHour(null);go('time');
+    setNewLength(result.duration);setVersion(result.version);setTimes(result.times);setDay(Object.keys(result.times)[0]||firstDay(label));setHour(null);go('time');
   }
   useEffect(()=>{
     run(async()=>{
       const auth=await access();
       if(!auth.authenticated){
         if(visit)throw Error('Sign in to review this private test appointment.');
-        setDay(firstDay(consultation));go('time');return;
+        setDay(firstDay(label));go('time');return;
       }
       setPrivate(true);
       if(visit)show(await shopCall('read'),visit);
@@ -209,7 +214,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
     if(privateTest)change('request',{customer,day,hour,service:label,sheet:build});
     else{setSampleSheet(build);setDraft(false);go('pending')}
   }
-  const pick=d=>privateTest?(times[d]||[]):slots(d,consultation);
+  const pick=d=>privateTest?(times[d]||[]):slots(d,label);
   const button=(title,fn,secondary=false,disabled=false)=><button type="button" disabled={waiting||disabled} className={secondary?'bp-outline':'tune-submit'} onClick={fn}>{title}</button>;
   const view=()=>{setDay(r.day);setHour(r.hour);go(r.status)};
   const openSheet=()=>{setDraft(true);go('build')};
@@ -230,14 +235,16 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
       <div className="tune-form-panel bp-main">
         {page==='time'&&<>
           <div className="bp-row"><h2>{privateTest?'Shop availability':'Sample availability'}</h2><span>Eastern time</span></div>
+          <div className="bp-window"><strong>{sessionLength(duration)} reserved</strong><span>Start times · {windowLabel}</span></div>
           <Preference key={Object.keys(times)[0]} date={day} available={d=>pick(d).length>0} select={d=>{setDay(d);setHour(null)}}/>
           <p aria-live="polite"><strong>{formatDate(day)}</strong></p>
-          <div className="bp-slots">{pick(day).map(h=><button key={h} type="button" aria-pressed={h===hour} onClick={()=>setHour(h)}>{h%12||12}:00 {h>=12?'PM':'AM'}</button>)}</div>
+          <div className="bp-slots">{pick(day).map(h=><button key={h} type="button" aria-pressed={h===hour} onClick={()=>setHour(h)}>{startLabel(h)}</button>)}</div>
+          {hour!==null && <p role="status"><strong>{startLabel(hour)} – {startLabel(hour+duration)} Eastern</strong></p>}
           <p>{!pick(day).length?'No times available. Check another day or contact the shop.':r?'Your current reservation stays in place until the change is approved.':'EFItrix reviews each request before confirming a time.'}</p>
           <div className="bp-actions">{button(r?'Request new time':'Continue to details →',()=>r?change('reschedule',{day,hour}):go('details'),false,!pick(day).includes(hour))}
             {r&&button('Go back',view,true)}{privateTest&&button('Refresh times',different,true)}</div>
         </>}
-        {page==='details'&&<Details values={customer} set={setCustomer} remote={remote} consultation={consultation} awd={service===tuningOptions[1]}
+        {page==='details'&&<Details values={customer} set={setCustomer} remote={label==='Remote dyno tuning'} dropOff={label==='Build drop-off'} consultation={consultation} awd={service===tuningOptions[1]}
           back={()=>go('time')} submit={()=>customer.baseFile?openSheet():request()}/>}
         {page==='pending'&&<>
           <h2>Thanks, {customer.name.split(' ')[0]}.</h2>
@@ -262,7 +269,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
             <><SheetReview sheet={sheet}/>{startup&&<p>{startup}</p>}{r.baseFile&&!r.received&&<SourceRequest customer={customer}/>}
             {r.delivered&&!r.ready&&button('Complete readiness checks',()=>go('checks'))}</>)}
           <div className="bp-actions">{button('Request a new time',different,true)}</div>
-          <div className="bp-links"><a href="/tuning-prep">Tuning prep checklist ↗</a>{label===tuningOptions[0]&&<a href="/dyno">Hub dyno waiver ↗</a>}</div>
+          {!consultation&&<div className="bp-links"><a href="/tuning-prep">Tuning prep checklist ↗</a>{label===tuningOptions[0]&&<a href="/dyno">Hub dyno waiver ↗</a>}</div>}
         </>}
         {['expired','declined'].includes(page)&&button('Choose another time',different)}
         {page==='cancel'&&<><p>Cancel this request and any confirmed test session associated with it?</p>
@@ -271,11 +278,11 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
           {button('Refresh status',refresh,true)}{button('Cancel appointment',()=>go('cancel'),true)}</div>}
         {['completed','cancelled'].includes(page)&&<a className="inline-action" href="/request-tune">Start a new request →</a>}
       </div>
-      <Summary customer={customer} start={start} service={label} deposit={r?.payment} consultation={consultation}
+      <Summary duration={duration} customer={customer} start={start} service={label} deposit={r?.payment} consultation={consultation}
         sheet={sheet} draft={draft} booked={page==='confirmed'?r:null} alternate={page==='offered'} startup={startup} review={!!r}/>
     </div>}
     {draft&&!sheet&&<div hidden={page!=='build'}>
-      <BuildSheet customer={customer} service={remote?tuningOptions[2]:label} timeframe={when(start)} pause={()=>r?view():go('details')}
+      <BuildSheet customer={customer} service={label} timeframe={when(start)} pause={()=>r?view():go('details')}
         send={data=>r?change('sheet',{sheet:Object.fromEntries(data)}):request(Object.fromEntries(data))}/>
     </div>}
     {r?.status==='confirmed'&&r.delivered&&!r.ready&&<div hidden={page!=='checks'}>

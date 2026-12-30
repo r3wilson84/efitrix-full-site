@@ -1,3 +1,4 @@
+import { defaults, durationFor, startOptions, isWeekday } from './shop-hours.mjs';
 import { shopDate } from './scheduling.mjs';
 import { slotStart, depositFor, demoCode } from './booking-preview.mjs';
 
@@ -5,7 +6,7 @@ export const statuses = {
   expired:'Hold expired',pending:'Pending review', offered:'Time offered', approved:'Deposit due',
   confirmed:'Confirmed', completed:'Completed', declined:'Declined', cancelled:'Cancelled'
 };
-export const initialHours = { open:9, close:17, duration:2, blocked:[] };
+export const initialHours = { durations:defaults, blocked:[] };
 export const initialCodes = [{ code:demoCode, active:true, uses:1 }];
 export const amount = r => depositFor(r,r.consultation);
 export const vehicle = r => [r.year,r.make,r.model].join(' ');
@@ -78,7 +79,7 @@ export function seeded(incoming, today=shopDate()) {
     const {customer:c,booked,deposit,...request}=incoming;
     // A demo fixture should never block a time chosen in the customer preview.
     for(const row of rows) {
-      if(Math.abs(row.start-incoming.start)<initialHours.duration*3600000) {
+      if(Math.abs(row.start-incoming.start)<durationFor(row.service)*3600000) {
         row.day=days[13];row.start=slotStart(row.day,row.hour);
       }
     }
@@ -89,20 +90,21 @@ export function seeded(incoming, today=shopDate()) {
   return rows;
 }
 
-export function canBook(time, rows, hours, id) {
-  const overlaps=(start,end)=>time < end && start < time+hours.duration*3600000;
-  return !hours.blocked.includes(shopDate(new Date(time))) &&
+export function canBook(time, rows, hours, id, duration, day=shopDate(new Date(time))) {
+  const overlaps=(start,end)=>time < end && start < time+duration*3600000;
+  return !hours.blocked.includes(day) &&
     !(hours.busy||[]).some(b=>b.id!==id && overlaps(b.start,b.end)) &&
     !rows.some(r=>r.id!==id && [r.booked,...(['confirmed','approved','offered'].includes(r.status)?[r]:[])]
-      .some(slot=>slot && overlaps(slot.start,slot.start+(slot.duration||hours.duration)*3600000)));
+      .some(slot=>slot && overlaps(slot.start,slot.start+(slot.duration||durationFor(r.service,hours))*3600000)));
 }
 export function alternatives(day, record, rows, hours, now=Date.now()) {
-  if(!day || !Number.isFinite(Date.parse(day+'T12:00Z')) || [0,6].includes(new Date(day+'T12:00Z').getUTCDay())) return [];
+  if(!day || !isWeekday(day) || day>offsetDay(shopDate(new Date(now)),180)) return [];
   const options=[];
-  for(let hour=hours.open;hour+hours.duration<=hours.close;hour++){
+  const duration=durationFor(record.service,hours);
+  for(const hour of startOptions(record.service)){
     const start=slotStart(day,hour);
     if(start>now+(record.consultation?0:72)*3600000 && start!==record.start && start!==record.booked?.start &&
-       canBook(start,rows,hours,record.id)) options.push({day,hour,start});
+       canBook(start,rows,hours,record.id,duration)) options.push({day,hour,start,duration});
   }
   return options;
 }

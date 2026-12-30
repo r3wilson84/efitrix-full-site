@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { firstStart, lastStart, sessionTypes, sessionLength, windowLabel } from './shop-hours.mjs';
 import { shopDate, monthCells } from './scheduling.mjs';
 import { when, dueAt, slotStart } from './booking-preview.mjs';
 import { statuses, dateLabel, timeLabel, stamp, vehicle, filters, needsFile, needsSheet, needsChecks,
@@ -50,7 +51,7 @@ function Calendar({rows,open,hours}) {
           if(!d)return <i key={i}/>;
           const matches=list.filter(r=>r.day===d);
           return <button key={d} aria-pressed={d===day} aria-current={today===d?'date':undefined} title={d}
-            className={hours.blocked.includes(d)||hours.busy.some(b=>['personal','shop'].includes(b.id)&&b.start<slotStart(d,hours.close)&&b.end>slotStart(d,hours.open))?'blocked':''} onClick={()=>setDay(d===day?'':d)}>
+            className={hours.blocked.includes(d)||hours.busy.some(b=>['personal','shop'].includes(b.id)&&b.start<slotStart(d,lastStart+Math.max(...Object.values(hours.durations)))&&b.end>slotStart(d,firstStart))?'blocked':''} onClick={()=>setDay(d===day?'':d)}>
             {Number(d.slice(-2))}<span>{matches.map(x=><i key={x.id} className={x.status}/>)}</span></button>;
         })}
       </div>
@@ -68,7 +69,7 @@ function Empty({children}) {return <p className="sd-empty">{children || 'No appo
 function Agenda({rows,open}) {
   return rows.length?rows.map(r=><button key={r.id} className="sd-event" onClick={()=>open(r)}>
     <span className="sd-day">{stamp(r.start,{month:'short'})}<b>{stamp(r.start,{day:'numeric'})}</b></span>
-    <span><small>{timeLabel(r.start)} · {r.service}</small><strong>{r.name}</strong><small>{r.model} · {statuses[r.status]}</small></span>
+    <span><small>{timeLabel(r.start)} – {timeLabel(r.start+r.duration*3600000)} · {r.service}</small><strong>{r.name}</strong><small>{r.model} · {statuses[r.status]}</small></span>
     <Icon name="arrow"/></button>):<Empty/>;
 }
 
@@ -91,26 +92,28 @@ function List({rows,open,page}) {
 }
 function Settings({hours,save}) {
   const [date,setDate]=useState('');
-  const [edit,setEdit]=useState(hours);
-  const [message,setMessage]=useState('');
-  return <section className="sd-panel sd-pad"><h2>Shop availability</h2>
-    <p>Monday through Friday · Eastern time. New requests and alternate times use these hours. Existing appointments keep their original duration.</p>
-    <form onSubmit={e=>{e.preventDefault();if(edit.open+edit.duration>edit.close){setMessage('Choose a longer window to fit a full appointment.');return}
-      save({...edit,blocked:hours.blocked});setMessage('')}}>
-      <div className="sd-flex">{['open','close','duration'].map((key,i)=><label key={key}>{['Open','Close','Slot length'][i]}
-        <select value={edit[key]} onChange={e=>{setEdit({...edit,[key]:Number(e.target.value)});setMessage('')}}>
-          {Array.from({length:i===2?8:17},(_,n)=>i===2?n+1:n+6).map(n=><option key={n} value={n}>{i===2?n+' hr':timeLabel(slotStart(shopDate(),n))}</option>)}
-        </select></label>)}<button className="sd-primary">Save hours</button></div>
-      <p role="status">{message}</p>
+  const [edit,setEdit]=useState(hours.durations);
+  return <section className="sd-panel sd-pad"><h2>Appointment start times</h2>
+    <p>{windowLabel}. A session can finish after 2 PM. The calendar checks the entire session for conflicts.</p>
+    <h2>Time reserved per service</h2>
+    <p>Dyno time applies to hub, AWD and remote dyno sessions. Changing these lengths affects new times only. Existing bookings keep their original duration.</p>
+    <form onSubmit={e=>{e.preventDefault();save({durations:edit,blocked:hours.blocked})}}>
+      <div className="sd-lengths">{Object.entries(sessionTypes).map(([key,s])=><label key={key}>{s.name}
+        <select value={edit[key]} onChange={e=>setEdit({...edit,[key]:Number(e.target.value)})}>
+          {Array.from({length:32},(_,i)=>(i+1)/4).map(d=><option key={d} value={d}>{sessionLength(d)}</option>)}
+        </select>
+      </label>)}</div>
+      <p>Latest finish for a 2 PM dyno start · {timeLabel(slotStart(shopDate(),lastStart+edit.dyno))}</p>
+      <button className="sd-primary" disabled={Object.keys(edit).every(k=>edit[k]===hours.durations[k])}>Save session lengths</button>
     </form>
     <h2>Google Calendar</h2>
     <p>Personal events marked busy block overlapping times. Only confirmed bookings appear on EFItrix Appointments · Preview 1. Use the dashboard to move or cancel a booking so both schedules stay in sync.</p>
     <p>While Google is in testing mode, use Reconnect Google above every seven days. If the calendar check fails, new bookings pause until access returns.</p>
     <h2>Blocked dates</h2><p>Existing requests stay visible. Resolve any conflicts before approving them.</p>
-    <form className="sd-flex" onSubmit={e=>{e.preventDefault();save({...hours,blocked:[...new Set([...hours.blocked,date])].sort()});setDate('')}}>
+    <form className="sd-flex" onSubmit={e=>{e.preventDefault();save({durations:hours.durations,blocked:[...new Set([...hours.blocked,date])].sort()});setDate('')}}>
       <label>Date<input required type="date" min={shopDate()} value={date} onChange={e=>setDate(e.target.value)}/></label><button>Block date</button>
     </form>
-    {hours.blocked.map(d=><p key={d}>{d} <button onClick={()=>save({...hours,blocked:hours.blocked.filter(x=>x!==d)})}>Unblock</button></p>)}
+    {hours.blocked.map(d=><p key={d}>{d} <button onClick={()=>save({durations:hours.durations,blocked:hours.blocked.filter(x=>x!==d)})}>Unblock</button></p>)}
   </section>;
 }
 function Codes({codes,save}) {
