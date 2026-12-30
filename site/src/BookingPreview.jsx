@@ -1,7 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { tuningOptions } from './site.mjs';
 import { Preference, formatDate } from './Preference.jsx';
-import { firstDay, slots, slotStart, when, dueAt, demoCode, acceptsCode, reminders } from './booking-preview.mjs';
+import { firstDay, slots, availableSlots, depositFor, slotStart, when, dueAt, demoCode, acceptsCode, reminders } from './booking-preview.mjs';
 import './booking-preview.css';
 
 const sample = {
@@ -10,8 +10,7 @@ const sample = {
   'power-estimate':'650', 'remote-dyno':'Example Dyno, Eastern time, Sam, HP Tuners'
 };
 
-function Details({ customer, back, submit, remote, consultation, awd }) {
-  const [values, set] = useState(customer);
+function Details({ values, set, back, submit, remote, consultation, awd }) {
   function field(label, name, props = {}, wide = false) {
     const Control = props.rows ? 'textarea' : 'input';
     return <label className={'tune-field' + (wide ? ' tune-wide' : '')}>
@@ -25,12 +24,13 @@ function Details({ customer, back, submit, remote, consultation, awd }) {
   }
   return <form method="post" autoComplete="off" onSubmit={e=>{
     e.preventDefault();
-    submit(Object.fromEntries(new FormData(e.currentTarget)));
+    submit();
   }}>
     <div className="bp-row"><h2>Contact &amp; vehicle</h2>
       <button type="button" className="tune-text-button" onClick={e=>{
         for (const input of e.target.form.elements) input.setCustomValidity?.('');
-        set(awd ? {...sample, year:'2019', make:'Nissan', model:'GT-R'} : sample);
+        const vehicle = awd ? {...sample, year:'2019', make:'Nissan', model:'GT-R'} : sample;
+        set({...values,...vehicle});
       }}>Use sample details</button>
     </div>
     <div className="tune-fields">
@@ -43,20 +43,43 @@ function Details({ customer, back, submit, remote, consultation, awd }) {
       {!consultation && field('Estimated horsepower','power-estimate',{type:'number',min:1,step:'any'},true)}
       {field(consultation ? 'What would you like to discuss?' : 'Briefly describe your modifications','modifications',{rows:2},true)}
       {remote && field('Dyno location, time zone, operator & logging software','remote-dyno',{rows:2},true)}
+      {!consultation && <div className="bp-base tune-wide">
+        <label className="build-check">
+          <input type="checkbox" checked={!!values.baseFile} onChange={e=>set({
+            ...values,baseFile:e.target.checked,ecu:'','ecu-type':''
+          })}/>
+          <span>I need a base file for startup and testing before my tuning session.
+            <small>The total deposit increases from $100 to $250 and goes toward your final invoice.</small>
+          </span>
+        </label>
+        {values.baseFile && <div className="bp-ecu">
+          <label className="tune-field">
+            <span>ECU type</span>
+            <select required name="ecu-type" value={values['ecu-type'] || ''}
+              onChange={e=>set({...values,'ecu-type':e.target.value})}>
+              <option value="">Select one</option>
+              <option>Stock / OEM</option><option>Standalone</option>
+            </select>
+          </label>
+          {field('ECU make & model','ecu',{placeholder:'GM E92, MoTeC M150, Holley Dominator'})}
+        </div>}
+        <div className="bp-price" aria-live="polite">Deposit after approval <strong>${depositFor(values)}</strong></div>
+      </div>}
       {field('Additional comments (optional)','comments',{rows:2,required:false},true)}
     </div>
-    <div className="bp-actions"><button type="button" className="tune-text-button" onClick={()=>back(values)}>Change time</button>
+    <div className="bp-actions"><button type="button" className="tune-text-button" onClick={back}>Change time</button>
       <button className="tune-submit" type="submit">Request appointment →</button></div>
   </form>;
 }
 
-function Deposit({ confirm }) {
+function Deposit({ confirm, customer }) {
+  const amount = '$' + depositFor(customer);
   const [code, setCode] = useState('');
   const [result, setResult] = useState('');
   const waived = result==='ok';
   return <>
     <h2>Your time is approved</h2>
-    <p>Confirm your appointment with a $100 deposit. We’ll credit the full amount toward your final tuning invoice.</p>
+    <p>Confirm your appointment with a {amount} deposit. We’ll credit the full amount toward your final tuning invoice.</p>
     <form method="post" onSubmit={e=>{e.preventDefault(); setResult(acceptsCode(code) ? 'ok' : 'error')}}>
       <div className="bp-code">
         <label className="tune-field"><span>Deposit waiver code (optional)</span>
@@ -68,9 +91,9 @@ function Deposit({ confirm }) {
       {waived && <p role="status" className="bp-ok">Deposit waived. The full tuning balance is due at your session.</p>}
     </form>
     <p className="bp-note">Preview code · <strong>{demoCode}</strong></p>
-    <div className="bp-total"><span>Due today</span><strong>{waived ? '$0' : '$100'}</strong></div>
+    <div className="bp-total"><span>Due today</span><strong>{waived ? '$0' : amount}</strong></div>
     <button className="tune-submit" type="button" disabled={!!code.trim() && !waived}
-      onClick={()=>confirm(waived ? 'Waived' : '$100 paid (simulated)')}>{waived ? 'Confirm without deposit' : 'Simulate $100 deposit'} →</button>
+      onClick={()=>confirm(waived ? 'Waived' : amount+' paid (simulated)')}>{waived ? 'Confirm without deposit' : 'Simulate '+amount+' deposit'} →</button>
     {code.trim() && !waived && <p>Apply the code or clear it to continue.</p>}
   </>;
 }
@@ -97,12 +120,12 @@ function Timeline({ start, complete, consultation }) {
   </details>;
 }
 
-function Summary({ customer, start, service, deposit, consultation, sheet, draft, review, booked }) {
+function Summary({ customer, start, service, deposit, consultation, sheet, draft, review, booked, alternate }) {
   return <aside className="bp-summary">
     <p className="tune-kicker">GOOGLE CALENDAR / PREVIEW</p>
     <h2>{service}</h2>
     <dl>
-      <dt>Appointment</dt><dd>{start ? when(start) : 'Select a start time'}</dd>
+      <dt>{alternate ? 'Proposed time' : 'Appointment'}</dt><dd>{start ? when(start) : 'Select a start time'}</dd>
       {customer.name && <>
         <dt>Customer</dt><dd>{customer.name}<small>{customer.email}<br/>{customer.phone}</small></dd>
         <dt>Vehicle</dt><dd>{customer.year} {customer.make} {customer.model} {customer['power-estimate'] && '· '+customer['power-estimate']+' hp'}</dd>
@@ -113,8 +136,9 @@ function Summary({ customer, start, service, deposit, consultation, sheet, draft
         {customer.comments && <><dt>Comments</dt><dd>{customer.comments}</dd></>}
       </>}
       {!consultation && <>
-        <dt>Deposit</dt><dd>{deposit || '$100 after approval'}{!deposit && <small>Applied to your final invoice. Waiver codes accepted.</small>}</dd>
-        <dt>Build sheet</dt><dd>{sheet ? 'Submitted' : <>{draft && 'In progress · '}{start ? 'Due '+when(dueAt(start)) : 'Due 72 hours before tuning'}</>}</dd>
+        {customer.baseFile && <><dt>Startup base file</dt><dd>Requested<small>{[customer['ecu-type'],customer.ecu].filter(Boolean).join(' · ') || 'ECU details required'}</small></dd></>}
+        <dt>Deposit</dt><dd>{deposit || '$'+depositFor(customer)+' after approval'}{!deposit && <small>Applied to your final invoice. Waiver codes accepted.</small>}</dd>
+        <dt>Build sheet</dt><dd>{sheet ? 'Submitted' : <>{draft && 'In progress · '}{start ? (alternate ? 'If accepted, due ' : 'Due ')+when(dueAt(start)) : 'Due 72 hours before tuning'}</>}</dd>
       </>}
     </dl>
     {booked && <Timeline key={booked.start + '-' + !!sheet} start={booked.start} complete={!!sheet} consultation={consultation}/>}
@@ -123,7 +147,7 @@ function Summary({ customer, start, service, deposit, consultation, sheet, draft
 
 const titles = {
   time:'Pick a time', details:'Your vehicle', pending:'Request pending', review:'Shop review',
-  declined:'Time declined', deposit:'Approved', confirmed:'Confirmed', build:'Build sheet',
+  offer:'Offer alternate time', offered:'Alternate time', declined:'Time declined', deposit:'Approved', confirmed:'Confirmed', build:'Build sheet',
   manage:'Your appointment', cancel:'Cancel request', cancelled:'Cancelled', submitted:'Sheet received'
 };
 
@@ -137,6 +161,7 @@ export default function BookingPreview({ service, dyno, BuildSheet }) {
   const [hour, setHour] = useState(null);
   const [customer, setCustomer] = useState({});
   const [deposit, setDeposit] = useState('');
+  const [requested, setRequested] = useState(null);
   const [booked, setBooked] = useState(null);
   const [draft, setDraft] = useState(false);
   const [sheet, setSheet] = useState(null);
@@ -158,7 +183,26 @@ export default function BookingPreview({ service, dyno, BuildSheet }) {
   const action = (title, onClick, secondary=false) =>
     <button type="button" className={secondary ? 'bp-outline' : 'tune-submit'} onClick={onClick}>{title}</button>;
   const openSheet = () => {setDraft(true);go('build')};
-  const canContinue = slots(day,consultation).includes(hour) && booked?.start!==start;
+  const offering = page==='offer';
+  const alternate = offering || page==='offered';
+  const times = d => availableSlots(d, consultation, booked, alternate ? requested : null);
+  const available = times(day);
+  const canContinue = available.includes(hour);
+  function approved() {
+    if (booked || consultation) confirm(deposit || 'Not required');
+    else go('deposit');
+  }
+  function startOffer() {
+    setRequested({day,hour,start});
+    setHour(null);
+    go('offer');
+  }
+  function backToReview() {
+    setDay(requested.day); setHour(requested.hour); go('review');
+  }
+  function chooseAgain() {
+    setHour(null); go('time');
+  }
   return <div className="bp" ref={top} tabIndex="-1">
     <div className="bp-row">
       <p className="tune-kicker">EFITRIX / {label.toUpperCase()}</p>
@@ -168,22 +212,35 @@ export default function BookingPreview({ service, dyno, BuildSheet }) {
     <p className="bp-note"><b>Preview only</b> · Sample availability. No emails, calendar changes or charges. Entries clear when you leave.</p>
     {page!=='build' && <div className="bp-grid">
       <div className="tune-form-panel bp-main">
-        {page==='time' && <>
-          <div className="bp-row"><h2>Shop availability</h2><span>Eastern time</span></div>
-          <Preference date={day} available={d=>slots(d,consultation).length>0} select={d=>{setDay(d);setHour(null)}}/>
+        {(page==='time' || offering) && <>
+          {offering && <>
+            <p className="tune-kicker">SHOP PREVIEW / {customer.name}</p>
+            <p>Requested time · <strong>{when(requested.start)}</strong></p>
+            {booked && <p>Current booking · {when(booked.start)}</p>}
+          </>}
+          <div className="bp-row"><h2>{offering ? 'Choose another slot' : 'Shop availability'}</h2><span>Eastern time</span></div>
+          <Preference date={day} available={d=>times(d).length>0} select={d=>{setDay(d);setHour(null)}}/>
           <p aria-live="polite"><strong>{formatDate(day)}</strong></p>
           <div className="bp-slots" role="group" aria-label="Available times">
             {slots(day,consultation).map(h=><button type="button" key={h} aria-pressed={h===hour}
-              disabled={booked?.start===slotStart(day,h)} onClick={()=>setHour(h)}>{h%12 || 12}:00 {h>=12?'PM':'AM'}</button>)}
+              disabled={!available.includes(h)} onClick={()=>setHour(h)}>{h%12 || 12}:00 {h>=12?'PM':'AM'}</button>)}
           </div>
+          {offering ? <>
+            <p>The customer can accept this time or request a different one. You can review their response in this preview.</p>
+            <div className="bp-actions">
+              <button type="button" disabled={!canContinue} className="tune-submit" onClick={()=>go('offered')}>Offer this time →</button>
+              {action('Back to review',backToReview,true)}
+            </div>
+          </> : <>
           <p>{booked ? 'Your original time stays confirmed until EFItrix approves the change.' :
             'EFItrix reviews each request before confirming a time.'}</p>
           <div className="bp-actions">{booked && action('Keep original time',restore,true)}
             <button type="button" disabled={!canContinue} className="tune-submit"
               onClick={()=>go(booked ? 'pending' : 'details')}>{booked ? 'Request new time' : 'Continue to details'} →</button></div>
+          </>}
         </>}
-        {page==='details' && <Details customer={customer} remote={remote} consultation={consultation} awd={service===tuningOptions[1]}
-          back={data=>{setCustomer(data);go('time')}} submit={data=>{setCustomer(data);go('pending')}}/>}
+        {page==='details' && <Details values={customer} set={setCustomer} remote={remote} consultation={consultation} awd={service===tuningOptions[1]}
+          back={()=>go('time')} submit={()=>go('pending')}/>}
         {page==='pending' && <>
           <h2>Thanks, {customer.name.split(' ')[0]}.</h2>
           <p>We’ll review your request for <strong>{when(start)}</strong> and follow up by email. {booked ? 'Your current appointment is still in place.' : 'Please wait for confirmation before making plans.'}</p>
@@ -197,16 +254,31 @@ export default function BookingPreview({ service, dyno, BuildSheet }) {
           <p>{customer.modifications}</p>
           {booked && <p>Current slot · {when(booked.start)}</p>}
           <div className="bp-event"><strong>{when(start)}</strong><span>{label} · Requested</span></div>
-          <p>{consultation || booked ? 'Approval confirms this time.' : 'Approval invites the customer to pay the deposit or use a waiver code. The slot stays pending until then.'}</p>
-          <div className="bp-actions">{action('Approve time',()=>booked || consultation ? confirm(deposit || 'Not required') : go('deposit'))}
+          <p>{consultation || booked ? 'Approval confirms this time.' : 'Approval invites the customer to pay the $'+depositFor(customer)+' deposit or use a waiver code. The slot stays pending until then.'}</p>
+          <div className="bp-actions">{action('Approve time',approved)}
+            {action('Offer alternate time',startOffer,true)}
             {action('Decline time',()=>go('declined'),true)}</div>
+        </>}
+        {page==='offered' && <>
+          <p className="tune-kicker">CUSTOMER / EMAIL PREVIEW</p>
+          <h2>Would this time work for you?</h2>
+          <p>Hi {customer.name.split(' ')[0]}, we can’t accommodate {when(requested.start)}. We can offer you this time instead.</p>
+          <div className="bp-event"><strong>{when(start)}</strong><span>{label} · Awaiting your response</span></div>
+          <p>{booked ? 'Your appointment on '+when(booked.start)+' stays in place unless you accept this change.' :
+            consultation ? 'Accept to confirm your consultation.' :
+            'Accept to continue to your $'+depositFor(customer)+' deposit or enter a waiver code.'}</p>
+          <div className="bp-actions">
+            {action('Accept alternate time',approved)}
+            {action('Request a different time',chooseAgain,true)}
+            {booked && action('Keep original time',restore,true)}
+          </div>
         </>}
         {page==='declined' && <>
           <h2>Let’s find another time</h2><p>EFItrix couldn’t approve your requested slot. {booked && 'Your original appointment is unchanged.'}</p>
           <div className="bp-actions">{action('Choose another time',()=>{setHour(null);go('time')})}
             {booked && action('Keep original time',restore,true)}</div>
         </>}
-        {page==='deposit' && <><p className="tune-kicker">CUSTOMER / APPROVAL EMAIL PREVIEW</p><Deposit confirm={confirm}/></>}
+        {page==='deposit' && <><p className="tune-kicker">CUSTOMER / APPROVAL EMAIL PREVIEW</p><Deposit customer={customer} confirm={confirm}/></>}
         {page==='confirmed' && <>
           <p className="tune-kicker">CONFIRMATION EMAIL PREVIEW / TO {customer.email}</p>
           <h2>Your EFItrix appointment is confirmed</h2>
@@ -249,7 +321,7 @@ export default function BookingPreview({ service, dyno, BuildSheet }) {
         {page==='submitted' && <><h2>Thanks for completing your build sheet.</h2><p>Your appointment is confirmed for {when(start)}. You’ll now receive only the remaining appointment reminders before your session.</p>
           <div className="bp-actions">{action('View confirmation',restore)}{action('View shop summary',()=>go('manage'),true)}</div></>}
       </div>
-      {page!=='cancelled' && <Summary booked={booked} customer={customer} start={start} service={label} deposit={deposit} consultation={consultation}
+      {page!=='cancelled' && <Summary alternate={alternate} booked={booked} customer={customer} start={start} service={label} deposit={deposit} consultation={consultation}
         sheet={sheet} draft={draft} review={page==='review' || page==='manage'}/>}
     </div>}
     {draft && !sheet && page!=='cancelled' && <div hidden={page!=='build'}>

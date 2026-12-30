@@ -62,3 +62,12 @@
 .bp-switch button { flex:1; min-height:44px; background:#1b2124; color:#d8dee1; border:1px solid #48545a; padding:6px }
 .bp-switch button[aria-pressed=true] { border-color:var(--orange); background:#34261e; color:#ffad7e; font-weight:600 }
 .bp-reminders .bp-hint { font-size:13px; margin-top:10px }
+
+.bp-base { border:1px solid #455157; background:#101517 }
+.bp-base:has(input:checked) { border-color:var(--orange) }
+.bp-base .build-check { border:0; font-weight:500 }
+.bp-base .build-check small { font-size:14px; margin-top:6px }
+.bp-ecu { display:grid; grid-template-columns: minmax(0,2fr) minmax(0,3fr); gap:14px; padding:6px 14px 18px }
+.bp-price { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 14px; background:#252c30 }
+.bp-price strong { color:#ffa16a; font-size:19px }
+@media(max-width:640px) { .bp-ecu { grid-template-columns:minmax(0,1fr) } }

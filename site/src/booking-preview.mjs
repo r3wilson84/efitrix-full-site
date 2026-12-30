@@ -2,6 +2,17 @@ import { shopDate } from './scheduling.mjs';
 
 export const demoCode = 'DEMO100';
 export const acceptsCode = input => input.trim().toUpperCase() === demoCode;
+export const depositFor = ({baseFile}, consultation = false) => consultation ? 0 : baseFile ? 250 : 100;
+
+// An offer must be available and distinct from both the request and any
+// existing confirmed appointment. All three use Eastern shop time.
+export function availableSlots(day, consultation, booked, requested, now = Date.now()) {
+  return slots(day, consultation, now).filter(h => {
+    const time = slotStart(day, h);
+    return time !== booked?.start && time !== requested?.start;
+  });
+}
+
 const hour = 3600000;
 const zone = 'America/New_York';
 const clock = new Intl.DateTimeFormat('en-US', {

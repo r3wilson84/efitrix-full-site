@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { firstDay, slots, slotStart, dueAt, reminders, acceptsCode } from '../src/booking-preview.mjs';
+import { firstDay, slots, slotStart, dueAt, reminders, acceptsCode, depositFor, availableSlots } from '../src/booking-preview.mjs';
 
 test('appointment clock stays Eastern and deadlines are 72 elapsed hours across DST',()=>{
   const spring = slotStart('2027-03-15',9);
@@ -40,4 +40,20 @@ test('same-day email is at 7 AM Eastern and consultation has no sheet notices',(
 test('demo waiver code ignores casing and rejects partial codes',()=>{
   assert.ok(acceptsCode(' demo100 '));
   for (const invalid of ['', 'DEMO', 'DEMO1000']) assert.equal(acceptsCode(invalid),false);
+});
+
+test('startup file replaces the standard deposit and never charges consultations',()=>{
+  assert.equal(depositFor({}),100);
+  assert.equal(depositFor({baseFile:true}),250);
+  assert.equal(depositFor({baseFile:false, ecu:'E92'}),100);
+  assert.equal(depositFor({baseFile:true},true),0);
+});
+test('alternate times exclude requested and booked slots and retain lead time',()=>{
+  const day='2027-01-19', now=Date.parse('2027-01-01T14:00Z');
+  const booked={start:slotStart(day,10)}, requested={start:slotStart(day,14)};
+  assert.deepEqual(availableSlots(day,false,null,requested,now),[10,16]);
+  assert.deepEqual(availableSlots(day,false,booked,requested,now),[16]);
+  assert.deepEqual(availableSlots(day,false,booked,requested,dueAt(slotStart(day,16))),[]);
+  assert.deepEqual(availableSlots(day,true,booked,requested,dueAt(slotStart(day,16))),[16]);
+  assert.deepEqual(availableSlots('2027-01-20',false,booked,requested,now),[9,13]);
 });

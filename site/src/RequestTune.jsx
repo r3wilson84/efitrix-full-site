@@ -48,7 +48,7 @@ function BuildSheet({ service, customer, timeframe, send, pause }) {
   const [step, setStep] = useState(0);
   const [contact, setContact] = useState('Email');
   const [build, setBuild] = useState('');
-  const [ecu, setECU] = useState('');
+  const [ecu, setECU] = useState(customer['ecu-type'] || '');
   const [inj, setInj] = useState('');
   const [induction, setInduction] = useState('');
   const [nitrous, setNitrous] = useState('');
@@ -128,7 +128,7 @@ function BuildSheet({ service, customer, timeframe, send, pause }) {
               <Field label="Engine build details" name="engine-internals" rows={3} wide hint="Include rotating assembly, pistons, heads, cam specs and valvetrain changes."/>
             </>}
             <Field label="ECU type" name="ecu-type" choices={['Stock / OEM','Standalone']} value={ecu} onChange={e=>setECU(e.target.value)} />
-            <Field label="ECU model or tuning platform" name="ecu" required={ecu==='Standalone'} placeholder="E92, MoTeC M150, Holley…"/>
+            <Field label="ECU model or tuning platform" name="ecu" defaultValue={customer.ecu} required={customer.baseFile || ecu==='Standalone'} placeholder="E92, MoTeC M150, Holley…"/>
             <Field label="Fuel injectors" name="injectors" choices={['Stock / OEM','Aftermarket','Mixed / supplemental']} value={inj} onChange={e=>setInj(e.target.value)} />
             <Field label="Fuel type & grade" name="fuel" placeholder="93 pump, E85, race fuel…"/>
             {inj && inj!=='Stock / OEM' && <Field label="Injector brand, part number & flow rating" name="injector-details" wide hint="Include units and details for both sets if you run supplemental injection." />}
@@ -208,7 +208,7 @@ export default function RequestTune() {
       {service ? <BookingPreview service={service} dyno={dyno} BuildSheet={BuildSheet}/> : <>
         <p className="tune-kicker">EFItrix / Tuning inquiries</p>
         <h1>Request <span>a tune.</span></h1>
-        <p className="tune-lede">Choose a service and request a time. Once we approve your session, a $100 deposit or waiver code secures your spot. Your build sheet is due 72 hours before tuning.</p>
+        <p className="tune-lede">Choose a service and request a time. After approval, secure your session with a deposit or waiver code. The deposit is $100, or $250 if you need a startup base file. Your build sheet is due 72 hours before tuning.</p>
         <div className="tune-options" id="tune-choices">{options.map((option,i)=>
           <a className="tune-option" key={option.value} href={requestLink(i)}>
             <span className="tune-option-top">{option.detail}</span>
