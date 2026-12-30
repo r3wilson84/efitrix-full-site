@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { FilePanel,LinkTools } from './VisitTools.jsx';
 import { startOptions, sessionLength, windowLabel } from './shop-hours.mjs';
 import { shopDate } from './scheduling.mjs';
 import { dueAt, when, reminders } from './booking-preview.mjs';
@@ -27,7 +28,7 @@ function Sheet({r,change}) {
   </>;
 }
 
-export default function Record({r,rows,hours,page,close,change,decide,open,codes,failure,saving}) {
+export default function Record({stripe,r,rows,hours,page,close,change,decide,open,codes,failure,saving}) {
   const dialog=useRef(null);
   const [tab,setTab]=useState(page==='Build sheets'?1:['Calibration files','Payments'].includes(page)?2:0);
   const [mode,setMode]=useState('');
@@ -35,6 +36,7 @@ export default function Record({r,rows,hours,page,close,change,decide,open,codes
   const [offer,setOffer]=useState(null);
   const [note,setNote]=useState(r.notes);
   const [code,setCode]=useState('');
+  const [confirmRefund,setRefund]=useState(false);
   const [notice,setNotice]=useState('');
   const current=false;
   const available=startOptions(r.service).includes(r.hour) &&
@@ -91,6 +93,7 @@ export default function Record({r,rows,hours,page,close,change,decide,open,codes
           </div>
           {r.status==='pending' && !available && <p className="sd-warm">This time is unavailable or too close to the appointment deadline. Offer a different time.</p>}
           <a href={'/request-tune?visit='+r.id+'#tune-details'}>View as test customer →</a>
+          <LinkTools r={r} change={change} saving={saving}/>
           <h3>{r.consultation?'Consultation':'Vehicle & request'}</h3>
           <p>{r.mods}</p>
           <Data items={{'estimated hp':r.hp,ecu:r.ecu,'remote dyno':r['remote-dyno'],comments:r.comments,deposit:paymentLabel(r),
@@ -116,20 +119,29 @@ export default function Record({r,rows,hours,page,close,change,decide,open,codes
             {r.received&&!r.delivered&&r.status==='confirmed'&&<button onClick={()=>update('deliver','Startup file delivered · readiness unlocked')}>Simulate startup file delivery</button>}
             {r.status==='pending'&&<p>Delivery follows confirmation of the appointment.</p>}
           </>}
+          {!r.consultation&&<FilePanel r={r} shop change={change} saving={saving}/>}
           <h3>Deposit</h3><p>{paymentLabel(r)} {r.code && '· '+r.code}</p>
           {r.status==='approved' && <>
-            <button className="sd-primary" onClick={()=>update('pay','Deposit paid · appointment confirmed')}>Simulate ${amount(r)} payment</button>
+            {stripe?<button className="sd-primary" onClick={()=>change('checkout')}>Open Stripe test checkout</button>:
+              <button className="sd-primary" onClick={()=>update('pay','Deposit paid · appointment confirmed')}>Simulate ${amount(r)} payment</button>}
             <div className="sd-flex"><label>Waiver code<input value={code} placeholder="DEMO100" onChange={e=>setCode(e.target.value.trim().toUpperCase())}/></label>
               <button onClick={waive}>Apply waiver</button></div>
           </>}
-          <p>Simulation only. No real files, charges or refunds.</p>
+          <Data items={{receipt:r.receipt,paid:r.paidAt&&when(r.paidAt),refund:r.refundStatus,refunded:r.refundedAt&&when(r.refundedAt)}}/>
+          {r.status==='payment-review'&&<p>The test deposit came in, but the slot could not be confirmed. Refund this deposit and arrange a new time.</p>}
+          {r.payment==='Paid'&&['cancelled','completed','payment-review'].includes(r.status)&&r.refundStatus!=='pending'&&
+            <div className="vt-box">{confirmRefund?<><p>Refund the full ${amount(r)} test deposit to the original payment method?</p>
+              <div className="vt-actions"><button disabled={saving} onClick={()=>setRefund(false)}>Keep deposit</button>
+                <button disabled={saving} onClick={async()=>{if(await change('refund'))setRefund(false)}}>Confirm test refund</button></div></>:
+              <button onClick={()=>setRefund(true)}>Refund ${amount(r)} test deposit</button>}</div>}
+          <p>Preview #1 · No real charges or refunds. Review paid deposits after cancellation.</p>
         </>}
         {tab===3&&<>
-          <label>Technician notes · demo only<textarea rows="4" maxLength={1800} value={note} placeholder="Use fictional details only" onChange={e=>setNote(e.target.value)}/></label>
+          <label>Private technician notes<textarea rows="4" maxLength={1800} value={note} placeholder="Use fictional details only" onChange={e=>setNote(e.target.value)}/></label>
           <button onClick={()=>update('note','Note saved for this preview',{notes:note})}>Save note</button>
           <h3>Appointment activity</h3>{r.log.map((line,i)=><p key={i}>· {line}</p>)}
-          <h3>Other appointments</h3>
-          {rows.filter(x=>x.email===r.email && x.id!==r.id).map(x=><button key={x.id} onClick={()=>open(x)}>{when(x.start)} · {statuses[x.status]} →</button>)}
+          <h3>Other visits for this customer</h3>
+          {rows.filter(x=>x.email===r.email && x.id!==r.id).map(x=><button key={x.id} onClick={()=>open(x)}>{vehicle(x)} · {when(x.start)} · {statuses[x.status]} →</button>)}
           {!rows.some(x=>x.email===r.email&&x.id!==r.id)&&<p>No other visits on file.</p>}
         </>}
       </>}

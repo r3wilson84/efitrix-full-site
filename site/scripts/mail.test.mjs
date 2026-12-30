@@ -8,7 +8,7 @@ const hour=3600000,start=slotStart('2027-03-17',10),now=start-180*hour;
 const r={id:'sample',service:'Hub dyno tuning',start,duration:5,status:'pending',name:'Test\r\nCc: other@example.com',email:'driver@example.com',year:'2017',make:'Chevy',model:'Corvette'};
 const [owner,preview]=messages(r,'request',now);
 const confirmed={...r,status:'confirmed'};
-const notices=(row,time=now)=>messages(row,'sheet',time).map(m=>[(start-m.due)/hour,m.subject]);
+const notices=(row,time=now)=>messages(row,'sheet',time).filter(m=>m.kind==='reminder').map(m=>[(start-m.due)/hour,m.subject]);
 test('Gmail consent is separate from sign-in and Calendar',()=>{
   const scopes=mode=>new URL(begin({client_id:'test',client_secret:'sample'},mode).url).searchParams.get('scope');
   assert.equal(scopes('gmail'),'openid email https://www.googleapis.com/auth/gmail.send');
@@ -55,7 +55,9 @@ test('deposit, startup file, readiness and completed follow-ups are distinct',()
   const base={...confirmed,baseFile:true,sheet:{}};
   assert.match(messages(base,'pay',now)[0].body,/base or OE/);
   assert.match(messages({...base,received:true,delivered:true},'deliver',now)[1].body,/readiness/);
-  assert.doesNotMatch(messages({...base,received:true,delivered:true,ready:true},'checks',now)[0].body,/readiness/);
+  const checked=messages({...base,received:true,delivered:true,ready:true},'checks',now);
+  assert.match(checked[0].subject,/checks received/);
+  for(const m of checked.filter(x=>x.kind==='reminder'))assert.doesNotMatch(m.body,/readiness/);
   assert.equal(messages({...base,status:'completed'},'complete',now).length,1);
 });
 test('repeated event produces only one dispatch key and a superseded claim cannot send',async()=>{
@@ -94,7 +96,7 @@ test('manual test only delivers a successful database claim once',async()=>{
   let claimed=false,count=0;
   const pool={query:async(sql,args)=>{
     if(sql.startsWith('INSERT')){
-      assert.match(sql,/a.record->>'status'='approved'/);
+      assert.match(sql,/m.audience='customer' AND m.status='preview'/);
       assert.match(sql,/shop_mail.status='failed'/);
       if(claimed)return {rows:[]};
       claimed=true;

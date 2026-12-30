@@ -78,7 +78,7 @@ export function reminders(start, completed, now = Date.now(), consultation = fal
   // triggers another build-sheet request, even while the file is pending.
   if (completed && startup) {
     const note = {
-      'Waiting for your base or OE file':' Please reply with your current base or OE file so we can prepare your startup file.',
+      'Waiting for your base or OE file':' Please upload your current base or OE file so we can prepare your startup file.',
       'With EFItrix for preparation':' We’ll let you know when your startup file is ready.',
       'Ready for vehicle checks':' Please finish your readiness checks before the session.'
     }[startup] || '';

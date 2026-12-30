@@ -1,5 +1,5 @@
 export const endpoint='/.netlify/functions/shop';
-async function unpack(res){
+export async function unpack(res){
   if(res.status===204)return {};
   const data=await res.json().catch(()=>({error:'The preview service is unavailable.'}));
   if(!res.ok || !data || (data.error && !data.rows))throw Object.assign(new Error(data.error||'Refresh the preview and try again.'),{status:res.status});

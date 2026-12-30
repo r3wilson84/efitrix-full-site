@@ -3,7 +3,7 @@ import { shopDate } from './scheduling.mjs';
 import { slotStart, depositFor, demoCode } from './booking-preview.mjs';
 
 export const statuses = {
-  expired:'Hold expired',pending:'Pending review', offered:'Time offered', approved:'Deposit due',
+  'payment-review':'Review payment',expired:'Hold expired',pending:'Pending review', offered:'Time offered', approved:'Deposit due',
   confirmed:'Confirmed', completed:'Completed', declined:'Declined', cancelled:'Cancelled'
 };
 export const initialHours = { durations:defaults, blocked:[] };
@@ -20,6 +20,8 @@ export const filters = {
   'Upcoming':r=>r.status==='confirmed'||!!r.booked,
   'Missing sheets':needsSheet,
   'Startup files':needsFile,
+  'Needs payment review':r=>r.status==='payment-review'||r.refundStatus==='failed'||r.refundStatus==='pending'||(r.status==='cancelled'&&r.payment==='Paid'),
+  'Refunded':r=>r.payment==='Refunded',
   'Awaiting deposit':r=>r.status==='approved',
   'Time offered':r=>r.status==='offered',
   'Completed':r=>r.status==='completed',
@@ -33,7 +35,7 @@ export function stamp(time,opts={month:'short',day:'numeric'}) {
 }
 export const timeLabel = time => stamp(time,{hour:'numeric',minute:'2-digit'});
 export const dateLabel = time => stamp(time,{weekday:'short',month:'short',day:'numeric'});
-export const paymentLabel = r => r.consultation ? 'No deposit' : r.payment==='Waived' ? 'Waived' :
+export const paymentLabel = r => r.refundStatus==='pending'?'Refund pending':r.payment==='Refunded'?'$'+amount(r)+' refunded':r.refundStatus==='failed'?'Refund failed':r.consultation ? 'No deposit' : r.payment==='Waived' ? 'Waived' :
   '$'+amount(r)+(r.payment==='Paid' ? ' paid' : r.status==='approved' ? ' due' : '');
 export function seeded(incoming, today=shopDate()) {
   const days=[];

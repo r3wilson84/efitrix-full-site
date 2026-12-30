@@ -69,7 +69,7 @@ test('startup details come first, then file receipt, delivery and vehicle checks
 test('startup messages use existing windows without requesting a completed build again',()=>{
   const start=slotStart('2027-01-15',9);
   const schedule = (received,delivered,ready)=>reminders(start,true,0,false,startupStatus({},received,delivered,ready));
-  assert.match(schedule(false,false,false)[0].copy,/reply with your current base or OE/);
+  assert.match(schedule(false,false,false)[0].copy,/upload your current base or OE/);
   assert.match(schedule(true,false,false)[0].copy,/startup file is ready/);
   assert.match(schedule(true,true,false)[0].copy,/finish your readiness/);
   assert.doesNotMatch(schedule(true,true,true)[0].copy,/finish your readiness/);

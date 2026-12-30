@@ -48,7 +48,7 @@ export function customerRow(input){
   const source=sheet?.['source-file'] || '';
   return {id:randomUUID(),name:c.name,phone:c.phone,email:c.email.toLowerCase(),year:c.year,make:c.make,model:c.model,service:input.service,consultation,
     ecu:c.ecu||'', 'ecu-type':c['ecu-type']||'',hp:c['power-estimate']||'',mods:c.modifications,comments:c.comments||'','remote-dyno':c['remote-dyno']||'',
-    baseFile:!!baseFile,sheet,source,received:!!source && source!=='Email it separately',notes:'',status:'pending',log:[]};
+    baseFile:!!baseFile,sheet,source,received:source.startsWith('Attach a sample'),notes:'',status:'pending',log:[]};
 }
 export function getSlot(input,now,service,hours,rows,id,lead=true,duration=durationFor(service,hours)){
   const {day,hour}=input;
@@ -82,7 +82,7 @@ function release(r,status){
 }
 export function expire(state,now){
   return state.rows.filter(r=>{
-    if(!['approved','offered'].includes(r.status)||r.holdUntil>now)return false;
+    if(!['approved','offered'].includes(r.status)||r.holdUntil>now||r.checkout)return false;
     release(r,'expired'); log(r,'24-hour hold expired',now);return true;
   });
 }

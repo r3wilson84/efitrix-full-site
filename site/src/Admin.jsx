@@ -86,7 +86,7 @@ function List({rows,open,page}) {
       <span>{dateLabel(r.start)}<small>{timeLabel(r.start)}</small></span>
       <span>{home||page==='Payments'?paymentLabel(r):
         page==='Build sheets'?needsChecks(r)?'Checks pending':r.sheet?'Submitted':!active(r)?statuses[r.status]:r.status==='pending'?'After booking':'Pending':
-        page==='Calibration files'?r.delivered?'Delivered':r.received?'Received':'Awaiting file':
+        page==='Calibration files'?r.files?.length?r.files.length+' saved':r.delivered?'Delivered':r.received?'Received':'Awaiting file':
         <em className={'sd-status '+r.status}>{statuses[r.status]}</em>}</span>
       <Icon name="arrow"/>
     </button>)}
@@ -150,6 +150,7 @@ export default function Admin({initial}) {
     lock.current=true;setSaving(true);setFailure('');setFlash('');
     try{
       const next=await shopCall(action,{...params,version:data.version});
+      if(next.checkoutUrl){location.assign(next.checkoutUrl);return}
       if(action==='logout'){location.replace('/admin');return}
       if(action==='connect'||action==='connect-mail'){location.assign(next.url);return}
       setData(next);
@@ -180,8 +181,8 @@ export default function Admin({initial}) {
   const pending=ordered.filter(filters[metrics[0]]);
   const upcoming=ordered.flatMap(r=>r.booked?[{...r,...r.booked,status:"confirmed"}]:filters.Upcoming(r)?[r]:[]).sort(byTime);
   const matches=ordered.filter(r=>[r.name,vehicle(r),r.email,r.phone,r.ecu,r.service,r.id].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
-  const scope=page==='Build sheets'?r=>!r.consultation:page==='Calibration files'?r=>r.baseFile:
-    page==='Payments'?r=>!r.consultation:filters[filter];
+  const scope=page==='Build sheets'?r=>!r.consultation:page==='Calibration files'?r=>r.baseFile||r.files?.length:
+    page==='Payments'?r=>!r.consultation&&filters[filter](r):filters[filter];
   const home=page==='Overview';
   const change=(action,params={},close=false)=>run(action,{...params,id:record.id},close);
   const decide=(action,offer)=>change(action,offer,true);
@@ -229,7 +230,9 @@ export default function Admin({initial}) {
               <Agenda rows={upcoming.slice(0,4)} open={open}/>
             </section>
           </div>
-          <section className="sd-panel sd-follow"><header><h2>Follow-up</h2></header>
+          <section className="sd-panel sd-follow"><header><h2>Follow-up</h2><button onClick={()=>visit('Payments','Needs payment review')}>Review payments →</button></header>
+            {ordered.filter(filters['Needs payment review']).map(r=><button key={'pay-'+r.id} className="sd-line" onClick={()=>open(r)}>
+              <strong>{r.name}</strong><span>{vehicle(r)}</span><span className="sd-warm">{r.status==='cancelled'&&!r.refundStatus?'Cancelled · review paid deposit':paymentLabel(r)+' · review'}</span><Icon name="arrow"/></button>)}
             {ordered.filter(r=>['approved','offered'].includes(r.status)||needsSheet(r)||needsChecks(r)||needsFile(r)&&r.status==='confirmed').map(r=>
               <button className="sd-line" key={r.id} onClick={()=>open(r)}><strong>{r.name}</strong><span>{r.model}</span>
                 <span>{needsChecks(r)?'Waiting on readiness checks':needsSheet(r)?'Build sheet due '+dateLabel(dueAt(r.start)):r.status==='confirmed'?(r.received?'Prepare startup file':'Waiting on ECU file'):r.status==='approved'?'Deposit due '+when(r.holdUntil):'Waiting on customer'}</span><Icon name="arrow"/></button>)}
@@ -239,19 +242,29 @@ export default function Admin({initial}) {
         page==='Settings'?<Settings hours={hours} save={value=>run('hours',{value})}/>:
         page==='Waiver codes'?<Codes codes={codes} save={value=>run('codes',{value})}/>:
         <section className="sd-panel">
+          {page==='Payments'&&<div className="vt-box">
+            <strong>{data.stripe?'Stripe · Test mode':'Payment simulator'}</strong>
+            <p>{data.stripe?(data.webhook?'Webhook verification configured.':'Payments update on return or refresh.'):'Stripe test key not connected. No card details or real charges.'}</p>
+            <div className="vt-actions">{['All appointments','Awaiting deposit','Needs payment review','Refunded'].map(name=>
+              <button key={name} aria-pressed={filter===name} onClick={()=>setFilter(name)}>{name} · {rows.filter(r=>!r.consultation&&filters[name](r)).length}</button>)}</div></div>}
           <header className="sd-tools"><label><Icon name="search"/><input aria-label="Search records" type="search" placeholder="Search name, vehicle or ECU" value={query} onChange={e=>setQuery(e.target.value)}/></label>
             {page==='Appointments'&&<select aria-label="Appointment filter" value={filter} onChange={e=>setFilter(e.target.value)}>
               {Object.keys(filters).map(f=><option key={f}>{f}</option>)}</select>}</header>
           {page==='Customers'?<>
             {[...new Set(matches.map(r=>r.email))].map(email=>{
               const r=matches.find(x=>x.email===email);
-              return <button className="sd-line" key={email} onClick={()=>open(r)}><strong>{r.name}</strong><span>{vehicle(r)}</span><span>{rows.filter(x=>x.email===email).length} visits</span><Icon name="arrow"/></button>
+              const visits=rows.filter(x=>x.email===email).sort((a,b)=>b.start-a.start);
+              return <details key={email} className="vt-history"><summary><strong>{r.name}</strong> · {email} · {visits.length} {visits.length===1?'visit':'visits'}</summary>
+                {[...new Set(visits.map(vehicle))].map(car=><div key={car}>
+                  <h3>{car}</h3>{visits.filter(x=>vehicle(x)===car).map(x=>
+                    <button key={x.id} className="sd-line" onClick={()=>open(x)}><strong>{when(x.start)}</strong><span>{x.service}</span><span>{statuses[x.status]} · {x.files?.length||0} files</span><Icon name="arrow"/></button>)}
+                </div>)}</details>
             })}{!matches.length&&<Empty>No matching customers.</Empty>}</>:
           <List rows={matches.filter(scope)} open={open} page={page}/>}
         </section>}
       </div>
     </main>
-    {record&&<Record key={record.id} r={record} rows={rows} hours={hours} page={page} close={()=>{setSelected('');history.replaceState(null,'',page==='Email outbox'?'/admin#emails':'/admin')}} change={change}
+    {record&&<Record stripe={data.stripe} key={record.id} r={record} rows={rows} hours={hours} page={page} close={()=>{setSelected('');history.replaceState(null,'',page==='Email outbox'?'/admin#emails':'/admin')}} change={change}
       decide={decide} open={open} codes={codes} failure={failure} saving={saving}/>}
   </div>;
 }

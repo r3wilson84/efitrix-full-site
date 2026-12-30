@@ -163,8 +163,8 @@ function BuildSheet({ service, customer, timeframe, send, pause, readinessFor })
           <p>We need the current base calibration or original factory (OE) file for your <strong>{customer.ecu}</strong> to prepare your startup file.</p>
           <div className="tune-fields">
             <Field wide label="How will you provide your file?" name="source-file" choices={[
-              'Attach a sample base file','Attach a sample OE file','Email it separately'
-            ]} hint="Attachments are simulated. No files or emails are sent."/>
+              'Upload after submitting this request','Email it separately'
+            ]} hint="Use a sample calibration only. Uploads open after you save your test request."/>
           </div>
           <p className="tune-helper">Once you receive the startup file, return to your appointment to finish the vehicle checks.</p>
         </fieldset> : <fieldset data-step="3" hidden={!last}>
@@ -224,7 +224,8 @@ function readService() {
 
 export default function RequestTune() {
   const service = readService();
-  const visit = new URLSearchParams(location.search).get('visit');
+  const params=new URLSearchParams(location.search);
+  const visit = params.get('portal')||params.get('visit');
   const dyno = new URLSearchParams(location.search).get('appointment') === '1';
   return <div className="tune-page">
     <section className="tune-shell build-head" id="tune-details">

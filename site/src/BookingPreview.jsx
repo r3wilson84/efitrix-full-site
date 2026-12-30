@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { access,shopCall } from './shop-api.mjs';
+import { access } from './shop-api.mjs';
+import { visitCall as shopCall,inPortal,closeVisit } from './visit.mjs';
+import { FilePanel,NextSteps } from './VisitTools.jsx';
 import { tuningOptions, inbox } from './site.mjs';
 import { Preference, formatDate } from './Preference.jsx';
 import { firstDay, slots,  depositFor, slotStart, when, dueAt,  reminders, startupStatus } from './booking-preview.mjs';
@@ -145,13 +147,14 @@ function Summary({ customer, start, service, duration, deposit, consultation, sh
   </aside>;
 }
 
-const titles={loading:'Checking schedule',time:'Pick a time',details:'Your vehicle',pending:'Request pending',offered:'Alternate time',approved:'Approved',confirmed:'Confirmed',build:'Build sheet',checks:'Readiness checks',cancelled:'Cancelled',cancel:'Cancel appointment',expired:'Hold expired',declined:'Time declined',completed:'Completed',error:'Schedule unavailable'};
+const titles={'payment-review':'Payment under review',loading:'Checking schedule',time:'Pick a time',details:'Your vehicle',pending:'Request pending',offered:'Alternate time',approved:'Approved',confirmed:'Confirmed',build:'Build sheet',checks:'Readiness checks',cancelled:'Cancelled',cancel:'Cancel appointment',expired:'Hold expired',declined:'Time declined',completed:'Completed',error:'Schedule unavailable'};
 
 export default function BookingPreview({service,dyno,visit,BuildSheet}) {
   const [page,setPage]=useState('loading'),[privateTest,setPrivate]=useState(false);
   const [r,setRecord]=useState(null),[times,setTimes]=useState({}),[version,setVersion]=useState(null);
   const [customer,setCustomer]=useState({}),[day,setDay]=useState(''),[hour,setHour]=useState(null);
   const [problem,setProblem]=useState(''),[waiting,setWaiting]=useState(false),[code,setCode]=useState('');
+  const [stripe,setStripe]=useState(false);
   const [sampleSheet,setSampleSheet]=useState(null);
   const [draft,setDraft]=useState(false);
   const lock=useRef(false),top=useRef(null);
@@ -171,6 +174,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
   function show(result,id){
     const row=result.rows.find(x=>x.id===id);
     if(!row)throw Error('This test appointment could not be found.');
+    setStripe(!!result.stripe);
     setRecord(row);setVersion(result.version);setDay(row.day);setHour(row.hour);setDraft(false);
     setCustomer({...row,modifications:row.mods,'power-estimate':row.hp});
     setCode('');go(row.status);
@@ -179,7 +183,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
   async function run(work,initial=false){
     if(lock.current)return;
     lock.current=true;setWaiting(true);setProblem('');
-    try{await work()}catch(e){
+    try{await work();return true}catch(e){
       if(initial||e.status===401)setPage('error');
       setProblem(e.message);
     }finally{lock.current=false;setWaiting(false)}
@@ -190,6 +194,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
   }
   useEffect(()=>{
     run(async()=>{
+      if(inPortal){setPrivate(true);show(await shopCall('read'),visit);return}
       const auth=await access();
       if(!auth.authenticated){
         if(visit)throw Error('Sign in to review this private test appointment.');
@@ -204,8 +209,9 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
     return ()=>window.removeEventListener('pageshow',restore);
   },[]);
   function change(action,params={}){
-    run(async()=>{
+    return run(async()=>{
       const data=await shopCall(action,{...params,id:r?.id,version});
+      if(data.checkoutUrl){location.assign(data.checkoutUrl);return}
       if(!r)history.replaceState(null,'','/request-tune?visit='+data.changed+'#tune-details');
       show(data,data.changed);
     });
@@ -224,15 +230,17 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
   const refresh=()=>run(async()=>show(await shopCall('read'),r.id));
   return <div className="bp" ref={top}>
     <div className="bp-row"><p className="tune-kicker">EFITRIX / {label.toUpperCase()}</p>
-      {privateTest?<a className="tune-text-button" href={'/admin'+(r?'#'+r.id:'')}>Return to shop →</a>:<a className="tune-text-button" href="/request-tune">Change service</a>}
+      {inPortal?<button className="tune-text-button" onClick={closeVisit}>Close private visit</button>:privateTest?<a className="tune-text-button" href={'/admin'+(r?'#'+r.id:'')}>Return to shop →</a>:<a className="tune-text-button" href="/request-tune">Change service</a>}
     </div>
     <h1>{r&&page==='time'?'Reschedule':titles[page]}<span>.</span></h1>
-    {page!=='loading'&&page!=='error'&&<p className="bp-note">{privateTest?'Private test · Fictional details only. New requests and time changes can email the shop owner. Confirming a time updates your test calendar.':'Customer demo · Sample times only. Nothing is saved or booked.'} No customer emails, real uploads or charges.</p>}
-    {page==='error'&&<p><a className="inline-action" href="/admin">Shop sign-in →</a></p>}
+    {page!=='loading'&&page!=='error'&&<p className="bp-note">{inPortal?'Private appointment · Preview #1. Use fictional details and sample files only.':privateTest?'Private test · Fictional details and sample files only. New requests and time changes can email the shop owner. Confirming a time updates your test calendar.':'Customer demo · Sample times only. Nothing is saved or booked.'} No customer emails or real charges.</p>}
+    {page==='error'&&!inPortal&&<p><a className="inline-action" href="/admin">Shop sign-in →</a></p>}
     {problem&&<p role="alert" className="bp-error">{problem} {r?button('Refresh appointment',refresh,true):privateTest?button('Refresh times',different,true):button('Try again',()=>location.reload(),true)}</p>}
     {waiting&&<p role="status">Please wait…</p>}
     {!formPage&&!['loading','error'].includes(page)&&<div className="bp-grid">
       <div className="tune-form-panel bp-main">
+        {r&&['pending','approved','offered','confirmed'].includes(page)&&<NextSteps r={r}/>}
+        {page==='payment-review'&&<p>We received your test deposit and need to review availability. Please contact the shop before making any other payments.</p>}
         {page==='time'&&<>
           <div className="bp-row"><h2>{privateTest?'Shop availability':'Sample availability'}</h2><span>Eastern time</span></div>
           <div className="bp-window"><strong>{sessionLength(duration)} reserved</strong><span>Start times · {windowLabel}</span></div>
@@ -248,8 +256,8 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
           back={()=>go('time')} submit={()=>customer.baseFile?openSheet():request()}/>}
         {page==='pending'&&<>
           <h2>Thanks, {customer.name.split(' ')[0]}.</h2>
-          <p>{privateTest?'Your request is awaiting shop approval. Use Return to shop to review it.':'This is a sample request only. No appointment was made.'}</p>
-          {startup&&<><p>Build details complete. Readiness checks follow startup file delivery.</p>{!r?.received&&<SourceRequest customer={customer}/>}</>}
+          <p>{inPortal?'Check back here for an update.':privateTest?'Your request is awaiting shop approval. Use Return to shop to review it.':'This is a sample request only. No appointment was made.'}</p>
+          {startup&&<><p>Build details complete. Readiness checks follow startup file delivery.</p>{!privateTest&&!r?.received&&<SourceRequest customer={customer}/>}</>}
         </>}
         {pendingChange&&<p>Original time reserved · {when(r.booked.start)}</p>}
         {page==='offered'&&<>
@@ -261,16 +269,22 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
         {page==='approved'&&<>
           <h2>Confirm your time</h2><p>Deposit due by {when(r.holdUntil)}. After 24 hours this hold expires.</p>
           <label className="tune-field">Deposit waiver code (optional)<input maxLength={20} value={code} onChange={e=>setCode(e.target.value.trim().toUpperCase())}/></label>
-          <div className="bp-actions">{code?button('Apply waiver and confirm',()=>change('waive',{code})):button('Simulate $'+depositFor(customer)+' deposit',()=>change('pay'))}</div>
+          <div className="bp-actions">{code?button('Apply waiver and confirm',()=>change('waive',{code})):stripe?button('Pay $'+depositFor(customer)+' · Stripe test',()=>change('checkout')):button('Simulate $'+depositFor(customer)+' deposit',()=>change('pay'))}</div>
         </>}
         {page==='confirmed'&&<>
           <h2>Test session confirmed</h2><p>{when(start)}</p>
           {!consultation&&(!sheet?<><p>Complete your sheet by {when(dueAt(start))}.</p>{button('Complete build sheet →',openSheet)}</>:
-            <><SheetReview sheet={sheet}/>{startup&&<p>{startup}</p>}{r.baseFile&&!r.received&&<SourceRequest customer={customer}/>}
+            <><SheetReview sheet={sheet}/>{startup&&<p>{startup}</p>}{!privateTest&&r.baseFile&&!r.received&&<SourceRequest customer={customer}/>}
             {r.delivered&&!r.ready&&button('Complete readiness checks',()=>go('checks'))}</>)}
           <div className="bp-actions">{button('Request a new time',different,true)}</div>
           {!consultation&&<div className="bp-links"><a href="/tuning-prep">Tuning prep checklist ↗</a>{label===tuningOptions[0]&&<a href="/dyno">Hub dyno waiver ↗</a>}</div>}
         </>}
+        {r&&!consultation&&['pending','offered','approved','confirmed','completed'].includes(page)&&<>
+          {page!=='confirmed'&&r.sheet&&<SheetReview sheet={r.sheet}/>}
+          <FilePanel r={r} change={change} saving={waiting}/>
+        </>}
+        {r?.payment==='Refunded'&&<p>Test deposit refunded.</p>}
+        {r?.refundStatus==='pending'&&<p>Test refund pending.</p>}
         {['expired','declined'].includes(page)&&button('Choose another time',different)}
         {page==='cancel'&&<><p>Cancel this request and any confirmed test session associated with it?</p>
           <div className="bp-actions">{button('Keep appointment',view)}{button('Confirm cancellation',()=>change('cancel'),true)}</div></>}

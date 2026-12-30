@@ -103,7 +103,8 @@ test('startup requires ECU and build, readiness waits for delivery',()=>{
   assert.throws(()=>act(s,r,'checks',{sheet:{}}));
   assert.equal(amount(r),250);
   assert.equal(needsFile(r),true);assert.equal(needsChecks(r),false);
-  act(s,r,'deliver');assert.throws(()=>act(s,r,'checks',{sheet:{}}));
+  assert.throws(()=>act(s,r,'deliver'));
+  act(s,r,'receive');act(s,r,'deliver');assert.throws(()=>act(s,r,'checks',{sheet:{}}));
   assert.equal(needsFile(r),false);assert.equal(needsChecks(r),true);
   const checks=Object.fromEntries('engine-healthy leak-free fresh-plugs oe-sensors pressure-verified boost-leak-free'.split(' ').map(k=>[k,'Yes']));
   act(s,r,'checks',{sheet:{...checks,'plug-number':'Test','plug-gap':'0.028','pressure-psi':'58'}});
