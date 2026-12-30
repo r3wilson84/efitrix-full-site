@@ -2,7 +2,7 @@ import React from 'react';
 import { RaceFuelsSection } from './RaceFuels.jsx';
 
 import { requestLink, emailLink, inbox } from './site.mjs';
-import { FeaturedBuilds, Prototype, ShopPhoto } from './ShopGallery.jsx';
+import { FeaturedBuilds, Prototype, ShopPhoto, ProductShowcase } from './ShopGallery.jsx';
 
 const Arrow = ({ diagonal = false }) => <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><path d={diagonal ? 'M6 18 18 6M6 6h12v12' : 'M4 12h15m-6-6 6 6-6 6'} /></svg>;
 const services = [
@@ -24,7 +24,24 @@ export function ProductsSection({ standalone = true }) {
     ['Fuel System Upgrades', 'Injectors, pumps, and supporting hardware for high-power setups.'],
     ['Electronics & Sensors', 'Widebands, pressure sensors, and monitoring solutions.'],
   ];
-  return <section className={`section products-section${standalone ? ' products-page' : ''}`} id="new-products" aria-labelledby="products-title"><div className="shell"><div className="section-heading"><div><p className="eyebrow">Parts / packages / support</p>{standalone ? <h1 id="products-title">New Products</h1> : <h2 id="products-title">New Products</h2>}</div><p className="section-intro">Planning a parts change? Ask us how it fits your build before you order.</p></div><Prototype standalone={standalone} /><div className="product-grid">{products.map(([title, description]) => <article className="product-card" key={title}><h3>{title}</h3><p>{description}</p><a className="text-link" aria-label={`Ask about ${title}`} href={emailLink(title + ' inquiry')}>Ask about this option <Arrow diagonal /></a></article>)}</div><p className="products-status">Contact us to confirm fitment, pricing, and availability.</p></div></section>;
+  const support = <>
+    <div className="product-grid">{products.map(([title, description]) =>
+      <article className="product-card" key={title}>
+        <h3>{title}</h3><p>{description}</p>
+        <a className="text-link" aria-label={`Ask about ${title}`} href={emailLink(title + ' inquiry')}>Ask about this option <Arrow diagonal /></a>
+      </article>)}</div>
+    <p className="products-status">Contact us to confirm fitment, pricing, and availability.</p>
+  </>;
+  if (standalone) return <ProductShowcase>{support}</ProductShowcase>;
+  return <section className="section products-section" id="new-products" aria-labelledby="products-title">
+    <div className="shell">
+      <div className="section-heading">
+        <div><p className="eyebrow">Parts / packages / support</p><h2 id="products-title">New Products</h2></div>
+        <p className="section-intro">Planning a parts change? Ask us how it fits your build before you order.</p>
+      </div>
+      <Prototype />{support}
+    </div>
+  </section>;
 }
 
 export default function Home() {

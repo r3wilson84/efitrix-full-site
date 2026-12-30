@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { emailLink, requestLink } from './site.mjs';
 import './shop.css';
+import './product-showcase.css';
 
 const cars = [
   ['viper-special', 'Special edition Gen 5 Viper', 'Black Viper with red pinstripes, a front splitter and a high rear wing', 'Special edition Gen 5 Viper with a high rear wing and red pinstripes. The background was replaced for this image.'],
@@ -258,36 +259,153 @@ export function WorkGallery() {
   </div>}</Viewer>;
 }
 
-export function Prototype({ standalone }) {
-  return <>
-  <section id="viper-itb" className="shop-prototype">
-    <Viewer photos={itbs}>{trigger => <>
+export function Prototype() {
+  return <section id="viper-itb" className="shop-prototype">
+    <Viewer photos={itbs}>{trigger =>
       <div className="shop-lead">
         <div><p className="eyebrow">In development / 2027</p>
           <h2>Gen 3 Viper individual throttle bodies</h2>
           <p>Ten cylinders, each with its own throttle. Our prototype pairs machined runners with curved velocity stacks and a fuel rail for each bank.</p>
           <p>We plan to test the system in 2027. Availability depends on the results.</p>
-          {standalone
-            ? <a className="text-link" href="#viper-covers">See the CNC valve covers <span>↓</span></a>
-            : <a className="text-link" href="/new-products#viper-itb">View all ITB and valve cover photos <span>→</span></a>}
+          <a className="text-link" href="/new-products">Explore the ITBs, valve covers and dry sump <span>→</span></a>
         </div>
-        {trigger(itbs[0], standalone)}
+        {trigger(itbs[0])}
+      </div>}
+    </Viewer>
+  </section>;
+}
+
+function Notify({ product }) {
+  const message = 'Hi EFItrix,\n\nPlease send me an availability update for the ' + product + '.\n\nVehicle and engine (optional):\n';
+  return <div className="parts-notify">
+    <a className="button primary" href={emailLink('Availability request — ' + product, 'general', message)}>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+        <rect x="2" y="5" width="20" height="14" rx="1"/><path d="m3 6 9 7 9-7"/>
+      </svg>
+      Notify me when available
+    </a>
+    <small>Send the prefilled email to request an update.</small>
+  </div>;
+}
+
+function ProductGallery({ id, number, title, photos, details, children }) {
+  const [index, select] = useState(0);
+  const current = photos[index];
+  return <section className="parts-feature" id={id} aria-labelledby={id+'-name'}>
+    <div className="shell parts-layout">
+      <div className="parts-info">
+        <p className="parts-kicker">{number} / Gen 3 Viper</p>
+        <h2 id={id+'-name'}>{title}</h2>
+        <p>{children}</p>
       </div>
-      {standalone && <Grid items={itbs.slice(1)} trigger={trigger} layout="shop-details" />}
-    </>}</Viewer>
-  </section>
-  {standalone && <section id="viper-covers" className="shop-prototype">
-    <Viewer photos={covers}>{trigger => <>
-      <div className="shop-lead">
-        <div><p className="eyebrow">In development / Gen 3 Viper</p>
-          <h2>CNC valve covers for coil-on-plug ignition</h2>
-          <p>We machined five coil mounts into each cover. The photos show how the coil fits, the breather on top and the baffle underneath.</p>
-          <p>We plan to test the covers in 2027 before confirming availability.</p>
+      <div className="parts-images">
+        <Viewer photos={photos}>{trigger => <div key={current[0]} className="parts-main">
+          {trigger(current, false, '(max-width: 860px) 100vw, 670px')}
+        </div>}</Viewer>
+        <div className="parts-shots" role="group" aria-label={title + ' photos'}>
+          {photos.map((photo, i) =>
+            <button type="button" key={photo[0]} aria-label={'Show ' + photo[1]}
+              aria-pressed={index === i} onClick={() => select(i)}>
+              <Shot photo={photo} sizes="155px" />
+            </button>)}
         </div>
-        {trigger(covers[0])}
+        <div className="parts-caption" aria-live="polite" aria-atomic="true">
+          <span>0{index + 1} / 04</span>
+          <div><strong>{current[1]}</strong><p>{details[index]}</p></div>
+        </div>
       </div>
-      <Grid items={covers.slice(1)} trigger={trigger} layout="shop-details" />
-    </>}</Viewer>
-  </section>}
-  </>;
+      <Notify product={'Gen 3 Viper ' + title.toLowerCase()} />
+    </div>
+  </section>;
+}
+
+const oilOptions = [
+  { stages:6, name:'Naturally aspirated' },
+  { stages:7, name:'Turbocharged' },
+];
+
+function StageDisplay({ stages, name }) {
+  return <div className="parts-dial" aria-live="polite" aria-atomic="true">
+    <svg viewBox="0 0 360 320" aria-hidden="true" fill="none">
+      <circle cx="180" cy="177" r="157" stroke="#383e42" strokeDasharray="2 5"/>
+      {Array.from({length:71}, (_, i) => <path key={i} d={i%10 ? 'M180 28v6' : 'M180 23v11'}
+        transform={'rotate(' + (-140 + i*4) + ' 180 177)'} stroke={i%10 ? '#626b70' : '#f6f7f7'} strokeWidth="1.5" />)}
+      {Array.from({length:7}, (_, i) => <circle key={i} cx="180" cy="177" r="127" pathLength="360"
+        stroke={i < stages ? 'var(--orange)' : '#3a4246'} strokeWidth="14" strokeDasharray="37 323"
+        transform={'rotate(' + (131.5 + 40*i) + ' 180 177)'} />)}
+      <circle cx="180" cy="177" r="111" stroke="#454a4d"/>
+      <path d="M166 72h28l-14 8Z" fill="#d5dadd"/>
+    </svg>
+    <strong>{stages}<small> stages</small></strong>
+    <span>{name}</span>
+  </div>;
+}
+
+function DrySump() {
+  const [choice, setChoice] = useState(oilOptions[0]);
+  return <section className="parts-feature" id="dry-sump" aria-labelledby="sump-name">
+    <div className="shell parts-layout">
+      <div className="parts-info">
+        <p className="parts-kicker">03 / Lubrication</p>
+        <h2 id="sump-name">Dry sump oil system</h2>
+        <p>We’re developing two configurations. The naturally aspirated setup uses six stages. The turbo version uses seven.</p>
+        <div className="parts-choices" role="group" aria-label="Choose your engine setup">
+          {oilOptions.map(option => <button type="button" key={option.stages}
+            aria-pressed={option === choice} onClick={() => setChoice(option)}>
+            {option.name}<span>{option.stages} stages</span>
+          </button>)}
+        </div>
+      </div>
+      <StageDisplay {...choice} />
+      <Notify product={choice.stages + '-stage dry sump oil system (' + choice.name.toLowerCase() + ')'} />
+    </div>
+  </section>;
+}
+
+export function ProductShowcase({ children }) {
+  return <div className="parts-page" id="new-products">
+    <header className="parts-hero">
+      <div className="shell">
+        <div className="parts-art"><Shot photo={itbs[2]} first sizes="(max-width: 700px) 100vw, 80vw"/></div>
+        <div className="parts-head">
+          <p className="work-label">EFItrix development</p>
+          <h1>New <em>products</em></h1>
+          <p>A throttle for every cylinder. A coil for every plug. And two dry sump systems built around how you make power.</p>
+          <div className="parts-status"><i aria-hidden="true"/>Testing planned for 2027</div>
+          <small>Availability depends on test results.</small>
+        </div>
+      </div>
+    </header>
+    <nav className="parts-nav" aria-label="New products">
+      <div className="shell">
+        <a href="#viper-itb"><span>01</span>Individual throttle bodies<b aria-hidden="true">↓</b></a>
+        <a href="#viper-covers"><span>02</span>Billet valve covers<b aria-hidden="true">↓</b></a>
+        <a href="#dry-sump"><span>03</span>Dry sump oil system<b aria-hidden="true">↓</b></a>
+      </div>
+    </nav>
+    <ProductGallery id="viper-itb" number="01" title="Individual throttle bodies" photos={itbs}
+      details={[
+        'Two banks of five velocity stacks sit between the fuel rails.',
+        'The runners, flanges and individual throttle bodies laid out before assembly.',
+        'A close look at the throttle plates and linkage with two stacks in place.',
+        'The curved entry of each stack leads into its own throttle body.',
+      ]}>
+      Our Gen 3 Viper intake gives each of the V10’s cylinders its own throttle plate, machined runner and curved velocity stack. A separate fuel rail feeds each bank.
+    </ProductGallery>
+    <ProductGallery id="viper-covers" number="02" title="Billet valve covers" photos={covers}
+      details={[
+        'Five coil mounting pads run along the top of the CNC-machined cover.',
+        'An ignition coil mounted directly to the end pad.',
+        'The perforated breather plate sits in a machined recess.',
+        'The underside shows how the baffle attaches inside the cover.',
+      ]}>
+      We machined five coil mounts into each Gen 3 Viper cover for coil-on-plug ignition. A recessed breather plate sits above an internal baffle.
+    </ProductGallery>
+    <DrySump />
+    <section className="shell parts-support">
+      <p className="parts-kicker">Additional services</p>
+      <h2>Parts &amp; build support</h2>
+      {children}
+    </section>
+  </div>;
 }
