@@ -10,7 +10,7 @@ function DynoStart({ remote }) {
   const [option, setOption] = useState(3);
   const href = requestLink(remote ? 2 : option).replace('#', '&appointment=1#');
   return <>
-    <p>Choose a preferred date, enter your build and confirm the vehicle is ready. We’ll review everything together before confirming your session.</p>
+    <p>Preview a time request. Once EFItrix approves, a $100 deposit or waiver code confirms your session. Your build sheet is due 72 hours before tuning.</p>
     {!remote && <label>Dyno preference
       <select value={option} onChange={event=>setOption(Number(event.target.value))}>
         <option value="3">Help me choose</option>
@@ -18,7 +18,7 @@ function DynoStart({ remote }) {
         <option value="1">Mustang MD500 AWD</option>
       </select>
     </label>}
-    <a className="button primary" href={href}>Continue to build details <span aria-hidden="true">→</span></a>
+    <a className="button primary" href={href}>Schedule now <span aria-hidden="true">→</span></a>
   </>;
 }
 

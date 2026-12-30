@@ -18,11 +18,15 @@ test('intake inputs reach the registered form, including both halves of twin-cha
   });
 });
 
-test('dyno and remote scheduling route to the build sheet before a request can be sent', () => {
+test('dyno and remote scheduling route to approval before the build sheet', () => {
   const schedule=read('Schedule.jsx');
   assert.match(schedule,/tuning \? <DynoStart/);
   assert.match(schedule,/requestLink\(remote \? 2 : option\)/);
   assert.match(schedule,/appointment=1/);
+  const demo = read('BookingPreview.jsx');
+  assert.doesNotMatch(demo+build,/submitTuneRequest|fetch\(|localStorage|sessionStorage|data-netlify/);
+  assert.match(demo,/Approve time/);
+  assert.match(demo,/Complete build sheet/);
   assert.match(build,/data-step="3"/);
   for (const key of ['engine-healthy','leak-free','fresh-plugs','pressure-verified','oe-sensors','boost-leak-free']) {
     assert.ok(build.includes('<Check name="'+key+'">'));

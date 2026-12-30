@@ -5,7 +5,7 @@ export function formatDate(date, options = {dateStyle: 'full'}) {
   return new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', {timeZone: 'UTC', ...options});
 }
 
-export function Preference({ date, select, error }) {
+export function Preference({ date, select, error, available }) {
   const today = shopDate();
   const [month, setMonth] = useState((date || today).slice(0, 7));
   const step = offset => {
@@ -22,15 +22,15 @@ export function Preference({ date, select, error }) {
     <div className="pref-days">
       {['Su','Mo','Tu','We','Th','Fr','Sa'].map(day => <span key={day}>{day}</span>)}
       {monthCells(month).map((day, i) => day ?
-        <button type="button" key={day} disabled={day < today} onClick={() => select(day)}
+        <button type="button" key={day} disabled={day < today || (available && !available(day))} onClick={() => select(day)}
           aria-label={formatDate(day)} aria-pressed={day === date} aria-current={day === today ? 'date' : undefined}>{Number(day.slice(-2))}</button>
         : <span key={i} />)}
     </div>
     <input type="hidden" name="date" value={date} />
-    <div className="pref-summary">
+    {!available && <div className="pref-summary">
       <span aria-live="polite">{date ? formatDate(date) : 'Choose your preferred date'}</span>
       <label>Preferred time (ET, optional)<input type="time" name="time" /></label>
-    </div>
+    </div>}
     {error && <p role="alert">Choose a date today or later.</p>}
   </div>;
 }

@@ -1,8 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { submitTuneRequest, TUNE_FORM_NAME } from './tune-form.mjs';
+import React, { useRef, useState } from 'react';
+import { TUNE_FORM_NAME } from './tune-form.mjs';
 import { emailLink, inbox, tuningOptions, requestLink } from './site.mjs';
-import { Preference } from './Preference.jsx';
-import { shopDate } from './scheduling.mjs';
+import BookingPreview from './BookingPreview.jsx';
 import './request-tune.css';
 
 const options = [
@@ -45,10 +44,9 @@ function Hardware({ id, label }) {
   </>;
 }
 
-function BuildSheet({ service, contact, setContact, status, appointment, send }) {
+function BuildSheet({ service, customer, timeframe, send, pause }) {
   const [step, setStep] = useState(0);
-  const [date, setDate] = useState('');
-  const [dateError, setDateError] = useState(false);
+  const [contact, setContact] = useState('Email');
   const [build, setBuild] = useState('');
   const [ecu, setECU] = useState('');
   const [inj, setInj] = useState('');
@@ -56,8 +54,6 @@ function BuildSheet({ service, contact, setContact, status, appointment, send })
   const [nitrous, setNitrous] = useState('');
   const [pressure, setPressure] = useState('');
   const title = useRef(null);
-  const calendar = useRef(null);
-  const sending = status === 'sending';
   const turbo = ['Turbocharged', 'Twin-charged'].includes(induction);
   const blower = ['Supercharged', 'Centrifugal supercharger', 'Twin-charged'].includes(induction);
   const remote = service === tuningOptions[2];
@@ -74,11 +70,8 @@ function BuildSheet({ service, contact, setContact, status, appointment, send })
 
   function advance(event) {
     event.preventDefault();
-    if (!service || sending) return;
+    if (!service) return;
     const form = event.currentTarget;
-    if (appointment && (!date || date < shopDate())) {
-      setDateError(true); jump(0, calendar.current); return;
-    }
     // Validate earlier panels again before sending and reveal any field needing attention.
     for (let i = 0; i <= step; i++) {
       for (const field of form.querySelector('[data-step="' + i + '"]').elements) {
@@ -91,15 +84,14 @@ function BuildSheet({ service, contact, setContact, status, appointment, send })
     }
     if (!last) { jump(step + 1); return; }
     const data = new FormData(form);
-    if (appointment) data.set('timeframe', 'Requested: ' + date + ' · ' + (data.get('time') || 'Flexible') + ' ET');
     send(data);
   }
 
-  return <form name={TUNE_FORM_NAME} method="POST" action="/__forms.html" data-netlify="true" netlify-honeypot="bot-field"
-    onSubmit={advance} noValidate aria-busy={sending}>
+  return <form method="post" onSubmit={advance} noValidate>
     <input type="hidden" name="form-name" value={TUNE_FORM_NAME} />
-    <input type="hidden" name="subject" value={'EFItrix ' + (appointment ? 'dyno appointment' : 'tuning inquiry') + ' - ' + service} />
-    <input type="hidden" name="source" value={appointment ? 'Scheduling / build sheet' : 'Request a Tune website preview'} />
+    <input type="hidden" name="subject" value={'EFItrix build sheet - ' + service} />
+    <input type="hidden" name="source" value="Appointment preview" />
+    <input type="hidden" name="timeframe" value={timeframe} />
     <input type="hidden" name="service" value={service} />
     <p hidden><label>Leave this field empty<input name="bot-field" tabIndex="-1" autoComplete="off" /></label></p>
     <div className="build-progress" ref={title} tabIndex="-1">
@@ -111,27 +103,22 @@ function BuildSheet({ service, contact, setContact, status, appointment, send })
     <div className="tune-details-layout">
       <div className="tune-form-panel">
         <p className="tune-required-note">All fields are required unless marked optional.</p>
-        <fieldset disabled={sending} data-step="0" hidden={step!==0}>
+        <fieldset data-step="0" hidden={step!==0}>
           <legend>Vehicle &amp; contact</legend>
-          {appointment && <div className="visit-panel build-calendar" tabIndex="-1" ref={calendar}>
-            <p>Request a date in Eastern time. We’ll confirm availability after reviewing your build.</p>
-            <Preference date={date} select={day=>{setDate(day); setDateError(false)}} error={dateError}/>
-          </div>}
           <div className="tune-fields">
-            <Field label="Vehicle year" name="year" type="number" min="1900" max={new Date().getFullYear()+2} inputMode="numeric" />
-            <Field label="Make" name="make" placeholder="Chevrolet" />
-            <Field label="Model & trim" name="model" placeholder="Corvette Z06" />
+            <Field label="Vehicle year" name="year" defaultValue={customer['year']} type="number" min="1900" max={new Date().getFullYear()+2} inputMode="numeric" />
+            <Field label="Make" name="make" defaultValue={customer['make']} placeholder="Chevrolet" />
+            <Field label="Model & trim" name="model" defaultValue={customer['model']} placeholder="Corvette Z06" />
             <Field label="Transmission & drivetrain" name="transmission" placeholder="6-speed manual, RWD" />
-            <Field label="Your name" name="name" autoComplete="name" maxLength={120} />
-            <Field label="Email address" name="email" type="email" autoComplete="email" maxLength={254} />
+            <Field label="Your name" name="name" defaultValue={customer['name']} autoComplete="name" maxLength={120} />
+            <Field label="Email address" name="email" defaultValue={customer['email']} type="email" autoComplete="email" maxLength={254} />
             <Field label="Preferred contact" name="contact-preference" choices={['Email','Phone']} value={contact} onChange={e=>setContact(e.target.value)}/>
-            <Field label="Phone number" name="phone" type="tel" pattern="(?=(?:[^0-9]*[0-9]){7,}).*" title="Include your area code." required={contact==='Phone'} autoComplete="tel" maxLength={40} />
+            <Field label="Phone number" name="phone" defaultValue={customer['phone']} type="tel" pattern="(?=(?:[^0-9]*[0-9]){7,}).*" title="Include your area code." required={contact==='Phone'} autoComplete="tel" maxLength={40} />
             <Field label="City / state or country" name="location" wide autoComplete="address-level2" required={false} />
-            {appointment && remote && <Field label="Dyno location, time zone, operator and logging software" name="remote-dyno" rows={2} wide />}
-            {!appointment && <Field label="Preferred timeframe" name="timeframe" wide required={false} />}
+            {remote && <Field label="Dyno location, time zone, operator and logging software" name="remote-dyno" defaultValue={customer['remote-dyno']} rows={2} wide />}
           </div>
         </fieldset>
-        <fieldset disabled={sending} data-step="1" hidden={step!==1}>
+        <fieldset data-step="1" hidden={step!==1}>
           <legend>Engine &amp; fuel</legend>
           <div className="tune-fields">
             <Field label="Engine & displacement" name="engine" placeholder="LT1 6.2 L"/>
@@ -151,7 +138,7 @@ function BuildSheet({ service, contact, setContact, status, appointment, send })
               hint={pressure.startsWith('Variable') ? 'Note the operating conditions and pressure range in Fuel system.' : 'Enter your verified base setting.'}/>
           </div>
         </fieldset>
-        <fieldset disabled={sending} data-step="2" hidden={step!==2}>
+        <fieldset data-step="2" hidden={step!==2}>
           <legend>Power adders &amp; modifications</legend>
           <div className="tune-fields">
             <Field label="Induction" name="induction" wide choices={['Naturally aspirated','Turbocharged','Supercharged','Centrifugal supercharger','Twin-charged']} value={induction} onChange={e=>setInduction(e.target.value)} hint="Choose twin-charged for a turbo and a supercharger together."/>
@@ -160,16 +147,16 @@ function BuildSheet({ service, contact, setContact, status, appointment, send })
             {blower && <Hardware id="supercharger" label="supercharger" />}
             <Field label="Nitrous installed?" name="nitrous" wide choices={['No','Yes']} value={nitrous} onChange={e=>setNitrous(e.target.value)} />
             {nitrous==='Yes' && <Field label="Nitrous system, shot size & stages" name="nitrous-details" wide />}
-            <Field label="Estimated horsepower" name="power-estimate" type="number" min="1" step="any" inputMode="decimal" />
+            <Field label="Estimated horsepower" name="power-estimate" defaultValue={customer['power-estimate']} type="number" min="1" step="any" inputMode="decimal" />
             <Field label="Power measured at" name="power-basis" choices={['Wheels (whp)','Crankshaft (hp)']} />
-            <Field label="Other modifications" name="modifications" rows={3} wide hint="Include intake, exhaust, boost, cam, sensors and any other changes. Enter “stock” or “none” if applicable." />
+            <Field label="Other modifications" name="modifications" defaultValue={customer['modifications']} rows={3} wide hint="Include intake, exhaust, boost, cam, sensors and any other changes. Enter “stock” or “none” if applicable." />
             <Field label="Goals & intended use" name="goals" rows={3} wide hint={service===tuningOptions[1] ? 'Include front and rear tire sizes for the MD500.' : remote ? 'Include your logging software and how you use the vehicle.' : 'How do you use the vehicle and what would you like to change?'} />
             <Field label="Symptoms, codes or other notes" name="current-issues" rows={2} wide required={false} />
           </div>
         </fieldset>
-        <fieldset disabled={sending} data-step="3" hidden={!last}>
+        <fieldset data-step="3" hidden={!last}>
           <legend>Vehicle readiness</legend>
-          <p className="tune-helper">Confirm only what you’ve verified. If something needs attention, <a className="inline-action" href="/contact" target="_blank" rel="noopener">contact EFItrix</a> before requesting a tune.</p>
+          <p className="tune-helper">Confirm only what you’ve verified. If something needs attention, <a className="inline-action" href="/contact" target="_blank" rel="noopener">contact EFItrix</a> before your session.</p>
           <div className="tune-fields">
             <Field label="Spark plug brand & part number" name="plug-number" wide />
             <Field label="Measured plug gap" name="plug-gap" type="number" min="0.0001" step="any" inputMode="decimal" />
@@ -182,13 +169,13 @@ function BuildSheet({ service, contact, setContact, status, appointment, send })
             <Check name="pressure-verified">I’ve checked fuel pressure and confirmed the {pressure.startsWith('Variable') ? 'supply reading' : 'base setting'} entered on the engine step.</Check>
           </div>
         </fieldset>
-        {status === 'error' && <div className="tune-error" role="alert"><strong>We couldn’t confirm receipt.</strong> Your entries are still here. Check with us at <a href={emailLink('Tuning request','tuning')}>{inbox.tuning}</a> before trying again.</div>}
         <div className="tune-send">
-          {last && <p>We’ll review your build before confirming a time. Sending a request doesn’t book a session.</p>}
+          {last && <p>Preview only. Your answers stay on this page.</p>}
+          <button type="button" className="tune-text-button" onClick={pause}>Save &amp; return to appointment</button>
           <div className="build-actions">
-            {step>0 && <button type="button" className="tune-text-button" disabled={sending} onClick={()=>jump(step-1)}>← Back</button>}
-            <button type="submit" className="tune-submit" disabled={sending}>
-              {sending ? 'Sending…' : last ? 'Send tuning request' : 'Next · ' + steps[step+1]} <span aria-hidden="true">→</span>
+            {step>0 && <button type="button" className="tune-text-button" onClick={()=>jump(step-1)}>← Back</button>}
+            <button type="submit" className="tune-submit">
+              {last ? 'Submit build sheet' : 'Next · ' + steps[step+1]} <span aria-hidden="true">→</span>
             </button>
           </div>
         </div>
@@ -214,72 +201,22 @@ function readService() {
 }
 
 export default function RequestTune() {
-  const [service, setService] = useState(readService);
-  const appointment = new URLSearchParams(location.search).get('appointment') === '1';
-  const [contact, setContact] = useState('Email');
-  const [status, setStatus] = useState('idle');
-  const pending = useRef(false);
-  const top = useRef(null);
-  const focusTop = () => requestAnimationFrame(()=>{
-    top.current?.focus({preventScroll:true});
-    top.current?.scrollIntoView({block:'start',behavior:'instant'});
-  });
-  useEffect(()=>{
-    const restore = () => { setService(readService()); focusTop(); };
-    addEventListener('popstate', restore);
-    return ()=>removeEventListener('popstate', restore);
-  },[]);
-  function navigate(url) {
-    if (pending.current) return;
-    history.pushState(null, '', url);
-    setService(readService());
-    setStatus('idle');
-    focusTop();
-  }
-  async function send(data) {
-    if (pending.current || status==='success') return;
-    pending.current=true;
-    setStatus('sending');
-    try {
-      await submitTuneRequest(data);
-      setStatus('success'); setContact('Email'); focusTop();
-    } catch { setStatus('error'); }
-    finally { pending.current=false; }
-  }
+  const service = readService();
+  const dyno = new URLSearchParams(location.search).get('appointment') === '1';
   return <div className="tune-page">
-    <section className="tune-shell build-head" id="tune-details" ref={top} tabIndex="-1">
-      {status==='success' ? <div className="tune-success" role="status">
-        <span className="tune-success-mark" aria-hidden="true">✓</span>
-        <h1>Request received</h1>
-        <p>We’ll review your build and contact you about timing and pricing. Please wait for appointment confirmation.</p>
-        <div className="tune-success-actions"><a className="tune-submit" href="/tuning-prep">View the tuning prep checklist →</a>
-          <button className="tune-text-button" type="button" onClick={()=>navigate('/request-tune')}>Start another request</button></div>
-      </div> : <>
-        <div hidden={!!service}>
-          <p className="tune-kicker">EFItrix / Tuning inquiries</p>
-          <h1>Request <span>a tune.</span></h1>
-          <p className="tune-lede">Choose a service to start your build sheet. We’ll need your vehicle details, modifications and readiness checks before we schedule a session.</p>
-          <div className="tune-options" id="tune-choices">{options.map((option,i)=>{
-            const href=appointment ? requestLink(i).replace('#','&appointment=1#') : requestLink(i);
-            return <a className="tune-option" key={option.value} href={href} onClick={event=>{
-              if(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-              event.preventDefault(); navigate(href);
-            }}>
-              <span className="tune-option-top">{option.detail}</span>
-              <strong>{option.title}</strong><span className="tune-option-copy">{option.text}</span>
-              <span className="tune-option-bottom">Start build sheet <span aria-hidden="true">→</span></span>
-            </a>;
-          })}</div>
-        </div>
-        <div hidden={!service}>
-          <p className="tune-kicker">EFItrix / {appointment ? 'Dyno appointment' : 'Tuning request'}</p>
-          <div className="tune-recap"><h1>Build <span>sheet.</span></h1>
-            <div><strong>{service}</strong>
-              <button type="button" className="tune-text-button" disabled={pending.current} onClick={()=>navigate('/request-tune'+(appointment?'?appointment=1':''))}>Change service</button>
-            </div>
-          </div>
-          <BuildSheet service={service} contact={contact} setContact={setContact} appointment={appointment} status={status} send={send} />
-        </div>
+    <section className="tune-shell build-head" id="tune-details">
+      {service ? <BookingPreview service={service} dyno={dyno} BuildSheet={BuildSheet}/> : <>
+        <p className="tune-kicker">EFItrix / Tuning inquiries</p>
+        <h1>Request <span>a tune.</span></h1>
+        <p className="tune-lede">Choose a service and request a time. Once we approve your session, a $100 deposit or waiver code secures your spot. Your build sheet is due 72 hours before tuning.</p>
+        <div className="tune-options" id="tune-choices">{options.map((option,i)=>
+          <a className="tune-option" key={option.value} href={requestLink(i)}>
+            <span className="tune-option-top">{option.detail}</span>
+            <strong>{option.title}</strong><span className="tune-option-copy">{option.text}</span>
+            <span className="tune-option-bottom">{i===3 ? 'Request a consultation' : 'Schedule now'} <span aria-hidden="true">→</span></span>
+          </a>
+        )}</div>
+        <p className="bp-note">Booking preview only · Try a sample appointment without sending email, making a payment or reserving shop time.</p>
       </>}
     </section>
     <section className="tune-contact tune-shell"><div><p className="tune-kicker">QUESTIONS ABOUT YOUR SETUP?</p><h2>Talk to EFItrix</h2></div><div><a href={emailLink('Build sheet question','tuning')}>{inbox.tuning} ↗</a><a href="tel:+14846331483">484-633-1483</a><p>Germansville, Pennsylvania</p></div></section>
