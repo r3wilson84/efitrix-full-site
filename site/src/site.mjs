@@ -39,3 +39,17 @@ export const titles = {
   '/dyno': 'Hub Dyno Waiver & AWD Paperwork',
   '/emissions': 'Emissions & Vehicle Use for Tuning',
 };
+
+export const platforms = [
+  { key:'viper', label:'Dodge Viper' },
+  { key:'corvette', label:'Corvette' },
+  { key:'ford', label:'Ford' },
+  { key:'other', label:'Other builds' },
+];
+
+export const quoteLink = (key = 'general') => '/schedule?quote=' + key + '#visit-panel';
+export function quoteFromSearch(search) {
+  const key = new URLSearchParams(search).get('quote');
+  if (key === 'general') return { label:'' };
+  return platforms.find(option => option.key === key);
+}

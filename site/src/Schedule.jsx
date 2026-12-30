@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { appointmentTypes, appointmentPayload, bookingPages, shopDate, validPreference, wantsDate } from './scheduling.mjs';
 import { windowLabel } from './shop-hours.mjs';
 import { formatDate, Preference } from './Preference.jsx';
-import { requestLink } from './site.mjs';
+import { requestLink, quoteFromSearch, platforms } from './site.mjs';
 import { submitTuneRequest } from './tune-form.mjs';
 import { inbox, emailLink } from './site.mjs';
 import './schedule.css';
@@ -24,7 +24,9 @@ function DynoStart({ remote }) {
 }
 
 export default function Schedule() {
-  const [kind, setKind] = useState(appointmentTypes[0]);
+  const [initialQuote] = useState(() => quoteFromSearch(window.location.search));
+  const [kind, setKind] = useState(() => initialQuote ? appointmentTypes.find(type => type.id === 'quote') : appointmentTypes[0]);
+  const [platform, setPlatform] = useState(initialQuote?.label || '');
   const [action, setAction] = useState('Reschedule');
   const [date, setDate] = useState('');
   const [notes, setNotes] = useState({});
@@ -58,7 +60,9 @@ export default function Schedule() {
     if (needsDate && (!date || date < shopDate() || !validPreference(date,event.currentTarget.elements.time.value))) {
       setStatus('date'); focusPanel(); return;
     }
-    const data = appointmentPayload(new FormData(event.currentTarget), kind);
+    const fields = new FormData(event.currentTarget);
+    if (quote && platform) fields.set('details', 'Build category: ' + platform + '\n' + fields.get('details'));
+    const data = appointmentPayload(fields, kind);
     pending.current = true;
     setStatus('sending');
     try {
@@ -96,7 +100,7 @@ export default function Schedule() {
         {tuning ? <DynoStart remote={kind.id === 'remote'} /> : status === 'done' ? <div className="visit-confirm" ref={notice} tabIndex="-1" role="status">
           <h3>Request received</h3>
           <p>{quote ? 'We’ll review the work and follow up by email about pricing.' : isChange ? 'Your current appointment stands until we confirm the change by email.' : 'We’ll check your request for ' + formatDate(date) + ' and follow up by email. Please wait for confirmation before making plans.'}</p>
-          <button type="button" className="button primary" onClick={() => { setDate(''); setStatus(''); setNotes({}); setAction('Reschedule'); focusPanel(); }}>Start another request</button>
+          <button type="button" className="button primary" onClick={() => { setDate(''); setStatus(''); setNotes({}); setAction('Reschedule'); setPlatform(''); focusPanel(); }}>Start another request</button>
         </div> : booking ? <>
           <p>{kind.note}</p>
           <a className="button primary" href={booking}>View available times →</a>
@@ -111,6 +115,12 @@ export default function Schedule() {
               <p className="visit-policy">All times are Eastern. These dates are preferences only. Your time is reserved once EFItrix confirms by email.</p>
               <Preference key={kind.id} date={date} select={day=>{setDate(day); setStatus('')}} error={status === 'date'} />
             </>}
+            {quote && initialQuote?.key && <label>Build category
+              <select value={platform} onChange={e=>setPlatform(e.target.value)}>
+                <option value="">Choose a category</option>
+                {platforms.map(item=><option key={item.key}>{item.label}</option>)}
+              </select>
+            </label>}
             <h3>Your details</h3>
             <div className="visit-fields">
               <label>Name<input name="name" autoComplete="name" maxLength={120} required pattern=".*\S.*" /></label>

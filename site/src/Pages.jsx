@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ShopPhoto, WorkGallery } from './ShopGallery.jsx';
 import Photo from './Photo.jsx';
-import { emailLink, fuelEmail, inbox, requestLink } from './site.mjs';
+import { emailLink, fuelEmail, inbox, requestLink, platforms, quoteLink } from './site.mjs';
 
 function Action({ href, children, primary = false }) {
   return <a className={primary ? 'button primary' : 'text-link'} href={href}>
@@ -35,54 +35,153 @@ function Next({ title = 'Ready to talk about your build?', children }) {
 }
 
 const tuningServices = [
-  ['hub', 'Hub dyno tuning', 'High-power builds', 'If the tires spin before the engine reaches full load, the pull tells us more about grip than power. Connecting directly to the hubs lets us repeat the run as we refine fuel and timing.', 'Request hub tuning'],
-  ['awd', 'AWD chassis dyno tuning', 'All-wheel drive', 'On the Mustang MD500, both axles drive rollers with the wheels installed. We can test how your car responds under load. Send us your drivetrain and tire sizes so we can check fit before you make the trip.', 'Request AWD tuning'],
-  ['remote', 'Remote tuning', 'At your location', 'A stumble that only happens on a warm restart can be hard to reproduce in the shop. Tell us when it happens. We’ll check ECU compatibility, walk you through logging and review the data with you.', 'Request remote tuning'],
+  ['hub', 'Hub dyno tuning', '4–5 hours', 'High-power builds', 'We connect directly to the driven hubs so tire slip won’t skew a pull. That gives us a repeatable way to refine fueling and ignition under load.', 'Request hub tuning'],
+  ['awd', 'AWD chassis dyno', '4–5 hours', 'All-wheel drive', 'On our Mustang MD500, both axles turn rollers with the wheels installed. Send your drivetrain and tire sizes so we can confirm fitment.', 'Request AWD tuning'],
+  ['remote', 'Remote tuning', '90 minutes', 'At your location', 'We check ECU and software compatibility, walk you through data logging and review revisions with you. Tell us when the issue shows up so we can find it in the log.', 'Request remote tuning'],
 ];
+
+function TuningIcon({ kind }) {
+  return <svg viewBox="0 0 64 48" height="48" width="64" fill="none" strokeWidth="2" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    {kind === 'hub' ? <>
+      <path d="M18 41H7V9h11m17 0h12l10 9v13L47 41H35M7 15h6M7 21h5M7 27h5M7 33h6M51 17v16"/>
+      <circle cx="26" cy="25" r="19" fill="#191c1f"/><circle cx="26" cy="25" r="13" stroke="var(--orange)"/>
+      <circle cx="26" cy="25" r="5"/>{[0,72,144,216,288].map(angle=><circle key={angle} cx="26" cy="16" r="1" stroke="var(--orange)" transform={'rotate('+angle+' 26 25)'}/>)}
+    </> : kind === 'awd' ? <>
+      {[5,30].map(y=><g key={y}>
+        <rect x="10" y={y} width="10" height="14" rx="2"/><rect x="44" y={y} width="10" height="14" rx="2"/>
+        <path d={'M20 '+(y+7)+'h24'} stroke="var(--orange)"/>
+        <circle cx="32" cy={y+7} r="4" fill="#191c1f" stroke="var(--orange)"/>
+      </g>)}
+      <path d="M32 16v17" stroke="var(--orange)"/><path d="M14 23v3m36-3v3M25 3h14M25 46h14"/>
+    </> : <>
+      <rect x="8" y="6" width="48" height="30" rx="3"/><path d="M3 40h58l-3 4H6Z"/>
+      <path d="M15 26h6l4-10 7 14 5-12 3 5h9" stroke="var(--orange)"/>
+    </>}
+  </svg>;
+}
 
 function shopInquiry(subject, part, detail, type = 'general') {
   return emailLink(subject + ' inquiry', type, `Name and contact info:\nVehicle and engine:\n${part}:\n${detail}:\nQuestions or goals:\n`);
 }
 
-export function Services() {
-  return <>
-    <section className="shell shop-lead service-lead">
-      <div>
-        <p className="eyebrow">EFItrix / Services</p>
-        <h1>Tuning &amp; development</h1>
-        <p>Does it stumble pulling out of the driveway? Does the power fall off at the top of a gear? Tell us where you feel it. That’s where we start looking in the data.</p>
-        <a className="text-link" href={requestLink(3)}>Help me choose a tuning service <span aria-hidden="true">→</span></a>
-      </div>
-      <figure className="shop-scene"><ShopPhoto id="c6z-lingenfelter" first />
-        <figcaption>2008 Lingenfelter Corvette Z06 · 700 whp on motor alone</figcaption>
-      </figure>
-    </section>
+const projectGuides = {
+  viper: {
+    image:'viper-9l', caption:'9.0 L Gen 5 Viper · MoTeC M150',
+    title:'Viper V10 development',
+    copy:'For a naturally aspirated V10, we look at how the heads and intake work together across the RPM range. For a turbo build, we also plan fuel delivery, boost control and engine protection.',
+    links:[['Head & manifold porting','#airflow'],['Standalone ECU setup','#ecu'],['Viper prototypes','/new-products']],
+  },
+  corvette: {
+    image:'c6z-lingenfelter', caption:'2008 Lingenfelter Z06 · 700 whp on motor',
+    title:'C6 & C7 Corvette builds',
+    copy:'A cammed C6 and a supercharged C7 Z06 ask different things of the calibration. We can work through idle quality and part-throttle response, check fuel delivery and refine the tune under load.',
+    links:[['Hub dyno tuning','#hub'],['Fuel system review','#fuel'],['Engine assembly','#build']],
+  },
+  ford: {
+    image:'f150-whipple', caption:'2021 F-150 · 3.0 L Whipple · 1,070 whp on the stock engine',
+    title:'Mustang & F-150 builds',
+    copy:'Planning a blower upgrade or refining an existing setup? Tell us the supercharger, pulley combination, fuel and drivetrain. We’ll review fuel capacity, torque control and the right dyno for the job.',
+    links:[['Compare tuning options','#tuning'],['ECU diagnostics','#ecu'],['Injector testing','#fuel']],
+  },
+  other: {
+    image:'chevy-ss', caption:'Supercharged Chevrolet SS · 1,200 whp',
+    title:'Swaps & custom combinations',
+    copy:'Start with the engine, controller and how you’ll use the car. We’ll help you sort out compatibility, choose supporting hardware and plan the first startup through final calibration.',
+    links:[['Engine development','#build'],['ECU support','#ecu'],['Track support','#track']],
+  },
+};
+
+function PlatformGuide() {
+  const [selected, setSelected] = useState(platforms[0]);
+  const project = projectGuides[selected.key];
+  return <section id="platforms" className="sv-platforms" aria-labelledby="sv-plan-title">
     <div className="shell">
-      <nav className="shop-jumps" aria-label="Services">
-        <a href="#tuning">Tuning options</a><a href="#airflow">Porting</a>
-        <a href="#ecu">Diagnostics</a><a href="#fuel">Injectors</a>
-        <a href="#build">Engine builds</a><a href="#track">Track support</a>
-      </nav>
+      <div className="sv-head">
+        <h2 id="sv-plan-title">What are you building?</h2>
+        <div className="sv-picker" role="group" aria-label="Choose a vehicle">
+          {platforms.map(item => <button key={item.key} type="button" onClick={()=>setSelected(item)}
+            aria-controls="sv-project" aria-pressed={item.key === selected.key}>{item.label}</button>)}
+        </div>
+      </div>
+      <div className="sv-project" id="sv-project" aria-live="polite">
+        <figure key={project.image}>
+          <ShopPhoto id={project.image} />
+          <figcaption>{project.caption}</figcaption>
+        </figure>
+        <div>
+          <p className="work-label">Build planning</p>
+          <h3>{project.title}</h3><p>{project.copy}</p>
+          <div className="sv-options">{project.links.map(([label,href])=>
+            <Action key={label} href={href}>{label}</Action>)}</div>
+          <Action primary href={quoteLink(selected.key)}>Request a build quote</Action>
+        </div>
+      </div>
     </div>
-    <div className="shell page-body services-body">
-      <h2 id="tuning">Where should we tune your car?</h2>
-      <div className="service-options">{tuningServices.map(([id, name, use, detail, action], i) =>
-        <section id={id} key={id}>
-          <p className="eyebrow">{use}</p><h3>{name}</h3>
-          <p>{detail}</p><Action href={requestLink(i)}>{action}</Action>
-        </section>
-      )}</div>
-      <div className="page-links"><Action href="/equipment#dynos">Compare the dynos</Action><Action href="/tuning-prep">Tuning prep checklist</Action></div>
+  </section>;
+}
+
+export function Services() {
+  return <div className="sv-page">
+    <header className="sv-lead">
+      <div className="shell">
+        <div className="sv-art"><img src="/shop/camaro-ls3.jpg" alt="Burgundy 1968 Camaro with its rear hub connected to the EFItrix dyno" width="1672" height="941" /></div>
+        <div className="sv-intro">
+          <p className="work-label">EFItrix / Germansville, PA</p>
+          <h1>Performance <em>services</em></h1>
+          <p>From cylinder head porting to the final dyno pull, we build and tune around the way you drive.</p>
+          <div className="page-links">
+            <Action primary href={quoteLink()}>Request a quote</Action>
+            <a className="text-link" href="#platforms">Plan your build <span aria-hidden="true">↓</span></a>
+          </div>
+        </div>
+        <p className="sv-caption">1968 Camaro <span>/</span> LS3 stroker</p>
+      </div>
+    </header>
+    <nav aria-label="Service categories" className="sv-nav">
+      <div className="shell">
+        <a href="#tuning">Tuning</a>
+        <a href="#airflow">Porting</a>
+        <a href="#ecu">ECU diagnostics</a>
+        <a href="#fuel">Fuel systems</a>
+        <a href="#build">Engine builds</a>
+        <a href="#track">Track support</a>
+      </div>
+    </nav>
+    <section className="shell sv-tuning" id="tuning" aria-labelledby="sv-tuning-title">
+      <div className="sv-head">
+        <h2 id="sv-tuning-title">Tuning options</h2>
+        <Action href={requestLink(3)}>Get a 15-minute consultation</Action>
+      </div>
+      <div className="sv-grid">
+        {tuningServices.map(([id,name,time,use,detail,action],i)=>
+          <section key={id} id={id}>
+            <div className="sv-symbol"><TuningIcon kind={id}/><span>{time}</span></div>
+            <h3>{name}</h3><strong>{use}</strong>
+            <p>{detail}</p>
+            <Action href={requestLink(i)}>{action}</Action>
+          </section>)}
+      </div>
+      <div className="sv-resources">
+        <Action href="/equipment#dynos">Compare the dynos</Action>
+        <Action href="/tuning-prep">Tuning prep checklist</Action>
+        <Action href={requestLink(2).replace('#','&appointment=1#')}>Schedule a remote dyno session</Action>
+      </div>
+    </section>
+    <PlatformGuide />
+    <section className="shell page-body sv-shop" id="shop-services" aria-labelledby="shop-services-title">
+      <div className="sv-head"><h2 id="shop-services-title">Shop &amp; track services</h2>
+        <Action href="/our-work">See our work</Action>
+      </div>
       <Rows entries={[
-        ['airflow', 'Airflow & cylinder heads', 'A bigger port isn’t always a better match for your cam. We check intake and exhaust flow through the lift range on our SuperFlow SF-600. Send us the head casting, cam specs and intended RPM range so we can talk through your combination.', 'Email us about porting', shopInquiry('Porting and airflow', 'Cylinder head or intake', 'Cam specs and RPM range')],
+        ['airflow', 'Airflow & cylinder heads', 'We port cylinder heads and intake manifolds, then check airflow across the valve lift range on our SuperFlow SF-600. Send us the head casting, cam specs and intended RPM range so we can talk through your combination.', 'Email us about porting', shopInquiry('Porting and airflow', 'Cylinder head or intake', 'Cam specs and RPM range')],
         ['ecu', 'ECU strategy & diagnostics', 'When the throttle closes mid-pull, we look at what the driver requested, what the ECU allowed and which limit came into play. We work with factory controls and standalone systems including MoTeC, Haltech, FuelTech and Holley on torque management, boost control, flex fuel and engine protection.', 'Email us about ECU support', shopInquiry('ECU support', 'ECU and software', 'When the issue occurs', 'tuning')],
         ['fuel', 'Injectors & fuel systems', 'One cylinder running lean can be a fuel delivery problem. We check injector flow and spray patterns side by side and review pump and injector capacity for the fuel you plan to run.', 'Email us about injector service', shopInquiry('Injector service', 'Injector part number and quantity', 'Current and planned fuel')],
-        ['build', 'Engine & race car development', 'The gearing, fuel and way you use the car all influence where the engine needs to make torque. We plan around that RPM range, from component selection and rotating assembly balancing through assembly and calibration.', 'Email us about a build', shopInquiry('Engine build', 'Current parts', 'Intended use and timeframe')],
+        ['build', 'Engine builds & race car development', 'The gearing, fuel and way you use the car all influence where the engine needs to make torque. We plan around that RPM range, from component selection and rotating assembly balancing through assembly and calibration.', 'Email us about a build', shopInquiry('Engine build', 'Current parts', 'Intended use and timeframe')],
         ['track', 'Track & competition support', 'If the car falls flat coming out of the same corner every lap, tell us which corner and which gear. We can line up the driver’s notes with the logs, compare sessions and plan a change for the next outing.', 'Email us about track support', shopInquiry('Track support', 'Event and date', 'ECU and logging equipment')],
       ]} />
-      <Next title="Want to see the work?"><Action primary href="/our-work">Explore our work</Action><Action href="/contact">Contact EFItrix</Action></Next>
-    </div>
-  </>;
+      <Next title="Ready to plan the next step?"><Action primary href={quoteLink()}>Request a quote</Action><Action href="/schedule">Schedule an appointment</Action></Next>
+    </section>
+  </div>;
 }
 
 export function Equipment() {
