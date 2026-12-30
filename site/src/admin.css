@@ -181,3 +181,23 @@ body:has(.sd-dialog[open],.sd-embedded[open]){overflow:hidden}
  .sd :is(input,textarea,select){font-size:16px}
  .sd-brand span{font-size:10px;letter-spacing:1px}
 }
+
+.sd.sd-signin{display:grid;grid-template-columns:minmax(0,448px);place-content:center;min-height:100dvh;padding:22px;background:radial-gradient(ellipse at top,#18232b 0%,#0c1013 72%)}
+.sd-signin img{width:190px;margin:0 auto 26px;display:block}
+.sd-signin .sd-panel{padding:clamp(23px,5vw,36px);border-top:3px solid var(--sd-orange);box-shadow:0 23px 64px #0005}
+.sd-signin h1{margin:12px 0 10px;font:700 40px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.sd-signin small{letter-spacing:.14em;font-weight:600;color:var(--sd-orange);font-size:12px}
+.sd-signin p{color:#c1cbd1;line-height:1.55;margin:16px 0}
+.sd-signin p[role]{color:#f3c39e}
+.sd-signin .sd-primary{width:100%;margin-top:8px;justify-content:space-between}
+.sd-signin section>a{border:none;color:#b5c1c9;margin:14px auto 0;display:flex;width:fit-content}
+.sd .sd-retry{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 18px;color:#bbc6cf}
+.sd .sd-retry span{flex:1 1 180px}
+.sd .sd-retry strong{color:#80dbc1}
+.sd .sd-retry button,.sd .sd-retry a{font-size:14px}
+.sd-dialog .sd-record-head small{overflow-wrap:anywhere}
+.sd .sd-data dd{overflow-wrap:anywhere}
+.sd .sd-blocks{padding:14px 18px;color:#c5cfd6}
+.sd .sd-blocks p{margin:8px 0}
+.sd .sd-dialog .sd-message{flex-wrap:wrap;margin:6px 12px}
+.sd .sd-dialog footer{flex-wrap:wrap}

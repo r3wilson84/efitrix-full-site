@@ -2,7 +2,7 @@ import { shopDate } from './scheduling.mjs';
 import { slotStart, depositFor, demoCode } from './booking-preview.mjs';
 
 export const statuses = {
-  pending:'Pending review', offered:'Time offered', approved:'Deposit due',
+  expired:'Hold expired',pending:'Pending review', offered:'Time offered', approved:'Deposit due',
   confirmed:'Confirmed', completed:'Completed', declined:'Declined', cancelled:'Cancelled'
 };
 export const initialHours = { open:9, close:17, duration:2, blocked:[] };
@@ -21,7 +21,7 @@ export const filters = {
   'Awaiting deposit':r=>r.status==='approved',
   'Time offered':r=>r.status==='offered',
   'Completed':r=>r.status==='completed',
-  'Closed':r=>['cancelled','declined'].includes(r.status)
+  'Closed':r=>['cancelled','declined','expired'].includes(r.status)
 };
 export function offsetDay(day, delta) {
   return new Date(Date.parse(day+'T12:00Z')+delta*86400000).toISOString().slice(0,10);
@@ -89,9 +89,11 @@ export function seeded(incoming, today=shopDate()) {
 }
 
 export function canBook(time, rows, hours, id) {
+  const overlaps=(start,end)=>time < end && start < time+hours.duration*3600000;
   return !hours.blocked.includes(shopDate(new Date(time))) &&
-    !rows.some(r=>r.id!==id && ['confirmed','approved','offered'].includes(r.status) &&
-       Math.abs(time-r.start)<hours.duration*3600000);
+    !(hours.busy||[]).some(b=>b.id!==id && overlaps(b.start,b.end)) &&
+    !rows.some(r=>r.id!==id && [r.booked,...(['confirmed','approved','offered'].includes(r.status)?[r]:[])]
+      .some(slot=>slot && overlaps(slot.start,slot.start+(slot.duration||hours.duration)*3600000)));
 }
 export function alternatives(day, record, rows, hours, now=Date.now()) {
   if(!day || !Number.isFinite(Date.parse(day+'T12:00Z')) || [0,6].includes(new Date(day+'T12:00Z').getUTCDay())) return [];

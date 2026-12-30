@@ -13,7 +13,7 @@ import { Services, Equipment, Work, Contact, About, Prep, Waiver, Emissions, Not
 import Schedule from './Schedule.jsx';
 
 const routes = {
-  '/admin': React.lazy(()=>import('./Admin.jsx')),
+  '/admin': React.lazy(()=>import('./PrivateShop.jsx')),
   '/schedule': Schedule,
   '/': Home, '/services': Services, '/equipment': Equipment, '/new-products': ProductsSection,
   '/our-work': Work, '/about': About, '/contact': Contact, '/request-tune': RequestTune,
