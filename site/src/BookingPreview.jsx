@@ -278,7 +278,9 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
       <BuildSheet customer={customer} service={remote?tuningOptions[2]:label} timeframe={when(start)} pause={()=>r?view():go('details')}
         send={data=>r?change('sheet',{sheet:Object.fromEntries(data)}):request(Object.fromEntries(data))}/>
     </div>}
-    {page==='checks'&&<BuildSheet customer={customer} service={label} readinessFor={sheet} timeframe={when(start)} pause={view}
-      send={data=>change('checks',{sheet:Object.fromEntries(data)})}/>}
+    {r?.status==='confirmed'&&r.delivered&&!r.ready&&<div hidden={page!=='checks'}>
+      <BuildSheet customer={customer} service={label} readinessFor={sheet} timeframe={when(start)} pause={view}
+      send={data=>change('checks',{sheet:Object.fromEntries(data)})}/>
+    </div>}
   </div>;
 }

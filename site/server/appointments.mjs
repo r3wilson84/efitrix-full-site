@@ -105,7 +105,10 @@ export function transition(state,input,now=Date.now()){
   const r=action==='request'?customerRow(input):state.rows.find(row=>row.id===id);
   check(r,'Appointment not found.',404);
   const is=(...allowed)=>check(allowed.includes(r.status),'The appointment has changed. Refresh to review it.',409);
-  const slot=(data,lead=true)=>getSlot(data,now,r.consultation,state.hours,state.rows,r.id,lead);
+  // Recheck the entire interval originally requested or offered. The default
+  // length may have changed since then. Only new time choices use today's default.
+  const slot=(data,lead=true)=>getSlot(data,now,r.consultation,
+    data===r ? {...state.hours,duration:r.duration} : state.hours,state.rows,r.id,lead);
   const confirm=()=>{r.status='confirmed';r.holdUntil=null;r.booked=null};
   let operation=null,description;
   switch(action){

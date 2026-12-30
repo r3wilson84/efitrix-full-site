@@ -23,7 +23,11 @@ const clock = new Intl.DateTimeFormat('en-US', {
 // elapsed hours so the paperwork deadline stays correct across DST changes.
 export function slotStart(day, h) {
   const midday = Date.parse(day + 'T12:00:00Z');
-  return midday + (h - Number(clock.format(midday))) * hour;
+  // Eastern midnight can have a different offset from noon on DST Sundays.
+  // Use the previous evening's offset for the first two hours of the day.
+  const reference = h < 2 ? midday - 12 * hour : midday;
+  const localHour = Number(clock.format(reference)) - (h < 2 ? 24 : 0);
+  return reference + (h - localHour) * hour;
 }
 
 export function when(time) {

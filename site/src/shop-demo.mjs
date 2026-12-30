@@ -12,6 +12,7 @@ export const vehicle = r => [r.year,r.make,r.model].join(' ');
 export const active = r => ['pending','offered','approved','confirmed'].includes(r.status);
 export const needsFile = r => active(r) && r.baseFile && !r.delivered;
 export const needsSheet = r => r.status==='confirmed' && !r.consultation && !r.sheet;
+export const needsChecks = r => r.status==='confirmed' && !!r.baseFile && !!r.delivered && !r.ready;
 export const filters = {
   'All appointments':()=>true,
   'Pending approval':r=>r.status==='pending',

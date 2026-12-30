@@ -36,7 +36,8 @@ export default function Record({r,rows,hours,page,close,change,decide,open,codes
   const [code,setCode]=useState('');
   const [notice,setNotice]=useState('');
   const current=false;
-  const available=canBook(r.start,rows,hours,r.id) && r.start>Date.now()+(r.consultation?0:72*3600000);
+  const available=r.hour>=hours.open && r.hour+r.duration<=hours.close &&
+    canBook(r.start,rows,{...hours,duration:r.duration},r.id) && r.start>Date.now()+(r.consultation?0:72*3600000);
   const slots=mode==='offer'?alternatives(day,r,rows,hours):[];
   useEffect(()=>{
     const el=dialog.current;

@@ -57,11 +57,6 @@ async function schedule(db,owner,input,cfg){
   }
   const guarded=['slots','request','approve','offer','accept','pay','waive','reschedule'];
   if(guarded.includes(input.action))check(linked&&!error,error||'Connect your test calendar first.',503);
-  if(input.action==='slots'){
-    check(services.includes(input.service));
-    const times=availability({...state,hours:{...state.hours,busy}},now,noDeposit(input.service));
-    return json({times,version:owner.version});
-  }
   let result,version=owner.version;
   if(write){
     if(['hours','codes'].includes(input.action))settings(state,input);
@@ -77,6 +72,11 @@ async function schedule(db,owner,input,cfg){
   if(write||expired.length){
     version++;
     await db.query('UPDATE shop_owner SET hours=$1,codes=$2,version=$3 WHERE singleton',[state.hours,JSON.stringify(state.codes),version]);
+  }
+  if(input.action==='slots'){
+    check(services.includes(input.service));
+    const times=availability({...state,hours:{...state.hours,busy}},now,noDeposit(input.service));
+    return json({times,version});
   }
   return {state,version,linked,busy,error,changed:result?.r.id,description:result?.description,flush:!!result?.operation};
 }

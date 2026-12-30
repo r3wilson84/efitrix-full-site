@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { shopDate, monthCells } from './scheduling.mjs';
 import { when, dueAt, slotStart } from './booking-preview.mjs';
-import { statuses, dateLabel, timeLabel, stamp, vehicle, filters, needsFile, needsSheet,
+import { statuses, dateLabel, timeLabel, stamp, vehicle, filters, needsFile, needsSheet, needsChecks,
   paymentLabel, active } from './shop-demo.mjs';
 import { shopCall } from './shop-api.mjs';
 import Record from './ShopRecord.jsx';
@@ -82,7 +82,7 @@ function List({rows,open,page}) {
       <span>{r.service}<small className={r.baseFile?'sd-warm':''}>{r.baseFile?'Startup file':r.consultation?'Consultation':'Standard'}</small></span>
       <span>{dateLabel(r.start)}<small>{timeLabel(r.start)}</small></span>
       <span>{home||page==='Payments'?paymentLabel(r):
-        page==='Build sheets'?r.sheet?'Submitted':r.status==='pending'?'After booking':'Pending':
+        page==='Build sheets'?needsChecks(r)?'Checks pending':r.sheet?'Submitted':!active(r)?statuses[r.status]:r.status==='pending'?'After booking':'Pending':
         page==='Calibration files'?r.delivered?'Delivered':r.received?'Received':'Awaiting file':
         <em className={'sd-status '+r.status}>{statuses[r.status]}</em>}</span>
       <Icon name="arrow"/>
@@ -103,6 +103,9 @@ function Settings({hours,save}) {
         </select></label>)}<button className="sd-primary">Save hours</button></div>
       <p role="status">{message}</p>
     </form>
+    <h2>Google Calendar</h2>
+    <p>Personal events marked busy block overlapping times. Only confirmed bookings appear on EFItrix Appointments · Preview 1. Use the dashboard to move or cancel a booking so both schedules stay in sync.</p>
+    <p>While Google is in testing mode, use Reconnect Google above every seven days. If the calendar check fails, new bookings pause until access returns.</p>
     <h2>Blocked dates</h2><p>Existing requests stay visible. Resolve any conflicts before approving them.</p>
     <form className="sd-flex" onSubmit={e=>{e.preventDefault();save({...hours,blocked:[...new Set([...hours.blocked,date])].sort()});setDate('')}}>
       <label>Date<input required type="date" min={shopDate()} value={date} onChange={e=>setDate(e.target.value)}/></label><button>Block date</button>
@@ -220,9 +223,9 @@ export default function Admin({initial}) {
             </section>
           </div>
           <section className="sd-panel sd-follow"><header><h2>Follow-up</h2></header>
-            {ordered.filter(r=>['approved','offered'].includes(r.status)||needsSheet(r)||needsFile(r)&&r.status==='confirmed').map(r=>
+            {ordered.filter(r=>['approved','offered'].includes(r.status)||needsSheet(r)||needsChecks(r)||needsFile(r)&&r.status==='confirmed').map(r=>
               <button className="sd-line" key={r.id} onClick={()=>open(r)}><strong>{r.name}</strong><span>{r.model}</span>
-                <span>{needsSheet(r)?'Build sheet due '+dateLabel(dueAt(r.start)):r.status==='confirmed'?(r.received?'Prepare startup file':'Waiting on ECU file'):r.status==='approved'?'Deposit due '+when(r.holdUntil):'Waiting on customer'}</span><Icon name="arrow"/></button>)}
+                <span>{needsChecks(r)?'Waiting on readiness checks':needsSheet(r)?'Build sheet due '+dateLabel(dueAt(r.start)):r.status==='confirmed'?(r.received?'Prepare startup file':'Waiting on ECU file'):r.status==='approved'?'Deposit due '+when(r.holdUntil):'Waiting on customer'}</span><Icon name="arrow"/></button>)}
           </section>
         </>:page==='Calendar'?<Calendar rows={rows} hours={hours} open={open}/>:
         page==='Settings'?<Settings hours={hours} save={value=>run('hours',{value})}/>:

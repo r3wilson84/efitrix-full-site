@@ -185,8 +185,8 @@ function BuildSheet({ service, customer, timeframe, send, pause, readinessFor })
           </div>
         </fieldset>}
         <div className="tune-send">
-          {last && <p>Preview only. Use fictional details. Signed-in test requests are saved.</p>}
-          <button type="button" className="tune-text-button" onClick={pause}>{startup ? 'Edit appointment details' : 'Save & return to appointment'}</button>
+          <p>Use fictional details only. Signed-in tests save on submission. Leaving or refreshing this page clears unfinished work.</p>
+          <button type="button" className="tune-text-button" onClick={pause}>{startup ? 'Edit appointment details' : 'Return to appointment'}</button>
           <div className="build-actions">
             {step>first && <button type="button" className="tune-text-button" onClick={()=>jump(step-1)}>← Back</button>}
             <button type="submit" className="tune-submit">

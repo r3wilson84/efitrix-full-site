@@ -4,6 +4,7 @@ import { handler } from '../server/handler.mjs';
 import { HOUR,transition,availability,expire,settings } from '../server/appointments.mjs';
 import { begin,calendar,ownerCheck,origin,callback,config,unseal } from '../server/google.mjs';
 import { slotStart } from '../src/booking-preview.mjs';
+import { needsChecks, amount, needsFile } from '../src/shop-demo.mjs';
 
 const ctx={site:{id:'8082eb07-4619-4937-891f-2183a436cab9'},deploy:{context:'deploy-preview'}};
 const fixture=JSON.stringify({web:{client_id:'sample.apps.googleusercontent.com',client_secret:'sample-configuration-only'}});
@@ -97,10 +98,13 @@ test('startup requires ECU and build, readiness waits for delivery',()=>{
   assert.throws(()=>request(s,{customer:{...details,ecu:''},sheet}));
   const r=request(s,{customer:details,sheet});act(s,r,'approve');act(s,r,'pay');
   assert.throws(()=>act(s,r,'checks',{sheet:{}}));
+  assert.equal(amount(r),250);
+  assert.equal(needsFile(r),true);assert.equal(needsChecks(r),false);
   act(s,r,'deliver');assert.throws(()=>act(s,r,'checks',{sheet:{}}));
+  assert.equal(needsFile(r),false);assert.equal(needsChecks(r),true);
   const checks=Object.fromEntries('engine-healthy leak-free fresh-plugs oe-sensors pressure-verified boost-leak-free'.split(' ').map(k=>[k,'Yes']));
   act(s,r,'checks',{sheet:{...checks,'plug-number':'Test','plug-gap':'0.028','pressure-psi':'58'}});
-  assert.equal(r.ready,true);assert.equal(r.sheet.ecu,'M150');
+  assert.equal(r.ready,true);assert.equal(r.sheet.ecu,'M150');assert.equal(needsChecks(r),false);
 });
 test('calendar returns busy ranges only, skips transparent events, and fails on permission errors',async()=>{
   const calls=[],range={start:'2027-01-13T14:00:00Z',end:'2027-01-13T15:00:00Z'};
@@ -140,4 +144,51 @@ test('calendar links restore a single appointment after sign-in and never redire
   const visit=value=>JSON.parse(unseal(begin(cfg,false,value).cookie,'state:'+cfg.client_secret)).visit;
   assert.equal(visit(id),id);
   for(const value of ['https://example.org','//example.org','?action=other','admin',''])assert.equal(visit(value),'');
+});
+
+test('Eastern all-day boundaries follow both daylight saving changes',()=>{
+  for(const [sunday,monday,length] of [['2027-03-14','2027-03-15',23],['2027-11-07','2027-11-08',25]]){
+    assert.equal(slotStart(monday,0)-slotStart(sunday,0),length*HOUR);
+    assert.equal(slotStart(sunday,24),slotStart(monday,0));
+  }
+});
+test('changing slot length never shortens a conflict check for a previous request or hold',()=>{
+  const s=fresh(),r=request(s);
+  s.hours.duration=1;
+  const busy={id:'personal',start:r.start+HOUR,end:r.start+2*HOUR};
+  s.hours.busy=[busy];
+  assert.throws(()=>act(s,r,'approve'),/unavailable/);
+  s.hours.busy=[];act(s,r,'approve');
+  s.hours.busy=[busy];
+  assert.throws(()=>act(s,r,'pay'),/unavailable/);
+  assert.throws(()=>act(s,r,'waive',{code:'TEST'}),/unavailable/);
+  assert.equal(r.status,'approved');assert.equal(s.codes[0].uses,0);
+  s.hours.duration=3;s.hours.busy=[{...busy,start:r.start+2*HOUR,end:r.start+3*HOUR}];
+  act(s,r,'pay');
+  assert.equal(r.duration,2);
+  act(s,r,'offer',{day,hour:13});
+  assert.equal(r.duration,3);
+  assert.equal(r.booked.duration,2);
+});
+test('a partial Google outage stops availability even when six other windows succeed',async()=>{
+  let count=0;
+  const cal=calendar('sample','test',async url=>{
+    if(!url.endsWith('freeBusy'))return Response.json({items:[]});
+    if(++count===4)return Response.json({error:'example'},{status:503});
+    return Response.json({calendars:{primary:{busy:[]}}});
+  });
+  await assert.rejects(cal.busy(now),/Personal availability failed/);
+  assert.equal(count,7);
+});
+test('an emailed source file keeps startup delivery locked until receipt',()=>{
+  const s=fresh();
+  const sheet=Object.fromEntries('engine engine-build transmission injectors fuel fuel-system pressure-type induction goals power-basis nitrous'.split(' ').map(k=>[k,'Test']));
+  const r=request(s,{customer:{...customer,baseFile:true,ecu:'M150','ecu-type':'Standalone'},sheet:{...sheet,'source-file':'Email it separately'}});
+  act(s,r,'approve');act(s,r,'waive',{code:'TEST'});
+  assert.equal(r.received,false);
+  assert.throws(()=>act(s,r,'deliver'));
+  act(s,r,'receive');act(s,r,'deliver');
+  assert.equal(needsChecks(r),true);
+  act(s,r,'cancel');
+  assert.equal(needsChecks(r),false);
 });
