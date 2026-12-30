@@ -118,8 +118,8 @@
 .sv-page .button { gap:26px; font-size:16px; padding:15px 22px }
 .sv-lead { position:relative; overflow:hidden; background:var(--sv-dark); isolation:isolate }
 .sv-lead .shell { position:relative; display:flex; align-items:center; min-height:clamp(455px,39vw,575px); padding-block:46px }
-.sv-art { position:absolute; z-index:-1; inset:0 -6% 0 24% }
-.sv-art img { height:100%; width:100%; object-fit:cover; object-position:60% 52% }
+.sv-art { position:absolute; z-index:-1; inset:0 -48px 0 24% }
+.sv-art img { height:100%; width:100%; object-fit:cover; object-position:100% 52% }
 .sv-art::after { content:''; position:absolute; inset:0 -1px; background:linear-gradient(90deg,var(--sv-dark) 1%,#090b0df2 8%,#090b0dab 20%,transparent 50%),linear-gradient(0deg,var(--sv-dark),#090b0d80 10%,transparent 33%,transparent 68%,#090b0d96) }
 .sv-intro { width:49%; text-shadow:0 2px 12px #0006 }
 .sv-intro h1 { font-size:clamp(68px,6.9vw,106px); margin:16px 0 22px; letter-spacing:-.02em; line-height:.91; font-weight:800 }
@@ -162,12 +162,15 @@
 .sv-shop .detail-row { gap:5%; padding-block:30px }
 .sv-shop .detail-row h2 { font-size:clamp(29px,2.6vw,38px) }
 .sv-shop .detail-row a { margin-top:6px }
-@media(min-width:1380px) {
-  .sv-art { mask-image:linear-gradient(90deg,black 88%,transparent 100%) }
+@media(min-width:1329px) {
+  .sv-art { right:max(-6%,calc(50% - 50vw)); mask-image:linear-gradient(90deg,black 90%,transparent 100%) }
+}
+@media(max-width:1150px) {
+  .sv-art { right:-32px }
 }
 @media(max-width:1050px) {
   .sv-intro h1 { font-size:7.4vw }
-  .sv-art { left:22%; right:-4% }
+  .sv-art { left:22% }
   .sv-nav a { gap:6px; font-size:15px }
   .sv-project { gap:4%; grid-template-columns:1fr 1fr }
   .sv-project .shop-shot { aspect-ratio:1.16 }
@@ -188,8 +191,8 @@
   .sv-nav a:nth-child(n+4) { border-top:1px solid var(--sv-rule) }
   .sv-project { grid-template-columns:1fr; gap:24px; margin-top:24px }
   .sv-project .shop-shot { aspect-ratio:1.7 }
-  .sv-art { left:16%; right:-10% }
-  .sv-art::after { background:linear-gradient(90deg,var(--sv-dark) 1%,#090b0de6 18%,transparent 66%),linear-gradient(0deg,var(--sv-dark),transparent 32%,transparent 64%,#090b0d99) }
+  .sv-art { left:16% }
+  .sv-art::after { background:linear-gradient(90deg,var(--sv-dark) 1%,#090b0de6 24%,transparent 68%),linear-gradient(0deg,var(--sv-dark),transparent 32%,transparent 64%,#090b0d99) }
   .sv-intro { width:58% }
   .sv-head { gap:10px; margin-bottom:22px }
 }
