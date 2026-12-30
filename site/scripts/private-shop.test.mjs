@@ -106,9 +106,17 @@ test('calendar returns busy ranges only, skips transparent events, and fails on 
   const calls=[],range={start:'2027-01-13T14:00:00Z',end:'2027-01-13T15:00:00Z'};
   const cal=calendar('sample','test',async(url,opts)=>{
     calls.push([url,opts]);return Response.json(url.endsWith('freeBusy')?
-      {calendars:{primary:{busy:[range]}}}:{items:[{summary:'Private name',start:{date:day},end:{date:'2027-01-14'}},{transparency:'transparent'}]});
+      {calendars:{primary:{busy:JSON.parse(opts.body).timeMin<=range.start && range.start<JSON.parse(opts.body).timeMax?[range]:[]}}}:{items:[{summary:'Private name',start:{date:day},end:{date:'2027-01-14'}},{transparency:'transparent'}]});
   });
   const busy=await cal.busy(now);
+  const windows=calls.filter(([url])=>url.endsWith('freeBusy')).map(([,o])=>JSON.parse(o.body));
+  assert.equal(windows.length,7);
+  assert.equal(Date.parse(windows[0].timeMin),slotStart('2027-01-04',0));
+  assert.equal(Date.parse(windows.at(-1).timeMax),slotStart('2027-07-04',0));
+  windows.forEach((w,i)=>{
+    if(i)assert.equal(windows[i-1].timeMax,w.timeMin);
+    assert.ok(Date.parse(w.timeMax)-Date.parse(w.timeMin)<=29*24*HOUR);
+  });
   assert.equal(busy.length,2);assert.equal(busy[1].start,slotStart(day,0));
   assert.deepEqual(JSON.parse(calls[0][1].body).items,[{id:'primary'}]);
   assert.ok(!JSON.stringify(busy).includes('Private name'));

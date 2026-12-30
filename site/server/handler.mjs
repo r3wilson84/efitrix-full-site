@@ -53,7 +53,7 @@ async function schedule(db,owner,input,cfg){
       client=await calendarClient(owner,cfg);
       await sync(db,client);
       busy=await client.busy(now);
-    }catch{error='Calendar check failed. Reconnect or retry before booking.'}
+    }catch(e){error=e instanceof Problem?e.message:'Calendar check failed. Reconnect or retry before booking.'}
   }
   const guarded=['slots','request','approve','offer','accept','pay','waive','reschedule'];
   if(guarded.includes(input.action))check(linked&&!error,error||'Connect your test calendar first.',503);

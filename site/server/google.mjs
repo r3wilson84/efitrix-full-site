@@ -73,7 +73,10 @@ export function calendar(token,id,send=fetch){
     const res=await send(calendarApi+path,{method,signal:AbortSignal.timeout(6000),
       headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined});
     if(allow.includes(res.status))return {statusCode:res.status};
-    if(!res.ok)throw new Problem('Calendar unavailable. Check the connection and try again.',503);
+    if(!res.ok) {
+      const source=path==='/freeBusy'?'Personal availability':method==='GET'?'Shop calendar lookup':'Shop calendar update';
+      throw new Problem(source+' failed (Google '+res.status+'). Retry or reconnect.',503);
+    }
     return res.status===204?{}:res.json();
   }
   const base='/calendars/'+encodeURIComponent(id)+'/events';
@@ -89,10 +92,20 @@ export function calendar(token,id,send=fetch){
     async busy(now){
       const day=shopDate(new Date(now));
       const range={timeMin:iso(slotStart(day,0)),timeMax:iso(slotStart(offsetDay(day,181),0))};
-      const free=await request('/freeBusy','POST',{...range,items:[{id:'primary'}]});
-      const p=free.calendars?.primary;
-      check(p&&!p.errors?.length&&Array.isArray(p.busy),'Personal availability is unavailable. Reconnect Calendar.',503);
-      const blocks=p.busy.map(b=>({start:Date.parse(b.start),end:Date.parse(b.end),id:'personal'}));
+      // Split the 181-day booking horizon at Eastern midnight. Never assume that
+      // a failed or missing window means the corresponding dates are free.
+      const windows=[];
+      for(let i=0;i<181;i+=28)windows.push({
+        timeMin:iso(slotStart(offsetDay(day,i),0)),
+        timeMax:iso(slotStart(offsetDay(day,Math.min(i+28,181)),0))
+      });
+      const blocks=(await Promise.all(windows.map(async window=>{
+        const free=await request('/freeBusy','POST',{...window,items:[{id:'primary'}]});
+        const entries=Object.values(free.calendars||{});
+        const p=free.calendars?.primary || (entries.length===1?entries[0]:null);
+        check(p&&!p.errors?.length&&Array.isArray(p.busy),'Google could not return personal availability. Reconnect Calendar.',503);
+        return p.busy.map(b=>({start:Date.parse(b.start),end:Date.parse(b.end),id:'personal'}));
+      }))).flat();
       let pageToken;
       do{
         const page=await request(base+'?'+new URLSearchParams({...range,singleEvents:'true',maxResults:'2500',...(pageToken?{pageToken}:{})}));
