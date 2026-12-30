@@ -134,7 +134,7 @@ export function Services() {
             <a className="text-link" href="#platforms">Plan your build <span aria-hidden="true">↓</span></a>
           </div>
         </div>
-        <p className="sv-caption">1968 Camaro <span>/</span> LS3 stroker</p>
+        <p className="sv-caption">1968 Camaro <span>/</span> LS3-based 416 CI street/race motor by EFItrix</p>
       </div>
     </header>
     <nav aria-label="Service categories" className="sv-nav">
