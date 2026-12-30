@@ -14,6 +14,10 @@ export default function PrivateShop(){
     }catch{setState({});setError('Couldn’t reach the shop service. Check the connection and try again.')}
   }
   useEffect(()=>{
+    const params=new URLSearchParams(location.search);
+    if(params.has('code')||params.has('state')||params.has('access')){
+      history.replaceState(null,'','/admin'+(params.get('signin')==='retry'?'?signin=retry':'')+location.hash);
+    }
     load();
     const restore=e=>{if(e.persisted)location.reload()};
     window.addEventListener('pageshow',restore);

@@ -6,6 +6,7 @@ import {shopDate} from '../src/scheduling.mjs';
 
 export const origin='https://deploy-preview-1--efitrix-recovery-preview.netlify.app';
 export const callback=origin+'/.netlify/functions/shop';
+const sendScope='https://www.googleapis.com/auth/gmail.send';
 const calendarApi='https://www.googleapis.com/calendar/v3';
 const calendarScopes=['calendar.freebusy','calendar.app.created'].map(s=>'https://www.googleapis.com/auth/'+s);
 export const random=()=>randomBytes(32).toString('base64url');
@@ -29,11 +30,11 @@ export function unseal(data,secret){
   return Buffer.concat([cipher.update(b.subarray(12,-16)),cipher.final()]).toString();
 }
 export function begin(cfg,connect,visit=''){
-  if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(visit))visit='';
+  if(visit!=='emails'&&!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(visit))visit='';
   const verifier=random(),state=random();
   const params=new URLSearchParams({client_id:cfg.client_id,redirect_uri:callback,response_type:'code',
     code_challenge_method:'S256',code_challenge:digest(verifier),state,
-    scope:['openid','email',...(connect?calendarScopes:[])].join(' '),
+    scope:['openid','email',...(connect==='gmail'?[sendScope]:connect?calendarScopes:[])].join(' '),
     ...(connect?{access_type:'offline',prompt:'consent'}:{prompt:'select_account'})});
   return {url:'https://accounts.google.com/o/oauth2/v2/auth?'+params,
     cookie:seal(JSON.stringify({verifier,state,connect,visit,expires:Date.now()+600000}),'state:'+cfg.client_secret)};
@@ -60,8 +61,17 @@ export async function finish(cfg,params,cookie,sub,session){
   const profile=await identity.json();
   ownerCheck(profile,sub);
   if(!flow.connect) return {sub:profile.sub,visit:flow.visit};
+  if(flow.connect==='gmail'){
+    check(sub && token.refresh_token && token.scope?.split(' ').includes(sendScope),'Gmail send permission is missing.',403);
+    return {sub:profile.sub,gmail:seal(token.refresh_token,'gmail:'+cfg.client_secret),visit:'emails'};
+  }
   check(token.refresh_token && calendarScopes.every(s=>token.scope?.split(' ').includes(s)),'Calendar access is incomplete.',403);
   return {sub:profile.sub,refresh:seal(token.refresh_token,'refresh:'+cfg.client_secret),token:token.access_token};
+}
+export async function gmailToken(encrypted,cfg){
+  const token=await oauth(cfg,{grant_type:'refresh_token',refresh_token:unseal(encrypted,'gmail:'+cfg.client_secret)});
+  check(token.scope?.split(' ').includes(sendScope),'Reconnect Gmail for approval alerts.',503);
+  return token.access_token;
 }
 export async function calendarClient(owner,cfg){
   if(!owner.calendar_id)return null;

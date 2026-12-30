@@ -5,6 +5,7 @@ import { when, dueAt, slotStart } from './booking-preview.mjs';
 import { statuses, dateLabel, timeLabel, stamp, vehicle, filters, needsFile, needsSheet, needsChecks,
   paymentLabel, active } from './shop-demo.mjs';
 import { shopCall } from './shop-api.mjs';
+import EmailOutbox from './EmailOutbox.jsx';
 import Record from './ShopRecord.jsx';
 import './admin.css';
 
@@ -17,6 +18,7 @@ const paths={
   'Calibration files':'M2 6V4h7l3 3h10v13H2z M6 14h3l2-3 2 6 2-3h3',
   Payments:'M2 5h20v14H2z M2 10h20 M6 15h4',
   'Waiver codes':'M3 3h9l10 10-9 9L3 12z M8 7a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
+  'Email outbox':'M2 5h20v14H2z M2 5l10 8L22 5',
   Settings:'M3 6h10m4 0h4M3 12h4m4 0h10M3 18h10m4 0h4M13 4h4v4h-4z M7 10h4v4H7z M13 16h4v4h-4z',
   clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v6l3 2',
   search:'M16 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0 M15 15l6 6',
@@ -26,7 +28,7 @@ const paths={
 function Icon({name}) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>;
 }
-const nav=Object.keys(paths).slice(0,9);
+const nav=Object.keys(paths).slice(0,10);
 const metrics=['Pending approval','Upcoming','Missing sheets','Startup files'];
 const categories=['clock','Calendar','Build sheets','Calibration files'];
 const byTime=(a,b)=>a.start-b.start;
@@ -134,13 +136,13 @@ export default function Admin({initial}) {
   const [data,setData]=useState(initial);
   const {rows,codes}=data;
   const hours={...data.hours,busy:data.busy};
-  const [page,setPage]=useState('Overview');
+  const [page,setPage]=useState(location.hash==='#emails'?'Email outbox':'Overview');
   const [filter,setFilter]=useState('All appointments');
   const [query,setQuery]=useState('');
   const [menu,setMenu]=useState(false);
   const [selected,setSelected]=useState(()=>initial.rows.find(x=>x.id===location.hash.slice(1))?.id||'');
   const [flash,setFlash]=useState('');
-  const [failure,setFailure]=useState(()=>location.search.includes('signin=retry')?'Calendar authorization was not completed. Check the selected account and allow both calendar permissions.':'');
+  const [failure,setFailure]=useState(()=>location.search.includes('signin=retry')?'Google authorization was not completed. Check your account and the requested permissions.':'');
   const [saving,setSaving]=useState(false);
   const lock=useRef(false);
   async function run(action,params={},close=false){
@@ -149,9 +151,9 @@ export default function Admin({initial}) {
     try{
       const next=await shopCall(action,{...params,version:data.version});
       if(action==='logout'){location.replace('/admin');return}
-      if(action==='connect'){location.assign(next.url);return}
+      if(action==='connect'||action==='connect-mail'){location.assign(next.url);return}
       setData(next);
-      if(close){setSelected('');history.replaceState(null,'','/admin')}
+      if(close){setSelected('');history.replaceState(null,'',page==='Email outbox'?'/admin#emails':'/admin')}
       setFlash(next.description || (action==='read'?'Schedule refreshed.':'Settings saved.'));
       return true;
     }catch(e){
@@ -168,6 +170,7 @@ export default function Admin({initial}) {
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
   },[data,page,selected,failure]);
   function visit(tab,scope='All appointments') {
+    history.replaceState(null,'',tab==='Email outbox'?'/admin#emails':'/admin');
     setPage(tab);setFilter(scope);setQuery('');setMenu(false);setFlash('');
     window.scrollTo({top:0,behavior:'instant'});
   }
@@ -197,7 +200,7 @@ export default function Admin({initial}) {
     </aside>
     <main className="sd-main">
       <div className="sd-top"><span><i/>Preview #1</span>
-        <small>Private test records · No charges or email</small>
+        <small>Private tests · No charges or customer emails</small>
         <button disabled={saving} onClick={()=>run('read')}><Icon name="reset"/>Refresh</button>
         <button disabled={saving} onClick={()=>run('logout')}>Sign out</button>
       </div>
@@ -213,6 +216,7 @@ export default function Admin({initial}) {
         {(failure||data.error||data.queued.length>0)&&<div className="sd-message" role="alert">{failure||data.error||'Google update pending.'}<button disabled={saving} onClick={()=>run('read')}>Refresh &amp; retry sync</button></div>}
         {saving && <p role="status">Updating schedule…</p>}
         {flash && <div className="sd-message" role="status">{flash}<button onClick={()=>setFlash('')}>Dismiss</button></div>}
+        {page!=='Email outbox' && data.mail?.items.some(x=>['unknown','failed','queued'].includes(x.status))&&<div className="sd-message" role="alert">Check the status of your approval alerts.<button onClick={()=>visit('Email outbox')}>Email outbox →</button></div>}
         {home?<><div className="sd-metrics">{metrics.map((m,i)=>
           <button key={m} onClick={()=>visit('Appointments',m)}>
             <Icon name={categories[i]}/><span>{m}</span><b>{rows.filter(filters[m]).length}</b><Icon name="arrow"/>
@@ -231,6 +235,7 @@ export default function Admin({initial}) {
                 <span>{needsChecks(r)?'Waiting on readiness checks':needsSheet(r)?'Build sheet due '+dateLabel(dueAt(r.start)):r.status==='confirmed'?(r.received?'Prepare startup file':'Waiting on ECU file'):r.status==='approved'?'Deposit due '+when(r.holdUntil):'Waiting on customer'}</span><Icon name="arrow"/></button>)}
           </section>
         </>:page==='Calendar'?<Calendar rows={rows} hours={hours} open={open}/>:
+        page==='Email outbox'?<EmailOutbox mail={data.mail} rows={rows} open={open} run={run} saving={saving}/>:
         page==='Settings'?<Settings hours={hours} save={value=>run('hours',{value})}/>:
         page==='Waiver codes'?<Codes codes={codes} save={value=>run('codes',{value})}/>:
         <section className="sd-panel">
@@ -246,7 +251,7 @@ export default function Admin({initial}) {
         </section>}
       </div>
     </main>
-    {record&&<Record key={record.id} r={record} rows={rows} hours={hours} page={page} close={()=>{setSelected('');history.replaceState(null,'','/admin')}} change={change}
+    {record&&<Record key={record.id} r={record} rows={rows} hours={hours} page={page} close={()=>{setSelected('');history.replaceState(null,'',page==='Email outbox'?'/admin#emails':'/admin')}} change={change}
       decide={decide} open={open} codes={codes} failure={failure} saving={saving}/>}
   </div>;
 }

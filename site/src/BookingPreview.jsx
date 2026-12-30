@@ -227,7 +227,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
       {privateTest?<a className="tune-text-button" href={'/admin'+(r?'#'+r.id:'')}>Return to shop →</a>:<a className="tune-text-button" href="/request-tune">Change service</a>}
     </div>
     <h1>{r&&page==='time'?'Reschedule':titles[page]}<span>.</span></h1>
-    {page!=='loading'&&page!=='error'&&<p className="bp-note">{privateTest?'Private test · Fictional details only. Requests are saved. Confirming a time updates your test calendar.':'Customer demo · Sample times only. Nothing is saved or booked.'} No emails, real uploads or charges.</p>}
+    {page!=='loading'&&page!=='error'&&<p className="bp-note">{privateTest?'Private test · Fictional details only. New requests and time changes can email the shop owner. Confirming a time updates your test calendar.':'Customer demo · Sample times only. Nothing is saved or booked.'} No customer emails, real uploads or charges.</p>}
     {page==='error'&&<p><a className="inline-action" href="/admin">Shop sign-in →</a></p>}
     {problem&&<p role="alert" className="bp-error">{problem} {r?button('Refresh appointment',refresh,true):privateTest?button('Refresh times',different,true):button('Try again',()=>location.reload(),true)}</p>}
     {waiting&&<p role="status">Please wait…</p>}

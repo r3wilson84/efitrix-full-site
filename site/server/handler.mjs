@@ -1,3 +1,4 @@
+import { recordMail,dispatch,outbox } from './mail.mjs';
 import { origin,config,random,digest,begin,finish,calendar,calendarClient } from './google.mjs';
 import { Problem,check,settings,expire,transition,availability,services } from './appointments.mjs';
 import { defaults, durationFor } from '../src/shop-hours.mjs';
@@ -46,10 +47,13 @@ async function schedule(db,owner,input,cfg){
   const hours={blocked:owner.hours.blocked, durations:owner.hours.durations??defaults};
   const state={hours,codes:owner.codes,rows:(await db.query('SELECT record FROM shop_appointments ORDER BY updated_at DESC')).rows.map(x=>x.record)};
   const now=Date.now(),expired=expire(state,now);
-  for(const row of expired)await save(db,row);
+  for(const row of expired){
+    await save(db,row);
+    await recordMail(db,row,'expire',now,owner.version);
+  }
   let client,busy=[],error='';
   const linked=!!owner.calendar_id;
-  const write=!['read','slots','retry'].includes(input.action);
+  const write=!['read','slots','retry','retry-mail'].includes(input.action);
   if(write)check(input.version===owner.version,'This schedule has changed. Refresh before continuing.',409);
   if(linked){
     try{
@@ -60,13 +64,14 @@ async function schedule(db,owner,input,cfg){
   }
   const guarded=['slots','request','approve','offer','accept','pay','waive','reschedule'];
   if(guarded.includes(input.action))check(linked&&!error,error||'Connect your test calendar first.',503);
-  let result,version=owner.version;
+  let result,alert,version=owner.version;
   if(write){
     if(['hours','codes'].includes(input.action))settings(state,input);
     else{
       const effective={...state,hours:{...state.hours,busy}};
       result=transition(effective,input,now);
       await save(db,result.r);
+      alert=await recordMail(db,result.r,input.action,now,version);
       if(result.operation){
         await db.query('INSERT INTO shop_sync(id,operation) VALUES ($1,$2) ON CONFLICT(id) DO UPDATE SET operation=excluded.operation',[result.r.id,result.operation]);
       }
@@ -81,7 +86,7 @@ async function schedule(db,owner,input,cfg){
     const times=availability({...state,hours:{...state.hours,busy}},now,input.service);
     return json({times,version,duration:durationFor(input.service,state.hours)});
   }
-  return {state,version,linked,busy,error,changed:result?.r.id,description:result?.description,flush:!!result?.operation};
+  return {state,alert,version,linked,busy,error,changed:result?.r.id,description:result?.description,flush:!!result?.operation};
 }
 
 export async function handler(req,ctx,getPool,raw){
@@ -111,6 +116,9 @@ export async function handler(req,ctx,getPool,raw){
       return await transaction(getPool(),async(db,owner)=>{
         const valid=!!cookies[sid]&&await session(db,hash);
         const result=await finish(cfg,q,cookies[flow],owner.google_sub,valid);
+        if(result.gmail){
+          await db.query('UPDATE shop_owner SET gmail_refresh=$1 WHERE singleton',[result.gmail]);
+        }
         if(result.refresh){
           const calId=owner.calendar_id||await calendar(result.token).create();
           await db.query('UPDATE shop_owner SET calendar_id=$1,encrypted_refresh=$2,version=version+1 WHERE singleton',[calId,result.refresh]);
@@ -119,7 +127,7 @@ export async function handler(req,ctx,getPool,raw){
         const newId=random();
         await db.query('DELETE FROM shop_access WHERE sid_hash=$1 OR expires_at<=now()',[hash]);
         await db.query("INSERT INTO shop_access VALUES ($1,$2,now()+interval '12 hours')",[digest(newId),result.sub]);
-        return redirect(origin+'/admin'+(result.visit?'#'+result.visit:''),cookie(sid,newId,43200),cookie(flow,'',0));
+        return redirect(origin+'/admin?access=ok'+(result.visit?'#'+result.visit:''),cookie(sid,newId,43200),cookie(flow,'',0));
       });
     }
     check(req.method==='POST'&&req.headers.get('origin')===origin&&req.headers.get('content-type')==='application/json','Invalid request.',403);
@@ -132,8 +140,8 @@ export async function handler(req,ctx,getPool,raw){
       await pool.query('DELETE FROM shop_access WHERE sid_hash=$1',[hash]);
       return new Response(null,{status:204,headers:{...headers,'Set-Cookie':cookie(sid,'',0)}});
     }
-    if(input.action==='connect'){
-      const start=begin(cfg,true);
+    if(input.action==='connect'||input.action==='connect-mail'){
+      const start=begin(cfg,input.action==='connect-mail'?'gmail':true);
       return new Response(JSON.stringify({url:start.url}),{headers:{...headers,'Content-Type':'application/json','Set-Cookie':cookie(flow,start.cookie,600)}});
     }
     const result=await transaction(pool,async(db,owner)=>{
@@ -141,6 +149,12 @@ export async function handler(req,ctx,getPool,raw){
       return schedule(db,owner,input,cfg);
     });
     if(result instanceof Response)return result;
+    if(result.alert||input.action==='retry-mail'){
+      const retry=input.action==='retry-mail';
+      try{await dispatch(pool,retry?String(input.key):result.alert,cfg,retry)}
+      catch{result.description='Appointment saved. Check the email outbox for alert status.'}
+      if(retry)result.description='Review the alert status below.';
+    }
     // Sync after commit. A failed Google write is retried by ID on next read.
     if(result.flush){
       try{
@@ -148,7 +162,8 @@ export async function handler(req,ctx,getPool,raw){
       }catch{result.error='Saved in Preview #1. Calendar update pending. Retry sync.'}
     }
     const queued=(await pool.query('SELECT id FROM shop_sync')).rows.map(r=>r.id);
-    return json({...result.state,version:result.version,linked:result.linked,error:result.error,busy:result.busy,
+    const mail=await outbox(pool);
+    return json({...result.state,mail,version:result.version,linked:result.linked,error:result.error,busy:result.busy,
       queued,changed:result.changed,description:result.description});
   }catch(err){
     if(callback)return redirect(origin+'/admin?signin=retry',cookie(flow,'',0));
