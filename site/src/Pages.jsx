@@ -268,7 +268,7 @@ export function Equipment() {
       </div>
     </nav>
     <section className="shell eq-dynos" id="dynos" aria-labelledby="eq-compare">
-      <div className="eq-heading"><h2 id="eq-compare">Which dyno fits your build?</h2><Action href={requestLink(3)}>Help me choose</Action></div>
+      <div className="eq-heading"><h2 id="eq-compare">Which dyno fits your build?</h2></div>
       <div className="eq-pair">
         <section id="hub">
           <div className="eq-grid"><DynoDrawing /></div>
@@ -299,6 +299,13 @@ export function Equipment() {
           </div>
         </section>
       </div>
+      <aside className="eq-help">
+        <figure><ShopPhoto id="viper-hub" /><figcaption>Gen 5 Viper · Hub dyno</figcaption></figure>
+        <div><h3>Unsure which setup fits?</h3>
+          <p>Send the year, make, model and drivetrain. We’ll check fitment with you before you schedule.</p>
+        </div>
+        <Action href={requestLink(3)}>Help me choose</Action>
+      </aside>
     </section>
     <section id="airflow" className="eq-band">
       <div className="shell eq-feature">
