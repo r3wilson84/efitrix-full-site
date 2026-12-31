@@ -22,11 +22,12 @@ function Intro({ label, title, children, banner }) {
   </div>;
 }
 
-function Rows({ entries }) {
+function Rows({ entries, examples = {} }) {
   return <div className="detail-list">{entries.map(([id, title, copy, label, href], i) =>
     <section className="detail-row" id={id} key={id}>
       <div><span className="process-number">0{i + 1}</span><h2>{title}</h2></div>
       <div><p>{copy}</p>{href && <Action href={href}>{label}</Action>}</div>
+      {examples[id]}
     </section>)}</div>;
 }
 
@@ -68,7 +69,7 @@ function shopInquiry(subject, part, detail, type = 'general') {
 
 const projectGuides = {
   viper: {
-    image:'viper-9l', caption:'9.0 L Gen 5 Viper · MoTeC M150',
+    image:'gen3-motec', caption:'Gen 3 Viper · Naturally aspirated · MoTeC',
     title:'Viper V10 development',
     copy:'For a naturally aspirated V10, we look at how the heads and intake work together across the RPM range. For a turbo build, we also plan fuel delivery, boost control and engine protection.',
     links:[['Head & manifold porting','#airflow'],['Standalone ECU setup','#ecu'],['Viper prototypes','/new-products']],
@@ -86,7 +87,7 @@ const projectGuides = {
     links:[['Compare tuning options','#tuning'],['ECU diagnostics','#ecu'],['Injector testing','#fuel']],
   },
   other: {
-    image:'chevy-ss', caption:'Supercharged Chevrolet SS · 1,200 whp',
+    image:'monte-carlo', caption:'Monte Carlo · 413 CI LS3 · P-1SC · 6L80',
     title:'Swaps & custom combinations',
     copy:'Start with the engine, controller and how you’ll use the car. We’ll help you sort out compatibility, choose supporting hardware and plan the first startup through final calibration.',
     links:[['Engine development','#build'],['ECU support','#ecu'],['Track support','#track']],
@@ -174,7 +175,12 @@ export function Services() {
       <div className="sv-head"><h2 id="shop-services-title">Shop &amp; track services</h2>
         <Action href="/our-work">See our work</Action>
       </div>
-      <Rows entries={[
+      <Rows examples={{
+        build: <figure className="sv-engine">
+          <ShopPhoto id="gen2-turbo" />
+          <figcaption>Twin-turbo Gen 2 Viper <span>V10 short block during assembly</span></figcaption>
+        </figure>
+      }} entries={[
         ['airflow', 'Airflow & cylinder heads', 'We port cylinder heads and intake manifolds, then check airflow across the valve lift range on our SuperFlow SF-600. Send us the head casting, cam specs and intended RPM range so we can talk through your combination.', 'Email us about porting', shopInquiry('Porting and airflow', 'Cylinder head or intake', 'Cam specs and RPM range')],
         ['ecu', 'ECU strategy & diagnostics', 'When the throttle closes mid-pull, we look at what the driver requested, what the ECU allowed and which limit came into play. We work with factory controls and standalone systems including MoTeC, Haltech, FuelTech and Holley on torque management, boost control, flex fuel and engine protection.', 'Email us about ECU support', shopInquiry('ECU support', 'ECU and software', 'When the issue occurs', 'tuning')],
         ['wiring', 'Race car wiring', 'We wire race cars around the ECU, sensors and controls you run. Tell us what’s already in the car, what you’re adding and what the driver needs to control from the seat.', 'Email us about race car wiring', shopInquiry('Race car wiring', 'ECU, sensors and controls', 'Existing wiring and planned changes')],
@@ -252,7 +258,7 @@ export function Equipment() {
     <section className="eq-hero">
       <div className="shell">
         <div className="eq-photo">
-          <img src="/shop/f150-whipple.jpg" alt="White Whipple-supercharged F-150 with the rear wheel removed and a red dyno unit bolted to the hub" width="1680" height="1260" />
+          <ShopPhoto id="blue-gen2" first />
         </div>
         <div className="eq-title">
           <p className="work-label">Inside EFItrix</p>
@@ -260,7 +266,7 @@ export function Equipment() {
           <p>How much power reaches the hubs? Where does airflow taper off? Is one injector short on fuel? Here’s how we find out.</p>
           <div className="page-links"><a className="button primary" href="#dynos">Compare dynos <span aria-hidden="true">↓</span></a><Action href="/tuning-prep">Plan your visit</Action></div>
         </div>
-        <div className="eq-reading"><strong>1,070 <small>whp</small></strong><span>2021 Ford F-150 · Hub dyno</span></div>
+        <div className="eq-reading"><strong>Gen 2 <small>Viper</small></strong><span>Heads &amp; cam · Factory ECU</span></div>
       </div>
     </section>
     <nav aria-label="Equipment sections" className="eq-nav">
@@ -494,7 +500,7 @@ const shopStories = [
     href: '/our-work#cylinder-heads', link: 'See the port work',
   },
   {
-    label: 'Dyno', image: 'camaro-ls3', caption: '1968 Camaro · LS3-based 416 CI built by EFItrix',
+    label: 'Dyno', image: 'gen2-silver', caption: 'Gen 2 Viper · Hub dyno tuning',
     title: 'The first inch of throttle',
     copy: 'The lesson from Ryan’s twin-charged car still applies. A car can make a strong pull and stumble the moment you ease back into the throttle. We use the hub dyno to hold the engine under load and work through that transition.',
     href: '/our-work#dyno-cars', link: 'See the cars on the dyno',
@@ -550,10 +556,10 @@ export function About() {
         <p>Today, Ryan brings 21 years of experience to EFItrix, drawing on his background in fluid dynamics and his earlier career in powersports machine shops. His work ranges from tuning street cars after a Displacement on Demand (DOD) delete to calibrating 2,000 whp race cars running MoTeC, Haltech, FuelTech or Holley systems.</p>
       </div>
       <figure>
-        <ShopPhoto id="viper-9l" first />
+        <ShopPhoto id="two-snakes" first />
         <figcaption>
-          <strong>9.0 L Gen 5 Viper</strong>
-          <span>Built and tuned by EFItrix · MoTeC M150</span>
+          <strong>A couple of snakes in for tunes</strong>
+          <span>Shelby GT500 and Dodge Viper · Germansville, PA</span>
         </figcaption>
       </figure>
     </section>

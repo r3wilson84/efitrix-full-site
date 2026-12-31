@@ -92,10 +92,16 @@ test('customer links resolve to known paths and named page sections', () => {
   assert.doesNotMatch(sources, /href=["']#["']|mailto:[^"']+@efitrix\.com|Replace placeholders|Swap in real PDF/);
 });
 
-test('gallery has all 27 distinct photos, paired Holley views and working waiver links', () => {
+test('gallery has all 34 distinct photos, paired Holley views and working waiver links', () => {
   const gallery = read('src/ShopGallery.jsx');
   const ids = [...gallery.matchAll(/^  \['([a-z0-9-]+)', '/gm)].map(m => m[1]);
-  assert.equal(ids.length, 27);
+  assert.equal(ids.length, 34);
+  const pages = read('src/Pages.jsx');
+  for (const id of ['blue-gen2', 'two-snakes', 'monte-carlo', 'gen3-motec', 'gen2-silver', 'gen2-turbo']) {
+    assert.ok(ids.includes(id));
+    assert.equal(pages.split(id).length - 1, 1, id);
+  }
+  assert.ok(ids.includes('gen2-supercharged'));
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(ids.includes('holley-port'));
   assert.equal(ids[ids.indexOf('holley-port') + 1], 'holley-finished');

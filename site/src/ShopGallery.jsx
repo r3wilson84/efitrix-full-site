@@ -12,6 +12,14 @@ const cars = [
   ['viper-hub', 'Gen 5 Viper', 'Gray Viper with a dyno unit in place of the rear wheel', 'A direct connection to the rear hubs lets us test without relying on tire grip.'],
   ['chevy-ss', 'Chevrolet SS', 'Supercharged Chevy SS engine bay with a green drive belt', 'Under the hood of a 1,200 whp Chevy SS.'],
 ];
+const shopScenes = [
+  ['two-snakes', 'Outside EFItrix', 'White Shelby GT500 and Dodge Viper parked beside the shop in Germansville'],
+  ['gen2-silver', 'Gen 2 Viper', 'Silver Viper with blue stripes coupled to the hub dyno'],
+  ['gen3-motec', 'Gen 3 Viper', 'Red Gen 3 Viper roadster on the hub dyno with the top down'],
+  ['monte-carlo', 'LS3 Monte Carlo', 'Black Monte Carlo with the hood raised and the rear hub connected to the dyno'],
+  ['blue-gen2', 'Gen 2 Viper on the hub dyno', 'Blue Dodge Viper with black stripes and a red dyno unit bolted to the rear hub'],
+  ['gen2-turbo', 'Twin-turbo Gen 2 Viper', 'Five piston crowns and their valve reliefs in one bank of a twin-turbo Viper V10'],
+];
 const manifolds = [
   ['viper-port', 'Gen 3 Viper manifold', 'Manifold flange, runners and porting tool on the bench', 'The runner openings at the cylinder head flange, partway through porting.'],
   ['holley-port', 'Holley LS3 · In progress', 'Partially ported throttle body opening on the Holley LS3 intake', 'The first cuts show where the machined surface meets the rough casting.'],
@@ -26,6 +34,7 @@ const ports = [
   ['gen5-exhaust-chamber', 'Gen 5 Viper chamber view', 'Looking into the exhaust port from the combustion chamber'],
 ];
 const engines = [
+  ['gen2-supercharged', 'Supercharged Gen 2 Viper', 'Five pistons visible in one bank of a Gen 2 Viper short block on the engine stand', 'A look at the piston crowns and valve reliefs before the heads go on.'],
   ['gen5-mahle', 'Gen 5 Viper · 12.6:1', 'Custom MAHLE piston and valve reliefs visible in the Viper block', 'Custom MAHLE piston for a naturally aspirated Viper build.'],
   ['lt4-bore', 'LT4 machining', 'Crosshatch on an LT4 cylinder wall', 'The crosshatch left by honing is visible all the way down the bore.'],
   ['lt4-assembly', 'LT4 assembly', 'Crankshaft, rods and main caps in the LT4 block', 'With the oil pan off, you can see the crankshaft, connecting rods and main caps.'],
@@ -44,7 +53,7 @@ const covers = [
 ];
 
 export function ShopPhoto({ id, first = false }) {
-  const photo = [...cars, ...ports, ...manifolds, ...engines, ...itbs, ...covers].find(item => item[0] === id);
+  const photo = [...cars, ...shopScenes, ...ports, ...manifolds, ...engines, ...itbs, ...covers].find(item => item[0] === id);
   return <Shot photo={photo} first={first} />;
 }
 
@@ -91,9 +100,10 @@ function Shot({ photo: [id, , alt], full = false, first = false, sizes }) {
   const src = '/shop/' + id + '.jpg';
   const [fallback, setFallback] = useState(false);
   // Serve the small shop originals directly instead of scaling them up on the CDN.
-  const small = /^(cover-|gen[35]-)/.test(id);
+  const small = /^(cover-|gen[35]-)/.test(id) || ['two-snakes', 'gen2-silver', 'monte-carlo'].includes(id);
   const resize = !small && !full && !fallback && import.meta.env.PROD;
   const widths = { 'lt4-assembly': [370], 'lt4-bore': [480], 'holley-port': [480],
+    'blue-gen2': [480, 800, 1199], 'gen2-supercharged': [480, 800, 987],
     'c6z-lingenfelter': [480, 800, 1195], 'holley-finished': [480, 800, 1200, 1512],
     'viper-port': [480], 'viper-hub': [480, 880] }[id] || [480, 800, 1200, 1600];
   return <span className={'shop-shot shot-' + id}>
@@ -248,9 +258,18 @@ export function WorkGallery() {
       <Grid items={ports} trigger={trigger} layout="shop-ports" />
       <a className="work-inquiry" href="/equipment#airflow">How we check airflow on the SF-600</a>
       <ProjectHeading id="engine-builds" number="04" title="Engine builds">
-        The valve reliefs in a custom Viper piston, the crosshatch in an LT4 bore and a look up at the rotating assembly before the oil pan goes on.
+        See the details that disappear once the heads and oil pan go on.
       </ProjectHeading>
-      <Grid items={engines} trigger={trigger} layout="shop-engines" />
+      <div className="short-block">
+        {trigger(engines[0], false, '(max-width: 650px) 100vw, 630px')}
+        <div>
+          <p className="work-label">Supercharged Gen 2 Viper</p>
+          <h3>One bank of a V10</h3>
+          <p>Look at the pair of crescent-shaped cuts in each piston. Those valve reliefs give the intake and exhaust valves room as the piston approaches the top of its stroke.</p>
+          <a className="work-inquiry" href="/services#build">Plan an engine build</a>
+        </div>
+      </div>
+      <Grid items={engines.slice(1)} trigger={trigger} layout="shop-engines" />
       <div className="work-links">
         <a className="work-inquiry" href={emailLink('Engine build inquiry', 'general', 'Vehicle and engine:\nCurrent parts:\nIntended use and goals:\nTimeline:\n')}>Ask about an engine build</a>
         <a className="work-inquiry" href="/new-products#viper-itb">In development · Gen 3 Viper ITBs &amp; valve covers</a>

@@ -165,6 +165,12 @@ body:has(.shop-dialog[open]) { overflow:hidden }
 .holley-pair .shot-holley-finished img { object-position:50% 54%; scale:1.32; transform-origin:25% 47% }
 .manifold-detail { display:grid; grid-template-columns:1fr 2fr; gap:5%; align-items:center; margin-top:34px }
 .manifold-detail .shop-shot { aspect-ratio:1.55 }
+.short-block { display:grid; grid-template-columns:1.15fr 1fr; gap:24px 6%; align-items:center; margin-bottom:clamp(30px,4vw,56px) }
+.short-block .shop-shot { aspect-ratio:987/814 }
+.short-block p:not(.work-label) { color:var(--copy); line-height:1.6; max-width:42ch }
+@media(max-width:650px) {
+  .short-block { grid-template-columns:minmax(0,1fr) }
+}
 .shop-work .shop-ports h3 { font-size:clamp(20px,2vw,27px); margin:12px 0 0 }
 .shop-dialog .shop-tools { line-height:1.4 }
 .shop-dialog .shop-tools small { font-size:15px }
