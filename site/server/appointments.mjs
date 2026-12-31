@@ -36,18 +36,31 @@ function build(data,checks,onlyChecks=false,induction){
       check(b[key]==='Yes','Complete the vehicle checks.');
     check(b['plug-number'] && +b['plug-gap']>0 && +b['pressure-psi']>0,'Enter plug and fuel pressure details.');
   }
+  // The booking owns the billing reference. A later build sheet cannot replace it.
+  delete b['shop-name'];
+  delete b['po-number'];
   return b;
 }
 export function customerRow(input){
   const {baseFile,...details}=input.customer||{};
   const c=fields(details);
   check(services.includes(input.service) && c.name && c.phone && c.year && c.model && c.make && c.modifications && /^\S+@\S+\.\S+$/.test(c.email));
+  const shop=c['shop-name'],po=c['po-number'];
+  delete c['shop-name'];
+  delete c['po-number'];
+  const reference={};
+  if(shop!==undefined || po!==undefined){
+    check(shop && shop.length<=120 && !/[\r\n]/.test(shop),'Enter a shop name up to 120 characters.');
+    check(!po || (po.length<=60 && !/[\r\n]/.test(po)), 'Enter a PO number up to 60 characters.');
+    reference['shop-name']=shop;
+    if(po)reference['po-number']=po;
+  }
   const consultation=noDeposit(input.service);
   check(consultation || Number(c['power-estimate'])>0);
   check(!baseFile || (!consultation && c.ecu && c['ecu-type']));
   const sheet=baseFile ? {...c,...build(input.sheet,false)} : null;
   const source=sheet?.['source-file'] || '';
-  return {id:randomUUID(),name:c.name,phone:c.phone,email:c.email.toLowerCase(),year:c.year,make:c.make,model:c.model,service:input.service,consultation,
+  return {id:randomUUID(),...reference,name:c.name,phone:c.phone,email:c.email.toLowerCase(),year:c.year,make:c.make,model:c.model,service:input.service,consultation,
     ecu:c.ecu||'', 'ecu-type':c['ecu-type']||'',hp:c['power-estimate']||'',mods:c.modifications,comments:c.comments||'','remote-dyno':c['remote-dyno']||'',
     baseFile:!!baseFile,sheet,source,received:source.startsWith('Attach a sample'),notes:'',status:'pending',log:[]};
 }

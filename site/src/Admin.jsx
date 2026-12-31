@@ -86,7 +86,9 @@ function List({rows,open,page}) {
     <div className="sd-cols"><span>Customer / vehicle</span><span>Service</span><span>{home?'Requested':'Appointment'}</span><span>{home?'Deposit':page==='Payments'?'Deposit':page==='Build sheets'?'Build sheet':page==='Calibration files'?'File status':'Status'}</span><span/></div>
     {rows.map(r=><button key={r.id} className="sd-cols" onClick={()=>open(r)}>
       <span className="sd-customer"><b aria-hidden="true">{r.name.split(/\s+/).filter(Boolean).map(n=>n[0]).slice(0,2).join('')}</b>
-        <span><strong>{r.name}{r.id==='Current' && ' · Current'}</strong><small>{vehicle(r)}</small></span></span>
+        <span><strong>{r.name}{r.id==='Current' && ' · Current'}</strong><small>{vehicle(r)}</small>
+          {r['shop-name']&&<small className="sd-warm">{r['shop-name']}{r['po-number']&&' · PO # '+r['po-number']}</small>}
+        </span></span>
       <span>{r.service}<small className={r.baseFile?'sd-warm':''}>{r.baseFile?'Startup file':r.consultation?'Consultation':'Standard'}</small>
         {r.status==='confirmed'&&needsDynoWaiver(r.service)&&<small className={r.waiver||currentDemo(r)?'':'sd-warm'}>
           {currentDemo(r)?'Waiver · simulated':r.waiver?'Paper waiver':'Waiver not signed'}
@@ -189,7 +191,7 @@ export default function Admin({initial}) {
   const ordered=rows.slice().sort(byTime);
   const pending=ordered.filter(filters[metrics[0]]);
   const upcoming=ordered.flatMap(r=>r.booked?[{...r,...r.booked,status:"confirmed"}]:filters.Upcoming(r)?[r]:[]).sort(byTime);
-  const matches=ordered.filter(r=>[r.name,vehicle(r),r.email,r.phone,r.ecu,r.service,r.id].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
+  const matches=ordered.filter(r=>[r.name,vehicle(r),r.email,r.phone,r.ecu,r.service,r.id,r['shop-name'],r['po-number']].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const scope=page==='Build sheets'?r=>!r.consultation:page==='Calibration files'?r=>r.baseFile||r.files?.length:
     page==='Payments'?r=>!r.consultation&&filters[filter](r):filters[filter];
   const home=page==='Overview';
@@ -257,7 +259,7 @@ export default function Admin({initial}) {
             <p>{data.stripe?(data.webhook?'Webhook verification configured.':'Payments update on return or refresh.'):'Stripe test key not connected. No card details or real charges.'}</p>
             <div className="vt-actions">{['All appointments','Awaiting deposit','Needs payment review','Refunded'].map(name=>
               <button key={name} aria-pressed={filter===name} onClick={()=>setFilter(name)}>{name} · {rows.filter(r=>!r.consultation&&filters[name](r)).length}</button>)}</div></div>}
-          <header className="sd-tools"><label><Icon name="search"/><input aria-label="Search records" type="search" placeholder="Search name, vehicle or ECU" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+          <header className="sd-tools"><label><Icon name="search"/><input aria-label="Search records" type="search" placeholder="Name, shop, PO, vehicle or ECU" value={query} onChange={e=>setQuery(e.target.value)}/></label>
             {page==='Appointments'&&<select aria-label="Appointment filter" value={filter} onChange={e=>setFilter(e.target.value)}>
               {Object.keys(filters).map(f=><option key={f}>{f}</option>)}</select>}</header>
           {page==='Customers'?<>

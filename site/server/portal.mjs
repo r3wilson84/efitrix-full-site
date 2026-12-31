@@ -21,7 +21,7 @@ export function validatePortal(token,row,input,cfg,now=Date.now()){
   if(input.action==='reschedule')check(['confirmed','offered','expired','declined'].includes(row.status),'Choose a new time from your appointment.',409);
 }
 
-const allowed=['id','name','email','phone','year','make','model','service','consultation','ecu','ecu-type','hp','mods','remote-dyno',
+const allowed=['id','name','shop-name','po-number','email','phone','year','make','model','service','consultation','ecu','ecu-type','hp','mods','remote-dyno',
   'baseFile','sheet','received','delivered','ready','status','day','hour','start','duration','booked','payment','holdUntil','waiver','waiverDemo','previousDemos'];
 export function publicVisit(row){
   const r=Object.fromEntries(allowed.filter(k=>Object.hasOwn(row,k)).map(k=>[k,row[k]]));

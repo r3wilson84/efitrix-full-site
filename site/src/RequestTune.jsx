@@ -106,6 +106,10 @@ export function BuildSheet({ manual=false, service, customer, timeframe, send, p
     </div>
     <div className="tune-details-layout">
       <div className="tune-form-panel">
+        {customer['shop-name'] && <div className="bp-carry">
+          <strong>{customer['shop-name']}</strong>
+          {customer['po-number'] && <span>PO number · {customer['po-number']}</span>}
+        </div>}
         <p className="tune-required-note">All fields are required unless marked optional.</p>
         {!customer.baseFile && <fieldset data-step="0" hidden={step!==0}>
           <legend>Vehicle &amp; contact</legend>

@@ -21,6 +21,16 @@ const sample = {
 };
 
 export function Details({ manual=false, values, set, back, submit, remote, consultation, dropOff, awd }) {
+  const shopBooking = Object.hasOwn(values, 'shop-name');
+  function toggleShop(enabled) {
+    const next = {...values};
+    if (enabled) next['shop-name'] = '';
+    else {
+      delete next['shop-name'];
+      delete next['po-number'];
+    }
+    set(next);
+  }
   function field(label, name, props = {}, wide = false) {
     const Control = props.rows ? 'textarea' : 'input';
     return <label className={'tune-field' + (wide ? ' tune-wide' : '')}>
@@ -50,6 +60,21 @@ export function Details({ manual=false, values, set, back, submit, remote, consu
       {field('Vehicle year','year',{type:'number',min:1900,max:new Date().getFullYear()+2})}
       {field('Make','make')}
       {field('Model & trim','model')}
+      <div className="bp-base bp-shop tune-wide">
+        <label className="build-check">
+          <input type="checkbox" checked={shopBooking} onChange={e=>toggleShop(e.target.checked)}/>
+          <span>Booking for a shop?
+            <small>Add a shop name and purchase order (PO) number.</small>
+          </span>
+        </label>
+        {shopBooking && <>
+          <div className="bp-ecu">
+            {field('Shop name','shop-name',{autoComplete:'organization',placeholder:'Shop or business name',pattern:'.*\\S.*'})}
+            {field('PO number (optional)','po-number',{required:false,maxLength:60,placeholder:'e.g. PO-0042/A',spellCheck:false,autoCapitalize:'none'})}
+          </div>
+          <p className="bp-instructions">{consultation?'The PO is for your records.':'The PO is for reference only. Standard deposit terms apply.'}</p>
+        </>}
+      </div>
       {!consultation && field('Estimated horsepower','power-estimate',{type:'number',min:1,step:'any'},true)}
       {field(dropOff ? 'Planned work and drop-off arrangements' : consultation ? 'What would you like to discuss?' : 'Briefly describe your modifications','modifications',{rows:2},true)}
       {remote && field('Dyno location, time zone, operator & logging software','remote-dyno',{rows:2},true)}
@@ -132,6 +157,8 @@ function Summary({ customer, start, service, duration, deposit, consultation, sh
       <dt>Time reserved</dt><dd>{sessionLength(duration)}{start && <small>Ends at {timeLabel(start+duration*3600000)} Eastern</small>}</dd>
       {customer.name && <>
         <dt>Customer</dt><dd>{customer.name}<small>{customer.email}<br/>{customer.phone}</small></dd>
+        {customer['shop-name'] && <><dt>Shop</dt><dd>{customer['shop-name']}</dd></>}
+        {customer['po-number'] && <><dt>PO number</dt><dd>{customer['po-number']}</dd></>}
         <dt>Vehicle</dt><dd>{customer.year} {customer.make} {customer.model} {customer['power-estimate'] && '· '+customer['power-estimate']+' hp'}</dd>
       </>}
       {review && <>

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { publicVisit } from '../server/portal.mjs';
 import { handler } from '../server/handler.mjs';
 import { HOUR,transition,availability,expire,settings } from '../server/appointments.mjs';
 import { begin,calendar,ownerCheck,origin,callback,config,unseal } from '../server/google.mjs';
@@ -244,4 +245,40 @@ test('only validated service durations can be saved',()=>{
   settings(s,{action:'hours',value:{durations:{...defaults,dyno:4.5},blocked:[]}});
   assert.equal(request(s).duration,4.5);
   assert.equal(request(s,{service:'Remote tuning'}).duration,1.5);
+});
+
+test('shop and PO follow an appointment through approval, the portal and a time change',()=>{
+  const state=fresh();
+  const r=request(state,{customer:{...customer,'shop-name':' Speed Works ','po-number':' 00-A/43 '}});
+  assert.equal(r.name,customer.name);
+  act(state,r,'approve');
+  assert.equal(r.status,'approved');
+  assert.equal(amount(r),100);
+  act(state,r,'pay');
+  act(state,r,'reschedule',{day:'2027-01-14',hour:10});
+  const visit=publicVisit(r);
+  assert.equal(visit['shop-name'],'Speed Works');
+  assert.equal(visit['po-number'],'00-A/43');
+});
+
+test('individual bookings are unchanged, shops can omit a PO and manual bookings use the same fields',()=>{
+  const personal=request(fresh());
+  assert.ok(!('shop-name' in personal) && !('po-number' in personal));
+  const r=transition(fresh(),{action:'manual',day,hour:10,service:'Remote tuning',channel:'Phone',
+    customer:{...customer,'shop-name':'A & B','po-number':''}},now).r;
+  assert.equal(r['shop-name'],'A & B');
+  assert.ok(!('po-number' in r));
+  for(const invalid of [{'po-number':'PO-300'},{'shop-name':'  '},{'shop-name':'a'.repeat(121)},
+    {'shop-name':'Test','po-number':'1'.repeat(61)},{'shop-name':'Test','po-number':'a\nb'}]){
+    assert.throws(()=>request(fresh(),{customer:{...customer,...invalid}}));
+  }
+});
+
+test('a startup build keeps the booking PO separate from sheet answers and deposit codes',()=>{
+  const sheet=Object.fromEntries('engine engine-build transmission injectors fuel fuel-system pressure-type induction goals power-basis nitrous source-file'.split(' ').map(k=>[k,'Test']));
+  const r=request(fresh(),{customer:{...customer,baseFile:true,ecu:'M150','ecu-type':'Standalone','shop-name':'Speed Works','po-number':'TEST'},
+    sheet:{...sheet,'po-number':'other'}});
+  assert.equal(amount(r),250);
+  assert.equal(r['po-number'],'TEST');
+  assert.ok(!r.code&&!r.payment&& !('po-number' in r.sheet));
 });

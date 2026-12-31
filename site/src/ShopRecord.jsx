@@ -72,6 +72,9 @@ export default function Record({stripe,r,rows,hours,page,close,change,decide,ope
       <div className="sd-flex"><em className={'sd-status '+r.status}>{statuses[r.status]}</em><small>{r.id.slice(0,8)} · PREVIEW</small>
         <button aria-label="Close appointment" onClick={close}>×</button></div>
       <h2 id="sd-title">{r.name}</h2><p>{vehicle(r)} · {r.service}</p>
+      {r['shop-name']&&<p className="sd-warm" style={{overflowWrap:'anywhere'}}>
+        {r['shop-name']}{r['po-number']&&<> · PO number <strong>{r['po-number']}</strong></>}
+      </p>}
     </header>
     {!mode && <div className="sd-tabs">{tabs.map((t,i)=><button key={t} aria-pressed={i===tab} onClick={()=>showTab(i)}>{t}</button>)}</div>}
     <div className="sd-record-body">
