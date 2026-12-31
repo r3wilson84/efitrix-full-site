@@ -12,7 +12,18 @@ const cars = [
   ['viper-hub', 'Gen 5 Viper', 'Gray Viper with a dyno unit in place of the rear wheel', 'A direct connection to the rear hubs lets us test without relying on tire grip.'],
   ['chevy-ss', 'Chevrolet SS', 'Supercharged Chevy SS engine bay with a green drive belt', 'Under the hood of a 1,200 whp Chevy SS.'],
 ];
+const dynoProjects = [
+  ['havik-viper-9l', 'Twin-turbo Gen 5 Viper', 'Black Viper with red stripes and a hub dyno coupled to the rear axle', 'Havik Performance built the car. EFItrix built the 9.0-liter V10 and tuned the twin-turbo combination.', '1,500'],
+  ['ctsv-e85', 'Cadillac CTS-V coupe', 'Black CTS-V coupe on the hub dyno with the hood open', 'This second-generation CTS-V put down 850 whp on E85 with the factory bottom end.', '850'],
+  ['s550-turbo', 'Single-turbo Mustang', 'Black S550 Mustang on the hub dyno with its hood raised', 'One turbo, four figures at the wheels. We tuned this S550 on the factory ECU.', '1,000'],
+];
+const dynoScenes = [
+  ['square-body', 'LS-swapped square body', 'Black lifted Chevy pickup with its rear wheel removed for hub dyno testing', 'An LQ4 with a TorqStorm supercharger under the hood.'],
+  ['gen4-nitrous', 'Gen 4 Viper', 'Orange Viper with silver stripes on the hub dyno', 'A high-compression V10 with a 300-shot nitrous setup. This combination made 1,100 whp.'],
+  ['gen2-twins', 'Twin-turbo Gen 2 Viper', 'Black Gen 2 Viper with the front bodywork off and the rear hub connected to the dyno', 'With the nose off, you can see the turbo hardware tucked ahead of the front wheel.'],
+];
 const shopScenes = [
+  ['gt500', 'Shelby GT500', 'White Shelby GT500 with black stripes and a red dyno unit connected at the rear'],
   ['two-snakes', 'Outside EFItrix', 'White Shelby GT500 and Dodge Viper parked beside the shop in Germansville'],
   ['gen2-silver', 'Gen 2 Viper', 'Silver Viper with blue stripes coupled to the hub dyno'],
   ['gen3-motec', 'Gen 3 Viper', 'Red Gen 3 Viper roadster on the hub dyno with the top down'],
@@ -38,6 +49,26 @@ const engines = [
   ['gen5-mahle', 'Gen 5 Viper · 12.6:1', 'Custom MAHLE piston and valve reliefs visible in the Viper block', 'Custom MAHLE piston for a naturally aspirated Viper build.'],
   ['lt4-bore', 'LT4 machining', 'Crosshatch on an LT4 cylinder wall', 'The crosshatch left by honing is visible all the way down the bore.'],
   ['lt4-assembly', 'LT4 assembly', 'Crankshaft, rods and main caps in the LT4 block', 'With the oil pan off, you can see the crankshaft, connecting rods and main caps.'],
+];
+const benchPhotos = [
+  ['ls3-deck', 'Turbo LS3 · Piston crowns', 'Four silver pistons at different heights in the LS3 block'],
+  ['ls3-bottom', 'Turbo LS3 · Rotating assembly', 'Crankshaft counterweights and connecting rods between the main caps'],
+  ['sbc-bank', 'Small-block Chevy · Deck', 'Angled view of a high-compression small-block Chevy with one cylinder head off'],
+  ['sbc-detail', 'Small-block Chevy · Piston detail', 'Raised piston crown and machined valve reliefs seen along the deck'],
+  ['viper-tt-piston', 'Twin-turbo Viper · Piston detail', 'Dished crowns and curved valve reliefs in the V10 block'],
+  ['viper-tt-bank', 'Twin-turbo Viper · Cylinder bank', 'Full bank of five cylinders viewed from above'],
+  ['na-viper-bottom', 'Naturally aspirated Viper · Bottom end', 'Exposed V10 crankshaft and connecting rods between the main caps'],
+  ['na-viper-deck', 'Naturally aspirated Viper · Deck', 'Five bores in a Viper block with a piston at the top of the far cylinder'],
+];
+const benchProjects = [
+  { label: 'Turbo LS3', title: 'Above and below the crank',
+    copy: 'The four pistons sit at different heights. Look underneath and you can follow the connecting rods down to the offset journals on the crankshaft.' },
+  { label: 'Small-block Chevy', title: 'High-compression small-block',
+    copy: 'Look along the deck at the piston nearest the top of its stroke. You can see how the dome rises above the flat edge of the crown, with two pockets cut for the valves.' },
+  { label: 'Twin-turbo Viper', title: 'A closer look at the dish',
+    copy: 'The shallow bowl in the center of each piston is easiest to see from the end of the block. From above, you can pick out the curved reliefs along its edge.' },
+  { label: 'N/A Viper', title: 'Forged internals for a V10',
+    copy: 'Two views of naturally aspirated Viper builds. From below you can see the main caps spanning the crankshaft. From the deck you can see all five cylinders on one side.' },
 ];
 const itbs = [
   ['itb-assembly', 'Complete assembly', 'Two banks of black velocity stacks between aluminum fuel rails'],
@@ -100,7 +131,8 @@ function Shot({ photo: [id, , alt], full = false, first = false, sizes }) {
   const src = '/shop/' + id + '.jpg';
   const [fallback, setFallback] = useState(false);
   // Serve the small shop originals directly instead of scaling them up on the CDN.
-  const small = /^(cover-|gen[35]-)/.test(id) || ['two-snakes', 'gen2-silver', 'monte-carlo'].includes(id);
+  const small = /^(cover-|gen[35]-)/.test(id) || ['two-snakes', 'gen2-silver', 'monte-carlo', 'gt500'].includes(id)
+    || [...dynoProjects, ...dynoScenes, ...benchPhotos].some(item => item[0] === id);
   const resize = !small && !full && !fallback && import.meta.env.PROD;
   const widths = { 'lt4-assembly': [370], 'lt4-bore': [480], 'holley-port': [480],
     'blue-gen2': [480, 800, 1199], 'gen2-supercharged': [480, 800, 987],
@@ -214,23 +246,40 @@ function ProjectHeading({ id, number, title, children }) {
   </div>;
 }
 
+function AssemblyBench({ trigger }) {
+  const [active, select] = useState(0);
+  const project = benchProjects[active];
+  const [portrait, detail] = benchPhotos.slice(active * 2, active * 2 + 2);
+  return <section className="assembly-bench" aria-labelledby="bench-heading">
+    <p id="bench-heading" className="work-label">On the engine stand</p>
+    <div className="bench-picker" role="group" aria-label="Choose an engine build">
+      {benchProjects.map((item, i) => <button type="button" key={item.label} aria-pressed={active === i}
+        aria-controls="bench-detail" onClick={() => select(i)}>{item.label}</button>)}
+    </div>
+    <div id="bench-detail" className="bench-detail" aria-live="polite">
+      {trigger(portrait)}
+      <div><h3>{project.title}</h3><p>{project.copy}</p></div>
+      {trigger(detail)}
+    </div>
+  </section>;
+}
+
 export function WorkGallery() {
-  const projects = featured.map(build => cars.find(photo => photo[0] === build.id));
-  const otherCars = cars.slice(1).filter(car => !projects.includes(car));
-  const photos = [cars[0], ...projects, ...otherCars, manifolds[1], manifolds[2], manifolds[0], ...ports, ...engines];
+  const otherCars = [dynoScenes[0], dynoScenes[1], cars[6], cars[3], dynoScenes[2], cars[5]];
+  const photos = [...new Set([...highlights, ...dynoProjects, ...otherCars, manifolds[1], manifolds[2], manifolds[0], ...ports, ...engines, ...benchPhotos])];
   return <Viewer photos={photos}>{trigger => <div className="work-gallery">
     <WorkLead trigger={trigger} />
     <div className="shell shop-work">
       <ProjectHeading id="dyno-cars" number="01" title="On the hub dyno">
         We bolt the dyno directly to the hubs. That takes tire grip out of the equation when we compare one pull to the next.
       </ProjectHeading>
-      <div className="project-grid">{featured.map((build, i) =>
-        <article key={build.id}>
+      <div className="project-grid">{dynoProjects.map(photo =>
+        <article key={photo[0]}>
           <div className="work-result">
-            {trigger(projects[i])}
-            <p>{build.number} <span>{build.unit}</span></p>
+            {trigger(photo)}
+            <p>{photo[4]} <span>whp</span></p>
           </div>
-          <h3>{build.name}</h3><p>{build.details}</p>
+          <h3>{photo[1]}</h3><p>{photo[3]}</p>
         </article>
       )}</div>
       <div className="work-subhead"><h3>More from the dyno bay</h3>
@@ -270,6 +319,7 @@ export function WorkGallery() {
         </div>
       </div>
       <Grid items={engines.slice(1)} trigger={trigger} layout="shop-engines" />
+      <AssemblyBench trigger={trigger} />
       <div className="work-links">
         <a className="work-inquiry" href={emailLink('Engine build inquiry', 'general', 'Vehicle and engine:\nCurrent parts:\nIntended use and goals:\nTimeline:\n')}>Ask about an engine build</a>
         <a className="work-inquiry" href="/new-products#viper-itb">In development · Gen 3 Viper ITBs &amp; valve covers</a>

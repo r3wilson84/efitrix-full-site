@@ -81,7 +81,7 @@ const projectGuides = {
     links:[['Hub dyno tuning','#hub'],['Fuel system review','#fuel'],['Engine assembly','#build']],
   },
   ford: {
-    image:'f150-whipple', caption:'2021 F-150 · 3.0 L Whipple · 1,070 whp on the stock engine',
+    image:'gt500', caption:'Shelby GT500 · 900 whp on the factory ECU',
     title:'Mustang & F-150 builds',
     copy:'Planning a blower upgrade or refining an existing setup? Tell us the supercharger, pulley combination, fuel and drivetrain. We’ll review fuel capacity, torque control and the right dyno for the job.',
     links:[['Compare tuning options','#tuning'],['ECU diagnostics','#ecu'],['Injector testing','#fuel']],

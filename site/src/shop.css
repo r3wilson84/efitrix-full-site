@@ -156,6 +156,30 @@ body:has(.shop-dialog[open]) { overflow:hidden }
 .work-links { margin-top:12px }
 .shop-work .work-inquiry { font-size:16px }
 .shop-work .shot-viper-hub { aspect-ratio:1.5 }
+.shop-cars .shot-gen2-twins img { object-position:50% 69% }
+.work-result .shot-s550-turbo img { object-position:50% 75% }
+.assembly-bench { margin-top:clamp(36px,5vw,70px); border-top:1px solid var(--line); padding-top:30px }
+.bench-picker { display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 24px }
+.bench-picker button { min-height:46px; padding:9px 20px; color:var(--copy); font:600 16px/1.2 'Barlow',sans-serif; background:transparent; border:1px solid #485056; cursor:pointer }
+.bench-picker button:hover { border-color:var(--orange); color:white }
+.bench-picker button[aria-pressed=true] { background:var(--orange); color:#101214; border-color:var(--orange) }
+.bench-detail { display:grid; grid-template-columns:4fr 5fr; gap:20px 5%; align-items:center; max-width:960px }
+.bench-detail .shop-open:first-child { grid-row:span 2 }
+.bench-detail .shop-open:first-child .shop-shot { aspect-ratio:3/4 }
+.bench-detail .shop-open:last-child .shop-shot { aspect-ratio:1.78 }
+.bench-detail .shot-sbc-detail img { object-position:50% 35% }
+.bench-detail .shot-viper-tt-bank img { object-fit:contain }
+.bench-detail h3 { margin-top:0 }
+.bench-detail p { color:var(--copy); line-height:1.55; max-width:48ch }
+@media(max-width:700px) {
+  .bench-picker { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
+  .bench-picker button { padding:8px 3px; font-size:15px }
+  .bench-detail { grid-template-columns:2fr 3fr; gap:16px 6px }
+  .bench-detail .shop-open:first-child { grid-row:2 }
+  .bench-detail>div { grid-column:1/-1 }
+  .bench-detail .shop-open:last-child .shop-shot { aspect-ratio:9/8 }
+  .bench-detail .shot-viper-tt-bank img { object-fit:cover }
+}
 .holley-pair { grid-template-columns:1fr 1fr; gap:6px }
 .holley-pair figure { margin:0; position:relative }
 .holley-pair figcaption { position:absolute; top:14px; left:14px; background:#090c10e6; font-weight:600; font-size:13px; letter-spacing:.06em; padding:8px 12px; pointer-events:none; border-left:3px solid #aeb8be }
