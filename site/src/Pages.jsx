@@ -618,7 +618,7 @@ export function Waiver() {
       <div>
         <p className="work-label">Hub &amp; AWD chassis dynos</p>
         <h2>One form for either dyno</h2>
-        <p>Read all three pages. Mark the dyno listed in your confirmation, fill in your vehicle details and bring the signed form to the shop.</p>
+        <p>Read all three pages. Fill in your vehicle details, mark your dyno and select street or competition use. Bring one signed copy to the shop.</p>
         <small>Preview draft for review only. Please wait for the final copy before signing.</small>
       </div>
       <div className="guide-actions">
