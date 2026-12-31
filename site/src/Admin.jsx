@@ -7,6 +7,8 @@ import { statuses, dateLabel, timeLabel, stamp, vehicle, filters, needsFile, nee
 import { shopCall } from './shop-api.mjs';
 import EmailOutbox from './EmailOutbox.jsx';
 import Record from './ShopRecord.jsx';
+import CalendarTools, { BlockList, QuickActions } from './CalendarTools.jsx';
+import { applies } from './shop-demo.mjs';
 import './admin.css';
 
 const paths={
@@ -33,7 +35,7 @@ const metrics=['Pending approval','Upcoming','Missing sheets','Startup files'];
 const categories=['clock','Calendar','Build sheets','Calibration files'];
 const byTime=(a,b)=>a.start-b.start;
 
-function Calendar({rows,open,hours}) {
+function Calendar({rows,open,hours,launch,remove,saving}) {
   const today=shopDate();
   const [month,setMonth]=useState(today.slice(0,7));
   const [day,setDay]=useState('');
@@ -43,7 +45,7 @@ function Calendar({rows,open,hours}) {
   };
   const list=rows.flatMap(r=>r.booked?[r,{...r,...r.booked,id:r.id+'-active',sourceId:r.id,status:'confirmed'}]:[r]).filter(r=>r.day.startsWith(month) && (active(r)||r.status==='completed')).sort(byTime);
   const selected=list.filter(r=>!day || r.day===day);
-  return <div className="sd-grid">
+  return <div className="sd-grid sd-calendar">
     <section className="sd-panel">
       <header><button aria-label="Previous month" onClick={()=>shift(-1)}>←</button>
         <h2>{stamp(slotStart(month+'-01',12),{month:'long',year:'numeric'})}</h2>
@@ -53,18 +55,20 @@ function Calendar({rows,open,hours}) {
           if(!d)return <i key={i}/>;
           const matches=list.filter(r=>r.day===d);
           return <button key={d} aria-pressed={d===day} aria-current={today===d?'date':undefined} title={d}
-            className={hours.blocked.includes(d)||hours.busy.some(b=>['personal','shop'].includes(b.id)&&b.start<slotStart(d,lastStart+Math.max(...Object.values(hours.durations)))&&b.end>slotStart(d,firstStart))?'blocked':''} onClick={()=>setDay(d===day?'':d)}>
+            className={hours.blocked.includes(d)||hours.blocks?.some(b=>applies(b,d))||hours.busy.some(b=>['personal','shop'].includes(b.id)&&b.start<slotStart(d,lastStart+Math.max(...Object.values(hours.durations)))&&b.end>slotStart(d,firstStart))?'blocked':''} onClick={()=>setDay(d===day?'':d)}>
             {Number(d.slice(-2))}<span>{matches.map(x=><i key={x.id} className={x.status}/>)}</span></button>;
         })}
       </div>
-      <div className="sd-legend"><span><i className="pending"/>Pending</span><span><i className="confirmed"/>Confirmed</span><span><i/>Other</span><span>Striped · blocked</span></div>
+      <div className="sd-legend"><span><i className="pending"/>Pending</span><span><i className="confirmed"/>Confirmed</span><span><i/>Other</span><span>Striped · time blocked</span></div>
+      <QuickActions day={day} launch={launch} saving={saving}/>
     </section>
     <section className="sd-panel"><header><h2>{day?dateLabel(slotStart(day,12)):'Month agenda'}</h2>{day && <button onClick={()=>setDay('')}>Full month</button>}</header>
       {day&&<div className="sd-blocks"><strong>Calendar blocks</strong>
         {hours.busy.filter(b=>['personal','shop'].includes(b.id)&&b.start<slotStart(day,24)&&b.end>slotStart(day,0)).map((b,i)=>
           <p key={i}>{b.id==='personal'?'Personal':'Shop'} · {b.start<=slotStart(day,0)&&b.end>=slotStart(day,24)?'All day':timeLabel(b.start)+' – '+timeLabel(b.end)}</p>)}
-        {hours.blocked.includes(day)&&<p>Shop closed</p>}
-      </div>}<Agenda rows={selected} open={open}/></section>
+      </div>}
+      <BlockList hours={hours} day={day} month={month} saving={saving} remove={remove}/>
+      <Agenda rows={selected} open={open}/></section>
   </div>;
 }
 function Empty({children}) {return <p className="sd-empty">{children || 'No appointments here.'}</p>}
@@ -92,8 +96,7 @@ function List({rows,open,page}) {
     </button>)}
   </div>:<Empty>No matching appointments.</Empty>;
 }
-function Settings({hours,save}) {
-  const [date,setDate]=useState('');
+function Settings({hours,save,launch,remove,saving}) {
   const [edit,setEdit]=useState(hours.durations);
   return <section className="sd-panel sd-pad"><h2>Appointment start times</h2>
     <p>{windowLabel}. A session can finish after 2 PM. The calendar checks the entire session for conflicts.</p>
@@ -111,11 +114,9 @@ function Settings({hours,save}) {
     <h2>Google Calendar</h2>
     <p>Personal events marked busy block overlapping times. Only confirmed bookings appear on EFItrix Appointments · Preview 1. Use the dashboard to move or cancel a booking so both schedules stay in sync.</p>
     <p>While Google is in testing mode, use Reconnect Google above every seven days. If the calendar check fails, new bookings pause until access returns.</p>
-    <h2>Blocked dates</h2><p>Existing requests stay visible. Resolve any conflicts before approving them.</p>
-    <form className="sd-flex" onSubmit={e=>{e.preventDefault();save({durations:hours.durations,blocked:[...new Set([...hours.blocked,date])].sort()});setDate('')}}>
-      <label>Date<input required type="date" min={shopDate()} value={date} onChange={e=>setDate(e.target.value)}/></label><button>Block date</button>
-    </form>
-    {hours.blocked.map(d=><p key={d}>{d} <button onClick={()=>save({durations:hours.durations,blocked:hours.blocked.filter(x=>x!==d)})}>Unblock</button></p>)}
+    <h2>Shop closures</h2><p>All upcoming blocks in Eastern time. Manage personal events in Google Calendar.</p>
+    <button disabled={saving} onClick={()=>launch('block')}>Block time</button>
+    <BlockList hours={hours} remove={remove} saving={saving}/>
   </section>;
 }
 function Codes({codes,save}) {
@@ -136,7 +137,7 @@ export default function Admin({initial}) {
   const [data,setData]=useState(initial);
   const {rows,codes}=data;
   const hours={...data.hours,busy:data.busy};
-  const [page,setPage]=useState(location.hash==='#emails'?'Email outbox':'Overview');
+  const [page,setPage]=useState(location.hash==='#calendar'?'Calendar':location.hash==='#emails'?'Email outbox':'Overview');
   const [filter,setFilter]=useState('All appointments');
   const [query,setQuery]=useState('');
   const [menu,setMenu]=useState(false);
@@ -144,6 +145,9 @@ export default function Admin({initial}) {
   const [flash,setFlash]=useState('');
   const [failure,setFailure]=useState(()=>location.search.includes('signin=retry')?'Google authorization was not completed. Check your account and the requested permissions.':'');
   const [saving,setSaving]=useState(false);
+  const [tool,setTool]=useState(null);
+  const launch=(kind,day='')=>{setFailure('');setFlash('');setTool({kind,day})};
+  const remove=params=>run('unblock-time',params);
   const lock=useRef(false);
   async function run(action,params={},close=false){
     if(lock.current)return false;
@@ -154,7 +158,8 @@ export default function Admin({initial}) {
       if(action==='logout'){location.replace('/admin');return}
       if(action==='connect'||action==='connect-mail'){location.assign(next.url);return}
       setData(next);
-      if(close){setSelected('');history.replaceState(null,'',page==='Email outbox'?'/admin#emails':'/admin')}
+      if(action==='manual')setSelected(next.changed);
+      if(close){setSelected('');history.replaceState(null,'',page==='Email outbox'?'/admin#emails':page==='Calendar'?'/admin#calendar':'/admin')}
       setFlash(next.description || (action==='read'?'Schedule refreshed.':'Settings saved.'));
       return true;
     }catch(e){
@@ -164,14 +169,14 @@ export default function Admin({initial}) {
   }
   useEffect(()=>{
     const refresh=()=>{
-      if(!document.hidden&&!selected&&!failure&&page!=='Settings'&&page!=='Waiver codes')run('read');
+      if(!document.hidden&&!tool&&!selected&&!failure&&page!=='Settings'&&page!=='Waiver codes')run('read');
     };
     const timer=setInterval(refresh,120000);
     document.addEventListener('visibilitychange',refresh);
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
-  },[data,page,selected,failure]);
+  },[data,page,selected,failure,tool]);
   function visit(tab,scope='All appointments') {
-    history.replaceState(null,'',tab==='Email outbox'?'/admin#emails':'/admin');
+    history.replaceState(null,'',tab==='Email outbox'?'/admin#emails':tab==='Calendar'?'/admin#calendar':'/admin');
     setPage(tab);setFilter(scope);setQuery('');setMenu(false);setFlash('');
     window.scrollTo({top:0,behavior:'instant'});
   }
@@ -218,6 +223,7 @@ export default function Admin({initial}) {
         {saving && <p role="status">Updating schedule…</p>}
         {flash && <div className="sd-message" role="status">{flash}<button onClick={()=>setFlash('')}>Dismiss</button></div>}
         {page!=='Email outbox' && data.mail?.items.some(x=>x.kind!=='approval-copy'&&['unknown','failed','queued'].includes(x.status))&&<div className="sd-message" role="alert">Check the status of your approval alerts.<button onClick={()=>visit('Email outbox')}>Email outbox →</button></div>}
+        {(home||page==='Appointments')&&<QuickActions launch={launch} saving={saving}/>}
         {home?<><div className="sd-metrics">{metrics.map((m,i)=>
           <button key={m} onClick={()=>visit('Appointments',m)}>
             <Icon name={categories[i]}/><span>{m}</span><b>{rows.filter(filters[m]).length}</b><Icon name="arrow"/>
@@ -237,9 +243,9 @@ export default function Admin({initial}) {
               <button className="sd-line" key={r.id} onClick={()=>open(r)}><strong>{r.name}</strong><span>{r.model}</span>
                 <span>{needsChecks(r)?'Waiting on readiness checks':needsSheet(r)?'Build sheet due '+dateLabel(dueAt(r.start)):r.status==='confirmed'?(r.received?'Prepare startup file':'Waiting on ECU file'):r.status==='approved'?'Deposit due '+when(r.holdUntil):'Waiting on customer'}</span><Icon name="arrow"/></button>)}
           </section>
-        </>:page==='Calendar'?<Calendar rows={rows} hours={hours} open={open}/>:
+        </>:page==='Calendar'?<Calendar launch={launch} saving={saving} remove={remove} rows={rows} hours={hours} open={open}/>:
         page==='Email outbox'?<EmailOutbox mail={data.mail} rows={rows} open={open} run={run} saving={saving}/>:
-        page==='Settings'?<Settings hours={hours} save={value=>run('hours',{value})}/>:
+        page==='Settings'?<Settings launch={launch} saving={saving} remove={remove} hours={hours} save={value=>run('hours',{value})}/>:
         page==='Waiver codes'?<Codes codes={codes} save={value=>run('codes',{value})}/>:
         <section className="sd-panel">
           {page==='Payments'&&<div className="vt-box">
@@ -264,7 +270,10 @@ export default function Admin({initial}) {
         </section>}
       </div>
     </main>
-    {record&&<Record stripe={data.stripe} key={record.id} r={record} rows={rows} hours={hours} page={page} close={()=>{setSelected('');history.replaceState(null,'',page==='Email outbox'?'/admin#emails':'/admin')}} change={change}
+    {tool&&<CalendarTools {...tool} rows={rows} hours={hours} connected={data.linked&&!data.error}
+      saving={saving} failure={failure} refresh={()=>run('read')} close={()=>{setTool(null);setFailure('')}}
+      save={async(action,args)=>{if(await run(action,args))setTool(null)}}/>}
+    {record&&<Record stripe={data.stripe} key={record.id} r={record} rows={rows} hours={hours} page={page} close={()=>{setSelected('');history.replaceState(null,'',page==='Email outbox'?'/admin#emails':page==='Calendar'?'/admin#calendar':'/admin')}} change={change}
       decide={decide} open={open} codes={codes} failure={failure} saving={saving}/>}
   </div>;
 }

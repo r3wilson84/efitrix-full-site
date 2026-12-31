@@ -18,7 +18,7 @@ const sample = {
   'power-estimate':'650', 'remote-dyno':'Example Dyno, Eastern time, Sam, HP Tuners'
 };
 
-function Details({ values, set, back, submit, remote, consultation, dropOff, awd }) {
+export function Details({ manual=false, values, set, back, submit, remote, consultation, dropOff, awd }) {
   function field(label, name, props = {}, wide = false) {
     const Control = props.rows ? 'textarea' : 'input';
     return <label className={'tune-field' + (wide ? ' tune-wide' : '')}>
@@ -56,7 +56,7 @@ function Details({ values, set, back, submit, remote, consultation, dropOff, awd
           <input type="checkbox" checked={!!values.baseFile} onChange={e=>set({
             ...values,baseFile:e.target.checked,ecu:'','ecu-type':''
           })}/>
-          <span>I need a base file for startup and testing before my tuning session.
+          <span>{manual ? 'Customer needs a startup base file.' : 'I need a base file for startup and testing before my tuning session.'}
             <small>The total deposit increases from $100 to $250 and goes toward your final invoice.</small>
           </span>
         </label>
@@ -78,7 +78,7 @@ function Details({ values, set, back, submit, remote, consultation, dropOff, awd
       {field('Additional comments (optional)','comments',{rows:2,required:false},true)}
     </div>
     <div className="bp-actions"><button type="button" className="tune-text-button" onClick={back}>Change time</button>
-      <button className="tune-submit" type="submit">{values.baseFile ? 'Continue to build sheet' : 'Request appointment'} →</button></div>
+      <button className="tune-submit" type="submit">{values.baseFile ? 'Continue to build sheet' : manual ? (consultation ? 'Confirm appointment' : 'Approve & hold time') : 'Request appointment'} →</button></div>
   </form>;
 }
 

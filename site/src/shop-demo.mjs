@@ -92,9 +92,25 @@ export function seeded(incoming, today=shopDate()) {
   return rows;
 }
 
+// Block times are wall-clock minutes in Eastern time, repeated on each date.
+// Bookable sessions are weekdays and always finish before local midnight.
+export function applies(block,day){
+  return block.first<=day && day<=block.last;
+}
+export function intersects(block,day,start,duration){
+  if(!applies(block,day))return false;
+  const minute=(start-slotStart(day,0))/60000;
+  return minute<block.to && block.from<minute+duration*60;
+}
+export function conflicts(block,rows){
+  return rows.filter(r=>[r.booked,...(['confirmed','approved','offered'].includes(r.status)?[r]:[])]
+    .some(s=>s && intersects(block,s.day,s.start,s.duration)));
+}
+
 export function canBook(time, rows, hours, id, duration, day=shopDate(new Date(time))) {
   const overlaps=(start,end)=>time < end && start < time+duration*3600000;
   return !hours.blocked.includes(day) &&
+    !(hours.blocks||[]).some(b=>intersects(b,day,time,duration)) &&
     !(hours.busy||[]).some(b=>b.id!==id && overlaps(b.start,b.end)) &&
     !rows.some(r=>r.id!==id && [r.booked,...(['confirmed','approved','offered'].includes(r.status)?[r]:[])]
       .some(slot=>slot && overlaps(slot.start,slot.start+(slot.duration||durationFor(r.service,hours))*3600000)));

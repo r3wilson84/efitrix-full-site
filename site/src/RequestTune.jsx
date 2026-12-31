@@ -44,7 +44,7 @@ function Hardware({ id, label }) {
   </>;
 }
 
-function BuildSheet({ service, customer, timeframe, send, pause, readinessFor }) {
+export function BuildSheet({ manual=false, service, customer, timeframe, send, pause, readinessFor }) {
   const startup = customer.baseFile && !readinessFor;
   const first = readinessFor ? 3 : startup ? 1 : 0;
   const steps = startup ? ['Engine & fuel','Power adders','Base or OE file'] : standardSteps.slice(first);
@@ -190,7 +190,7 @@ function BuildSheet({ service, customer, timeframe, send, pause, readinessFor })
           <div className="build-actions">
             {step>first && <button type="button" className="tune-text-button" onClick={()=>jump(step-1)}>← Back</button>}
             <button type="submit" className="tune-submit">
-              {last ? (startup ? 'Submit build & request time' : readinessFor ? 'Submit readiness checks' : 'Submit build sheet') : 'Next · ' + steps[step-first+1]} <span aria-hidden="true">→</span>
+              {last ? (startup ? (manual ? 'Approve & hold time' : 'Submit build & request time') : readinessFor ? 'Submit readiness checks' : 'Submit build sheet') : 'Next · ' + steps[step-first+1]} <span aria-hidden="true">→</span>
             </button>
           </div>
         </div>

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { shopDate } from '../src/scheduling.mjs';
 import { slotStart, when } from '../src/booking-preview.mjs';
-import { canBook, offsetDay } from '../src/shop-demo.mjs';
+import { canBook, offsetDay, conflicts } from '../src/shop-demo.mjs';
 
 export const HOUR=3600000;
 import { services, noDeposit, defaults, durationFor, startOptions, isWeekday } from '../src/shop-hours.mjs';
@@ -86,6 +86,34 @@ export function expire(state,now){
     release(r,'expired'); log(r,'24-hour hold expired',now);return true;
   });
 }
+export function editBlocks(state,input,now=Date.now()){
+  const {hours,rows}=state;
+  const blocks=hours.blocks||[];
+  if(input.action==='unblock-time'){
+    if(input.legacy){
+      check(hours.blocked.includes(input.legacy),'That date is already open.',409);
+      hours.blocked=hours.blocked.filter(day=>day!==input.legacy);
+    }else{
+      check(blocks.some(b=>b.key===input.key),'Block already removed.',409);
+      hours.blocks=blocks.filter(b=>b.key!==input.key);
+    }
+    return 'Block removed. Other calendar conflicts still apply.';
+  }
+  check(input.action==='block-time');
+  const {first,last,from,to}=input;
+  const today=shopDate(new Date(now));
+  check(validDay(first)&&validDay(last)&&today<=first&&first<=last&&last<=offsetDay(today,180),
+    'Choose dates within the next 180 days, in order.');
+  check(Number.isInteger(from)&&Number.isInteger(to)&&from>=0&&from<to&&to<=1440,
+    'End time must be after start time.');
+  check(!blocks.some(b=>b.first===first&&b.last===last&&b.from===from&&b.to===to),
+    'This time is already blocked.',409);
+  const block={first,last,from,to,key:randomUUID()};
+  check(!conflicts(block,rows).length,'A confirmed appointment or hold overlaps. Move it first.',409);
+  hours.blocks=[...blocks,block].sort((a,b)=>a.first.localeCompare(b.first)||a.from-b.from);
+  return 'Time blocked on the shop schedule.';
+}
+
 export function settings(state,input){
   if(input.action==='hours'){
     const {durations,blocked}=input.value||{};
@@ -96,7 +124,7 @@ export function settings(state,input){
       check(typeof d==='number'&&Number.isInteger(d*4)&&d>=0.25&&d<=8,'Check appointment lengths.');
       lengths[key]=d;
     }
-    state.hours={durations:lengths,blocked};
+    state.hours={...state.hours,durations:lengths,blocked};
   }else{
     const codes=input.value;
     check(Array.isArray(codes)&&codes.length<=200&&new Set(codes.map(c=>c.code)).size===codes.length);
@@ -109,7 +137,7 @@ export function settings(state,input){
 // All actions here are restricted to an authenticated test owner, including customer simulations.
 export function transition(state,input,now=Date.now()){
   const {action,id}=input;
-  const r=action==='request'?customerRow(input):state.rows.find(row=>row.id===id);
+  const r=['request','manual'].includes(action)?customerRow(input):state.rows.find(row=>row.id===id);
   check(r,'Appointment not found.',404);
   const is=(...allowed)=>check(allowed.includes(r.status),'The appointment has changed. Refresh to review it.',409);
   // Recheck the entire interval originally requested or offered. The default
@@ -119,6 +147,16 @@ export function transition(state,input,now=Date.now()){
   const confirm=()=>{r.status='confirmed';r.holdUntil=null;r.booked=null};
   let operation=null,description;
   switch(action){
+    case 'manual': {
+      check(['Phone','Text','In person','Other'].includes(input.channel),'Select how this was booked.');
+      check(r.service!=='Remote dyno tuning'||r['remote-dyno'],'Enter remote dyno details.');
+      Object.assign(r,slot(input),{channel:input.channel});
+      state.rows.unshift(r);
+      log(r,'Entered by shop · '+input.channel,now);
+      // The owner has explicitly approved the time. Keep normal deposit, sync and reminder rules.
+      const result=transition(state,{action:'approve',id:r.id},now);
+      return {...result,event:'approve'};
+    }
     case 'request':
       Object.assign(r,slot(input));state.rows.unshift(r);description='Request received';break;
     case 'reschedule':
