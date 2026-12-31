@@ -399,43 +399,93 @@ export function Contact() {
   </>;
 }
 
-export function About() {
-  return <>
-    <Intro label="Germansville, Pennsylvania" title="About EFItrix" banner="about">
-      You can feel the quality of a tune in the first inch of throttle travel. Ryan Wilson learned that at 17, behind the wheel of a car he built with both a supercharger and a turbocharger — a combination many professional tuners at the time considered untunable.
-    </Intro>
-    <div className="shell page-body about-story">
-      <section className="shop-feature">
-        <figure className="shop-scene">
-          <ShopPhoto id="viper-9l" />
-          <figcaption>EFItrix 9.0-liter Gen 5 Viper · MoTeC M150 on the hub dyno</figcaption>
+const shopStories = [
+  {
+    label: 'Machine shop', image: 'lt4-bore', caption: 'LT4 · Cylinder wall after honing',
+    title: 'Inside an LT4 cylinder',
+    copy: 'Look closely at the cylinder wall and you can see two sets of fine lines crossing each other. Honing leaves that pattern to hold oil where the rings travel. The ring manufacturer’s finish specifications help guide that last machining step.',
+    href: '/our-work#engine-builds', link: 'See engine builds',
+  },
+  {
+    label: 'Flow bench', image: 'gen3-exhaust', caption: 'Gen 3 Viper · Finished exhaust port',
+    title: 'Why the shape of a port matters',
+    copy: 'A change around the valve guide can help airflow when the valve is wide open and cost flow as it starts to lift. We check the same port at several valve lifts before and after shaping it to see where the change helped.',
+    href: '/our-work#cylinder-heads', link: 'See the port work',
+  },
+  {
+    label: 'Dyno', image: 'camaro-ls3', caption: '1968 Camaro · LS3-based 416 CI built by EFItrix',
+    title: 'The first inch of throttle',
+    copy: 'The lesson from Ryan’s twin-charged car still applies. A car can make a strong pull and stumble the moment you ease back into the throttle. We use the hub dyno to hold the engine under load and work through that transition.',
+    href: '/our-work#dyno-cars', link: 'See the cars on the dyno',
+  },
+];
+
+function ShopStories() {
+  const [index, setIndex] = useState(1);
+  const story = shopStories[index];
+  return <section className="bio-practice" aria-labelledby="shop-story-title">
+    <div className="shell">
+      <p className="work-label">Tuning &amp; airflow research</p>
+      <h2 id="shop-story-title">From the machine shop to the dyno</h2>
+      <div className="bio-choices" role="group" aria-label="Explore the work">
+        {shopStories.map(({label}, i) =>
+          <button key={label} type="button" aria-pressed={index===i} aria-controls="shop-story" onClick={()=>setIndex(i)}>{label}</button>)}
+      </div>
+      <div className="bio-example" id="shop-story" aria-live="polite" aria-atomic="true">
+        <figure>
+          <ShopPhoto key={story.image} id={story.image} />
+          <figcaption>{story.caption}</figcaption>
         </figure>
         <div>
-          <p className="eyebrow">Ryan Wilson / Owner &amp; lead calibrator</p>
-          <h2>How a passion for innovation became a career</h2>
-          <p>Ryan wanted his twin-charged car to drive smoothly around town and hold up under full power. Most tuners passed on the combination, and even after several attempts, he still didn’t have a tune that could do both. That’s one reason he decided to learn the craft himself.</p>
-          <p>Over the years, Ryan took every HP Tuners course he could get his hands on and trained in person on standalone ECUs. He put those lessons to work designing, building and tuning his own systems.</p>
-          <p>Today, Ryan brings 21 years of experience to EFItrix. His work ranges from calibrating street cars after a Displacement on Demand (DOD) delete to tuning race cars making 2,000 whp. He works with MoTeC, Haltech, FuelTech and Holley engine management systems.</p>
-          <Action href="/our-work#dyno-cars">See the cars on the dyno</Action>
+          <h3>{story.title}</h3>
+          <p>{story.copy}</p>
+          <Action href={story.href}>{story.link}</Action>
         </div>
-      </section>
-      <section className="shop-feature">
-        <figure className="shop-scene">
-          <ShopPhoto id="gen3-exhaust" />
-          <figcaption>Gen 3 Viper cylinder head · Finished exhaust port</figcaption>
-        </figure>
-        <div>
-          <p className="eyebrow">Tuning &amp; airflow research</p>
-          <h2>Why the shape of a port matters</h2>
-          <p>Before EFItrix, Ryan worked in powersports machine shops. That hands-on experience and his background in fluid dynamics come together at the flow bench.</p>
-          <p>A change around a valve guide can help flow when the valve is wide open and cost flow as it starts to lift. That’s why we compare the same port at several valve lifts before and after a change.</p>
-          <p>That twin-charged car still shapes how Ryan approaches a tune. How the car responds when you ease into the throttle matters just as much as what happens when you put your foot down.</p>
-          <div className="page-links"><Action href="/our-work#cylinder-heads">See the port work</Action><Action href="/request-tune">Tell us about your car</Action></div>
-        </div>
-      </section>
-      <Next title="Take a closer look"><Action primary href="/equipment">Explore the equipment</Action><Action href="/our-work">Our work</Action></Next>
+      </div>
     </div>
-  </>;
+  </section>;
+}
+
+export function About() {
+  return <div className="bio-page">
+    <section className="bio-hero">
+      <div className="shell">
+        <div className="bio-art"><Photo src="/images/banners/about-banner.png" sizes="(max-width: 700px) 100vw, 68vw" /></div>
+        <div className="bio-lead">
+          <p className="work-label">Germansville, Pennsylvania</p>
+          <h1>About <em>EFItrix</em></h1>
+          <p className="bio-opening">You can feel the quality of a tune in the first inch of throttle travel.</p>
+          <p>Ryan Wilson learned that at 17, behind the wheel of a car he built with both a supercharger and a turbocharger — a combination many professional tuners at the time considered untunable.</p>
+          <a className="text-link" href="#ryan">Read Ryan’s story <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+    </section>
+    <section className="shell bio-owner" id="ryan" aria-labelledby="ryan-story">
+      <div>
+        <p className="work-label">Ryan Wilson <span>Owner &amp; lead calibrator</span></p>
+        <h2 id="ryan-story">How a passion for innovation <em>became a career</em></h2>
+        <p>Ryan wanted his twin-charged car to drive smoothly around town and hold up under full power. Most tuners passed on the combination. After several attempts, he still didn’t have a tune that could do both. That’s one reason he decided to learn the craft himself.</p>
+        <p>He took every HP Tuners course he could get his hands on and trained in person on standalone ECUs. Designing and tuning his own systems gave him a place to put those lessons to work.</p>
+        <p>Today, Ryan brings 21 years of experience to EFItrix, drawing on his background in fluid dynamics and his earlier career in powersports machine shops. His work ranges from tuning street cars after a Displacement on Demand (DOD) delete to calibrating 2,000 whp race cars running MoTeC, Haltech, FuelTech or Holley systems.</p>
+      </div>
+      <figure>
+        <ShopPhoto id="viper-9l" first />
+        <figcaption>
+          <strong>9.0 L Gen 5 Viper</strong>
+          <span>Built and tuned by EFItrix · MoTeC M150</span>
+        </figcaption>
+      </figure>
+    </section>
+    <ShopStories />
+    <section className="shell bio-close">
+      <h2>Tell us about your car</h2>
+      <div className="page-links">
+        <Action primary href="/request-tune">Request a tune</Action>
+        <Action href="/our-work">Our work</Action>
+        <Action href="/equipment">Shop equipment</Action>
+      </div>
+    </section>
+  </div>;
 }
 
 export function Waiver() {

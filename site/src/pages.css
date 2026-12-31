@@ -17,18 +17,7 @@
 .page-body .button.primary { font-size:16px }
 .page-body p,.prep-row label,.factory-info p:not(.race-kicker) { color:#b8c1c5; font-size:16px; line-height:1.7 }
 .page-body .eyebrow { font-size:11px; color:#ff8b4c; margin-bottom:14px }
-.shop-feature h2 { font-size:clamp(34px,4vw,56px); line-height:1.04; letter-spacing:-.02em; text-wrap:balance }
-.shop-feature { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:clamp(26px,5vw,82px); padding-block:clamp(38px,5vw,76px); border-bottom:1px solid var(--line) }
-.shop-feature p:not(.eyebrow) { margin:18px 0 }
-.shop-feature .shop-shot { aspect-ratio:1.55 }
-.shop-feature .page-links { margin-top:24px }
-.shop-feature:nth-of-type(even) figure { order:2 }
-.about-story .shop-feature:first-child { padding-top:0 }
 .fuel-contact-links { display:flex; gap:8px 24px; flex-wrap:wrap; margin-block:12px }
-@media(max-width:800px) {
-  .shop-feature { grid-template-columns:1fr; gap:30px }
-  .shop-feature:nth-of-type(even) figure { order:0 }
-}
 .page-links,.prep-tools { display:flex; gap:16px 32px; align-items:center; flex-wrap:wrap }
 .page-links+.detail-list { margin-top:38px; border-top:1px solid #343b3e }
 .detail-row,.page-next,.factory-info {
@@ -351,4 +340,91 @@
 @media(max-width:610px) {
   .eq-help { grid-template-columns:1fr }
   .eq-help figure { margin-bottom:12px }
+}
+
+/* About */
+.bio-page { --accent:#ff8746; --bio-space:clamp(48px,5vw,80px); --bio-rule:#353a3e }
+.bio-page figure { position:relative; margin:0; overflow:hidden }
+.bio-page .text-link { min-height:44px; font-size:16px; gap:14px; font-weight:600 }
+.bio-page .text-link span { font-size:20px; color:var(--accent) }
+.bio-page .button { font-size:16px }
+.bio-page h2 { font-size:clamp(38px,3.75vw,58px); line-height:1.01; font-weight:700; letter-spacing:-.015em; text-wrap:balance }
+.bio-page p:not(.work-label,.bio-opening) { color:#c3cbcf; font-size:clamp(16px,1.23vw,18px); line-height:1.65; margin-top:17px; text-wrap:pretty }
+.bio-hero { background:#090c0e; overflow:hidden; isolation:isolate; border-bottom:1px solid var(--bio-rule) }
+.bio-hero .shell { display:flex; justify-content:flex-end; position:relative; align-items:center; min-height:clamp(430px,38vw,585px); padding-block:clamp(42px,4.2vw,70px) }
+.bio-art { position:absolute; inset:0 34% 0 max(-130px,calc(50% - 50vw)); z-index:-1 }
+.bio-art img { width:100%; height:100%; object-fit:cover; object-position:50% 49%; filter:brightness(1.14) }
+.bio-art::after { content:""; position:absolute; inset:-1px; background:linear-gradient(90deg,transparent 46%,#090c0e50 61%,#090c0ef7 83%,#090c0e 92%),linear-gradient(0deg,#090c0e88,transparent 28%,transparent 77%,#090c0e55) }
+.bio-lead { width:48% }
+.bio-lead h1 { font-weight:800; letter-spacing:-.02em; font-size:clamp(56px,7.25vw,110px); margin:14px 0 22px; line-height:.98 }
+.bio-lead em,.bio-owner em { font-style:normal; color:var(--orange) }
+.bio-opening { font-size:clamp(21px,1.95vw,29px); font-weight:500; max-width:36ch; line-height:1.32; text-wrap:balance }
+.bio-lead>p:last-of-type { max-width:56ch }
+.bio-lead .text-link { margin-top:16px }
+.bio-owner,.bio-example { display:grid; grid-template-columns:1fr 1fr; column-gap:6%; align-items:center }
+.bio-owner { padding-block:var(--bio-space) }
+.bio-owner .work-label { flex-wrap:wrap; column-gap:14px; row-gap:4px; letter-spacing:.15em }
+.bio-owner .work-label span { color:#afb8be; padding-left:14px; border-left:1px solid #697075; letter-spacing:.12em }
+.bio-page .work-label+h2 { margin:17px 0 24px }
+.bio-owner figure { align-self:stretch; min-height:400px }
+.bio-owner .shop-shot { position:absolute; inset:0; aspect-ratio:auto }
+.bio-owner img { object-position:39% 52% }
+.bio-page figcaption { position:absolute; inset:auto 0 0; background:linear-gradient(transparent,#050708e8 90%); padding:70px 26px 23px; font-weight:500; font-size:15px; line-height:1.45; text-shadow:0 1px 5px #000 }
+.bio-owner figcaption strong { display:block; font:600 clamp(28px,2.5vw,40px)/1.1 'Barlow Condensed',sans-serif; margin-bottom:6px }
+.bio-practice { background:#161a1d; border-block:1px solid var(--bio-rule); padding-block:var(--bio-space) }
+.bio-practice .shell { display:grid; grid-template-columns:1fr auto; align-items:center; column-gap:30px }
+.bio-practice .work-label,.bio-example { grid-column:1/-1 }
+.bio-practice .work-label+h2 { margin:14px 0 0 }
+.bio-choices { display:flex; gap:24px; margin-top:14px }
+.bio-choices button { background:none; color:#c1c9cc; padding:10px 0; min-height:46px; border:none; border-bottom:2px solid #485057; font-weight:600 }
+.bio-choices button[aria-pressed=true],.bio-choices button:hover { color:var(--accent); border-color:var(--orange) }
+.bio-example { grid-template-columns:1.08fr 1fr; margin-top:34px }
+.bio-example .shop-shot { aspect-ratio:1.67; background:#090c0e }
+.bio-example .shot-lt4-bore img { object-position:center 62% }
+.bio-example h3 { font:600 clamp(30px,3vw,43px)/1.08 'Barlow Condensed',sans-serif; text-wrap:balance }
+.bio-example .text-link { margin-top:15px }
+.bio-close { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:22px; padding-block:var(--bio-space) }
+.bio-close .page-links { gap:12px 28px }
+@media(min-width:1490px) {
+  .bio-art { mask-image:linear-gradient(to right,transparent,black 16%) }
+}
+@media(max-width:1100px) {
+  .bio-owner { grid-template-columns:1.25fr 1fr; column-gap:4% }
+  .bio-practice .shell { grid-template-columns:1fr }
+  .bio-choices { margin-top:24px }
+  .bio-example { margin-top:25px; column-gap:4% }
+  .bio-example .shop-shot { aspect-ratio:1.35 }
+}
+@media(max-width:900px) {
+  .bio-lead { width:51% }
+  .bio-art { right:37% }
+  .bio-owner { grid-template-columns:1fr; gap:28px }
+  .bio-owner figure { min-height:0; aspect-ratio:1.72 }
+  .bio-page .work-label+h2 { margin-bottom:16px }
+  .bio-practice .work-label+h2 { margin-bottom:0 }
+}
+@media(max-width:720px) {
+  .bio-page { --bio-space:36px }
+  .bio-hero .shell { display:block; padding-block:0 22px; min-height:0 }
+  .bio-lead { width:100% }
+  .bio-art { position:relative; width:100vw; aspect-ratio:1.96; inset:auto; margin:0 calc(50% - 50vw) -16px }
+  .bio-art img { position:absolute; inset:0; object-position:50% 50% }
+  .bio-art::after { background:linear-gradient(0deg,#090c0e 1%,transparent 42%),linear-gradient(90deg,transparent 63%,#090c0ea6) }
+  .bio-lead h1 { font-size:clamp(46px,12.6vw,72px); margin:12px 0 16px }
+  .bio-opening { font-size:21px; text-wrap:pretty }
+  .bio-page p:not(.work-label,.bio-opening) { margin-top:13px }
+  .bio-page h2 { font-size:clamp(31px,8vw,40px) }
+  .bio-page figcaption { padding:52px 16px 14px; font-size:14px }
+  .bio-owner figure { aspect-ratio:1.25 }
+  .bio-example { grid-template-columns:1fr; row-gap:21px; margin-top:18px }
+  .bio-example .shop-shot { aspect-ratio:1.55 }
+  .bio-example .text-link { margin-top:8px }
+  .bio-choices { display:grid; grid-template-columns:1.35fr 1.15fr .75fr; margin-top:14px; gap:12px; font-size:15px }
+  .bio-close .page-links { gap:6px 24px }
+}
+@media(max-width:420px) {
+  .bio-owner .work-label { column-gap:9px; letter-spacing:.1em }
+  .bio-owner .work-label span { padding-left:9px; letter-spacing:.07em }
+  .bio-owner .work-label::before { margin-right:15px }
+  .bio-choices { font-size:14px; gap:8px }
 }
