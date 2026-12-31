@@ -1,6 +1,9 @@
 // Appointment lengths use hours, including exact quarter-hour fractions, so
 // old bookings and Google events keep the same units. Closing time is separate.
 export const services=['Hub dyno tuning','AWD chassis dyno tuning','Remote tuning','Remote dyno tuning','In-shop dyno · Help me choose','Tuning consultation','Build drop-off'];
+// Older shop records use the short labels shown in the dashboard demo.
+const inShopDynos = new Set(['Hub dyno tuning', 'AWD chassis dyno tuning', 'In-shop dyno · Help me choose', 'Hub dyno', 'AWD chassis']);
+export const needsDynoWaiver = service => inShopDynos.has(service);
 export const sessionTypes = {
   dyno: { name:'Dyno tuning', duration:5, step:1 },
   remote: { name:'Remote tuning', duration:1.5, step:0.5 },

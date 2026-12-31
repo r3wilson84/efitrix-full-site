@@ -1,4 +1,5 @@
 import React,{useState} from 'react';
+import { needsDynoWaiver } from './shop-hours.mjs';
 import {visitCall} from './visit.mjs';
 import {shopCall} from './shop-api.mjs';
 import {when,dueAt} from './booking-preview.mjs';
@@ -82,7 +83,7 @@ export function NextSteps({r}){
     if(!r.sheet)tasks.push('Submit the build sheet by '+when(dueAt(r.start))+'.');
     if(r.baseFile&&r.received&&!r.delivered)tasks.push('EFItrix is preparing your startup file.');
     if(r.delivered&&!r.ready)tasks.push('Finish the vehicle checks after startup testing.');
-    if(r.service==='Hub dyno tuning'&&!r.waiver)tasks.push('Bring your signed hub dyno waiver.');
+    if(needsDynoWaiver(r.service)&&!r.waiver)tasks.push('Bring your signed dyno waiver.');
   }
   return <div className="vt-box"><strong>Next steps</strong>
     {tasks.length?tasks.map(t=><p key={t}>{t}</p>):<p>You’re all set for your appointment.</p>}

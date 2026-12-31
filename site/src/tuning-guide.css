@@ -32,9 +32,6 @@
 .guide-content .text-link { min-height:44px; font-size:16px; font-weight:600; gap:10px; color:#f4f6f7 }
 .guide-content .text-link:hover,.guide-content .text-link span { color:var(--accent) }
 .guide-actions { display:flex; align-items:center; flex-wrap:wrap; gap:8px 22px; padding-top:24px }
-.guide-content .guide-outline { border-color:#868e94 }
-.guide-content .guide-outline svg { color:var(--accent) }
-.guide-outline:hover { background:#202528; border-color:var(--accent) }
 .guide-content .page-next { margin-top:clamp(36px,4vw,60px); padding-bottom:0 }
 .guide .page-next h2 { font-size:clamp(26px,2.5vw,36px); text-transform:none }
 .paperwork { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6% }
@@ -42,7 +39,11 @@
 .paperwork .eq-grid { padding:6px; margin-bottom:24px }
 .paperwork .eq-grid svg { max-width:360px }
 .paperwork h2 { margin-top:12px }
-.paperwork .guide-actions { margin-top:auto }
+.waiver-download { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; column-gap:32px; row-gap:18px; padding-bottom:32px; margin-bottom:32px; border-bottom:1px solid var(--guide-rule); scroll-margin-top:100px }
+.waiver-download small { margin-top:12px; color:var(--accent) }
+.waiver-download h2 { margin-top:10px }
+.waiver-download .guide-actions { flex-direction:column; padding:0; gap:4px; align-items:flex-start }
+@media(min-width:950px) { .waiver-download .guide-actions { align-items:center } }
 .guide-columns { display:grid; grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr); gap:6%; align-items:start }
 .guide-picker { display:flex; gap:6px; margin:24px 0 }
 .guide-picker button { flex:1; padding:12px 6px; min-height:48px; background:transparent; border:1px solid #50595f; color:#e5e9eb; font-weight:600 }

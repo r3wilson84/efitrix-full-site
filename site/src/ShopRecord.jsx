@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FilePanel,LinkTools } from './VisitTools.jsx';
-import { startOptions, sessionLength, windowLabel } from './shop-hours.mjs';
+import { needsDynoWaiver, startOptions, sessionLength, windowLabel } from './shop-hours.mjs';
 import { shopDate } from './scheduling.mjs';
 import { dueAt, when, reminders } from './booking-preview.mjs';
 import { alternatives, canBook, vehicle, statuses, paymentLabel, amount, active, timeLabel } from './shop-demo.mjs';
@@ -106,7 +106,7 @@ export default function Record({stripe,r,rows,hours,page,close,change,decide,ope
           </div>
           {current && <p>Deciding this request returns you to the customer preview. Other demo edits in this window will reset.</p>}
           {r.status==='confirmed' && <>
-            {!r.consultation && r.service.toLowerCase().includes('hub') && <label className="sd-check"><input type="checkbox" checked={!!r.waiver} onChange={e=>update('waiver',e.target.checked?'Signed waiver received':'Waiver pending',{value:e.target.checked})}/>Signed hub waiver received</label>}
+            {!r.consultation && needsDynoWaiver(r.service) && <label className="sd-check"><input type="checkbox" checked={!!r.waiver} onChange={e=>update('waiver',e.target.checked?'Signed waiver received':'Waiver pending',{value:e.target.checked})}/>Signed dyno waiver received</label>}
             <details><summary>Reminder schedule</summary>{reminders(r.start,!!r.sheet,Date.now(),r.consultation).map(item=><p key={item.label}>{item.label} {item.time?'· '+when(item.time):'· Thank-you email'}</p>)}</details>
           </>}
         </>}

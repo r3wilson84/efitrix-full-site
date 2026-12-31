@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { needsDynoWaiver } from './shop-hours.mjs';
 import { TUNE_FORM_NAME } from './tune-form.mjs';
 import { emailLink, inbox, tuningOptions, requestLink } from './site.mjs';
 import BookingPreview from './BookingPreview.jsx';
@@ -211,7 +212,7 @@ export function BuildSheet({ manual=false, service, customer, timeframe, send, p
           <li><strong>Verified fuel pressure</strong><span>Include the base setting or the measured supply pressure for an ECU-controlled system.</span></li>
         </ol>}
         <a href="/tuning-prep" target="_blank" rel="noopener">Prep checklist (new tab) <span aria-hidden="true">↗</span></a>
-        {service===tuningOptions[0] && <a href="/dyno" target="_blank" rel="noopener">Hub dyno waiver (new tab) <span aria-hidden="true">↗</span></a>}
+        {needsDynoWaiver(service) && <a href="/dyno" target="_blank" rel="noopener">Dyno waiver (new tab) <span aria-hidden="true">↗</span></a>}
       </aside>
     </div>
   </form>;

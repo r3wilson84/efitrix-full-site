@@ -26,7 +26,7 @@ const pages = {
   '/schedule': ['Request a quote, plan a consultation, arrange in-shop or remote dyno time, schedule a vehicle drop-off or request a change with EFItrix.', 'dyno'],
   '/request-tune': ['Send EFItrix your vehicle, ECU, fuel and goals for a hub dyno, AWD chassis dyno or remote tuning inquiry. Get help choosing the right option.', 'corvette'],
   '/tuning-prep': ['Use the printable EFItrix checklist to prepare vehicle details, mechanical checks, fuel information and logs for dyno or remote tuning.', 'dyno'],
-  '/dyno': ['Download the three-page EFItrix hub dyno waiver before your appointment or contact the shop about Mustang MD500 AWD chassis dyno paperwork.', 'dyno'],
+  '/dyno': ['Download the EFItrix waiver for hub and Mustang MD500 AWD chassis dyno sessions. Mark your setup and bring one signed copy to the shop.', 'dyno'],
   '/emissions': ['Discuss your vehicle, intended use and emissions requirements with EFItrix before planning calibration work for the street or competition.', 'lineup'],
 };
 const escape = value => value.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');

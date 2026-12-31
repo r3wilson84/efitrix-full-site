@@ -7,7 +7,7 @@ import { tuningOptions, inbox } from './site.mjs';
 import { Preference, formatDate } from './Preference.jsx';
 import { firstDay, slots,  depositFor, slotStart, when, dueAt,  reminders, startupStatus } from './booking-preview.mjs';
 import { timeLabel } from './shop-demo.mjs';
-import { durationFor, sessionLength, startLabel, windowLabel } from './shop-hours.mjs';
+import { needsDynoWaiver, durationFor, sessionLength, startLabel, windowLabel } from './shop-hours.mjs';
 import './booking-preview.css';
 
 
@@ -277,7 +277,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
             <><SheetReview sheet={sheet}/>{startup&&<p>{startup}</p>}{!privateTest&&r.baseFile&&!r.received&&<SourceRequest customer={customer}/>}
             {r.delivered&&!r.ready&&button('Complete readiness checks',()=>go('checks'))}</>)}
           <div className="bp-actions">{button('Request a new time',different,true)}</div>
-          {!consultation&&<div className="bp-links"><a href="/tuning-prep">Tuning prep checklist ↗</a>{label===tuningOptions[0]&&<a href="/dyno">Hub dyno waiver ↗</a>}</div>}
+          {!consultation&&<div className="bp-links"><a href="/tuning-prep">Tuning prep checklist ↗</a>{needsDynoWaiver(label)&&<a href="/dyno">Dyno waiver ↗</a>}</div>}
         </>}
         {r&&!consultation&&['pending','offered','approved','confirmed','completed'].includes(page)&&<>
           {page!=='confirmed'&&r.sheet&&<SheetReview sheet={r.sheet}/>}

@@ -36,7 +36,7 @@ export const titles = {
   '/schedule': 'Schedule an Appointment or Request a Quote',
   '/request-tune': 'Request Hub, AWD or Remote Tuning',
   '/tuning-prep': 'Dyno & Remote Tuning Prep Checklist',
-  '/dyno': 'Hub Dyno Waiver & AWD Paperwork',
+  '/dyno': 'Hub & AWD Chassis Dyno Waiver',
   '/emissions': 'Emissions & Vehicle Use for Tuning',
 };
 

@@ -581,7 +581,7 @@ const guides = {
   prep: { path: '/tuning-prep', label: 'Tuning prep', icon: 'shop', title: 'Tuning prep', accent: 'checklist',
     intro: 'Choose your session and setup for a checklist you can use on your phone or print for the garage.' },
   waiver: { path: '/dyno', label: 'Dyno waiver', icon: 'tuning', title: 'Dyno', accent: 'waiver', art: 'dyno-waiver',
-    intro: 'Match the dyno in your appointment email to the setup below to find the right paperwork.' },
+    intro: 'One waiver covers both the hub dyno and the Mustang MD500 AWD chassis dyno.' },
   emissions: { path: '/emissions', label: 'Emissions', icon: 'fuels', title: 'Emissions &', accent: 'compliance', art: 'emissions',
     intro: 'Before you order parts or book a tune, tell us where you drive, what’s on the car and what you want to change.' },
 };
@@ -613,29 +613,31 @@ function TuningGuide({ page, children }) {
 }
 
 export function Waiver() {
-  const awd = emailLink('AWD chassis dyno paperwork', 'tuning',
-    'Please send me the paperwork for the Mustang MD500 AWD chassis dyno.\n\nName:\nAppointment date:\nYear, make and model:\n');
   return <TuningGuide page="waiver">
+    <section className="waiver-download" id="waiver">
+      <div>
+        <p className="work-label">Hub &amp; AWD chassis dynos</p>
+        <h2>One form for either dyno</h2>
+        <p>Read all three pages. Mark the dyno listed in your confirmation, fill in your vehicle details and bring the signed form to the shop.</p>
+        <small>Preview draft for review only. Please wait for the final copy before signing.</small>
+      </div>
+      <div className="guide-actions">
+        <a className="button primary" href="/shop/efitrix-dyno-waiver.pdf" download>Download waiver (PDF) <span aria-hidden="true">↓</span></a>
+        <a className="text-link" href="/shop/efitrix-dyno-waiver.pdf" target="_blank" rel="noopener">View PDF in a new tab <span aria-hidden="true">↗</span></a>
+      </div>
+    </section>
     <div className="paperwork">
       <section id="hub-waiver">
         <div className="eq-grid"><DynoDrawing /></div>
         <p className="work-label">Direct to the hubs</p>
-        <h2>Hub dyno waiver</h2>
-        <p>Read all three pages, then print and complete the form. Bring the signed copy to your hub dyno appointment.</p>
-        <div className="guide-actions">
-          <a className="button primary" href="/shop/efitrix-dyno-waiver.pdf" download>Download waiver (PDF) <span aria-hidden="true">↓</span></a>
-          <a className="text-link" href="/shop/efitrix-dyno-waiver.pdf" target="_blank" rel="noopener">View PDF in a new tab <span aria-hidden="true">↗</span></a>
-        </div>
+        <h2>Hub dyno</h2>
+        <p>We remove the drive wheels and connect the dyno directly to the hubs. Tell us about any changes to the hubs, studs or wheel hardware.</p>
       </section>
       <section id="awd-paperwork">
         <div className="eq-grid"><DynoDrawing awd /></div>
         <p className="work-label">All four wheels on rollers</p>
-        <h2>Mustang MD500 AWD</h2>
-        <p>The hub waiver only covers hub testing. Email us your vehicle and appointment date to confirm which paperwork to bring for the AWD dyno.</p>
-        <div className="guide-actions">
-          <a className="button guide-outline" href={awd}>Request AWD paperwork <ContactIcon type="email" /></a>
-          <a className="text-link" href="tel:+14846331483">Call 484-633-1483 <span aria-hidden="true">↗</span></a>
-        </div>
+        <h2>AWD chassis dyno</h2>
+        <p>The wheels stay on for the Mustang MD500. Tell us your front and rear tire sizes and flag any tire damage or changes to the AWD system.</p>
       </section>
     </div>
     <Next title="Which dyno fits your build?">
@@ -747,9 +749,7 @@ export function Prep() {
             <span>{line}</span>
           </label>)}
           {i === 2 && <Action href="/?fuel=quote#race-fuels">Check race fuel availability</Action>}
-          {i === 3 && session !== 2 && (session === 1
-            ? <Action href="/dyno#awd-paperwork">Get AWD paperwork</Action>
-            : <Action href="/dyno#hub-waiver">Get the hub dyno waiver</Action>)}
+          {i === 3 && session !== 2 && <Action href="/dyno#waiver">Get the dyno waiver</Action>}
         </section>)}
       </section>
       <aside className="guide-note prep-progress">

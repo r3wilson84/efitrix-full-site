@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { needsDynoWaiver, services } from '../src/shop-hours.mjs';
 import { sessions, prepGroups } from '../src/prep.mjs';
 import { requestLink, tuningOptions } from '../src/site.mjs';
 
@@ -29,4 +30,16 @@ test('all 24 prep configurations keep distinct checks and the correct fuel and s
         assert.match(items.later, /After you receive/);
       } else assert.match(items.sheet, /72 hours/);
     }
+});
+
+test('only in-shop dyno visits require the shared waiver', () => {
+  assert.ok(needsDynoWaiver('Hub dyno') && needsDynoWaiver('AWD chassis'));
+  assert.deepEqual(services.filter(needsDynoWaiver), [
+    'Hub dyno tuning', 'AWD chassis dyno tuning', 'In-shop dyno · Help me choose'
+  ]);
+  for (const session of sessions.keys()) {
+    const text = prepGroups({session}).flatMap(g => g.items.map(([,line])=>line)).join(' ');
+    assert.equal(text.includes('dyno waiver'), session !== 2);
+    if (session < 2) assert.ok(text.includes(session ? 'mark AWD chassis dyno' : 'mark Hub dyno'));
+  }
 });

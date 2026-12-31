@@ -41,8 +41,8 @@ export function prepGroups({ session, boost, flex, startup }) {
       ['conditions', 'Note fuel type and age, ambient conditions and altitude.'],
       ['issue', 'For a drivability issue, record when it happens, including RPM, load, gear and coolant temperature.'],
     ] } : { title: 'At the shop', items: [
-      session === 1 ? ['awd', 'Get the Mustang MD500 AWD paperwork from EFItrix before your appointment.']
-        : ['hub', 'Read all three pages of the hub dyno waiver and bring a completed, signed copy.'],
+      [session === 1 ? 'awd' : 'hub', 'Read all three pages of the dyno waiver, mark ' +
+        (session === 1 ? 'AWD chassis dyno' : 'Hub dyno') + ' and bring a completed, signed copy.'],
     ] },
   ];
 }
