@@ -61,54 +61,118 @@ export function RaceFuelsSection() {
   </div></section>;
 }
 
-export function VPPage() {
-  return <><section className="section vp-section"><div className="shell"><p className="eyebrow">Race Fuels / VP</p><h1>VP Racing Fuels</h1><p className="vp-intro">Compare the fuel specification with the needs of your engine combination. Contact EFItrix to discuss the blend, quantity, and availability.</p><div className="vp-product"><div><span className="pending-label">Product spotlight / manufacturer specification</span><h2>VP X85</h2><p>VP specifies X85 as an unleaded blend of 85% ethanol and 15% premium hydrocarbons. It is intended for compatible fuel systems and a calibration suited to that fuel.</p><a className="text-link" href={sources.vp} {...external}>View VP’s X85 specification ↗</a></div><div className="vp-fact"><strong>85 / 15</strong><span>ETHANOL / PREMIUM HYDROCARBONS</span><a className="button primary" href={fuelEmail("Ask about VP fuel", "VP")}>Ask about VP fuel →</a></div></div><FuelSupport brand="VP" /><EthanolComparison /></div></section></>;
+const factoryPDF = file => 'https://fuelfactoryusa.com/wp-content/uploads/2025/06/' + file + '.pdf';
+const factoryFuels = [
+  { name: 'F E1', type: 'Race E85', url: sources.fe1,
+    description: 'Fuel Factory blends 85% ethanol with 15% ultra-pure hydrocarbons. If you’re moving over from pump E85, tell us what ethanol content you tuned on and what injectors and pumps you run.',
+    specs: { MON: 91, RON: 108, 'Specific gravity': '0.775' } },
+  { name: 'F 100', type: 'Unleaded', url: factoryPDF('F-100'),
+    description: 'An oxygenated, unleaded gasoline rated at 100 octane (R+M)/2. Tell us your compression ratio, current fuel and how often the car sees track time.',
+    specs: { MON: 95, RON: 105, 'Specific gravity': '0.748' } },
+  { name: 'F 110', type: 'Leaded', url: factoryPDF('F-110'),
+    description: 'A leaded race gasoline rated at 110 octane (R+M)/2. Send your class fuel rules and engine combination so we can check the fit before you order.',
+    specs: { MON: 105, RON: 115, 'Specific gravity': '0.735' } },
+  { name: 'F 1', type: 'Methanol', url: factoryPDF('F-1'),
+    description: 'Fuel Factory’s race methanol. Let us know which fuel you run now, what your class allows and how much you need for the next event.',
+    specs: { Purity: '99.9%', 'Specific gravity': '0.795' } },
+];
+const vpFuels = [
+  { name: 'C85', type: 'Race ethanol', url: 'https://vpracingfuels.com/products/c85', stocked: true,
+    description: 'A fixed-specification, unleaded ethanol fuel. VP calls for MTBE-compatible injectors. Send your injector part number and current blend so we can review the change with you.',
+    specs: { MON: '86.5', RON: 106, 'Specific gravity': '0.7940' } },
+  { name: 'Nitro 50-50', type: 'Nitro / methanol', stocked: true,
+    url: 'https://vpracingfuels.com/products/nitro-50-50-methanol-nitromethane-racing-fuel',
+    description: 'VP’s equal blend of nitromethane and methanol for competition. Include your class requirements and event date when checking availability.',
+    specs: { Nitromethane: '50%', Methanol: '50%', 'Specific gravity': '0.9750' } },
+  { name: 'X85', type: 'Race E85', url: sources.vp,
+    description: 'VP specifies 85% ethanol and 15% premium hydrocarbons. X85 and C85 have different formulations. Tell us which one your tune was developed on.',
+    specs: { MON: '95.2', RON: 108, 'Specific gravity': '0.7800' } },
+  { name: 'MS 109', type: 'Unleaded', url: 'https://vpracingfuels.com/products/vp-ms-109',
+    description: 'An oxygenated, unleaded gasoline. The 109 in its name is the research octane number. VP lists the average of research and motor octane at 104.',
+    specs: { MON: 99, RON: 109, 'Specific gravity': '0.7250' } },
+  { name: 'C16', type: 'Leaded', url: 'https://vpracingfuels.com/products/c16-fuel',
+    description: 'A leaded race gasoline for competition builds. Tell us about your boost or nitrous setup and any fuel restrictions in your class.',
+    specs: { MON: 116, RON: '>120', 'Specific gravity': '0.7350' } },
+  { name: 'M1', type: 'Methanol', url: 'https://vpracingfuels.com/collections/best-sellers/products/m1-fuel-methanol-race-fuel',
+    description: 'VP’s race methanol with a published minimum purity of 99.95%. Include your class, container quantity and race date when requesting a quote.',
+    specs: { 'Min. purity': '99.95%', 'Specific gravity': '0.7950' } },
+];
+
+function BlendGuide({ brand, fuels, vp }) {
+  const [fuel, select] = useState(fuels[0]);
+  return <section className="shell rf-guide" id="data" aria-labelledby="rf-guide-heading">
+    <div className="rf-heading">
+      <div><p className="work-label">Featured fuels / {brand}</p><h2 id="rf-guide-heading">Choose a blend</h2></div>
+      <p>Pick a fuel to see its specs and request pricing. {!vp && <a href="https://fuelfactoryusa.com/our-fuels/" {...external}>Full catalog ↗</a>}</p>
+    </div>
+    <div className="rf-options" role="group" aria-label="Featured blends">
+      {fuels.map(item => <button type="button" key={item.name} aria-pressed={fuel === item} aria-controls="rf-info" onClick={() => select(item)}>
+        <strong>{item.name}</strong><span>{item.type}</span>
+      </button>)}
+    </div>
+    <div className="rf-panel" id="rf-info">
+      <div aria-live="polite" aria-atomic="true">
+        <div className="rf-name"><h3>{brand} {fuel.name}</h3>
+          <span>{vp ? (fuel.stocked ? 'Usually on hand' : 'Special order · About 1 week') : 'Confirm availability'}</span>
+        </div>
+        <p>{fuel.description}</p>
+        <dl>{Object.entries(fuel.specs).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      </div>
+      <div className="rf-request">
+        <a className="rf-btn" href={fuelEmail('Request a ' + brand + ' ' + fuel.name + ' quote', brand)}>Request a {fuel.name} quote <span aria-hidden="true">↗</span></a>
+        <a className="rf-link" href={fuel.url} {...external}>{fuel.name} {vp ? 'manufacturer specs' : 'data sheet (PDF)'} ↗</a>
+        <small>Quotes open in your email app. Include the amount you need and your pickup date.</small>
+      </div>
+    </div>
+    <p className="rf-footnote">MON = motor octane number. RON = research octane number. Values shown are from {brand}.</p>
+  </section>;
 }
 
-export function FuelFactoryPage() {
-  return <>
-    <section className="race-section factory-page">
-      <Photo className="fuel-photo" src="/images/fuelpouring.png" />
+function EthanolGuide({ vp }) {
+  const name = vp ? 'VP X85' : 'Fuel Factory F E1';
+  return <section className="rf-compare" id="e85" aria-labelledby="rf-comparison">
+    <div className="shell rf-columns">
+      <div>
+        <p className="work-label">From the dyno to the track</p>
+        <h2 id="rf-comparison">Race E85 <em>vs.</em> pump E85</h2>
+        <p>What was in the tank when we tuned the car? That’s the first question we ask when a customer switches fuels. Pump E85 varies by season and region. A race blend with a fixed formula gives us a repeatable starting point.</p>
+        <details><summary>Why does the other 15% matter?</summary>
+          <p>An ethanol sensor tells you the ethanol content. It can’t tell you the octane rating. The other ingredients influence knock resistance and how readily the fuel vaporizes. Even with the same ethanol reading, it’s worth reviewing your calibration before changing blends.</p>
+        </details>
+      </div>
+      <div className="rf-chart">
+        <div><strong>51–83%</strong><span>Pump E85<br />Ethanol content</span></div>
+        <div className="rf-bar rf-range" aria-hidden="true" />
+        <div><strong>85%</strong><span>{name}<br />Ethanol content</span></div>
+        <div className="rf-bar" aria-hidden="true" />
+        <p>{vp ? 'X85 uses 15% premium hydrocarbons. C85 has a separate formulation.' : 'The remaining 15% of F E1 is ultra-pure hydrocarbons.'}</p>
+        <div className="rf-sources"><a href={sources.doe} {...external}>DOE pump specs ↗</a><a href={vp ? sources.vp : sources.fe1} {...external}>{name} specs ↗</a></div>
+      </div>
+    </div>
+  </section>;
+}
+
+function FuelPage({ vp = false }) {
+  const brand = vp ? 'VP' : 'Fuel Factory';
+  return <div className={'rf-page' + (vp ? ' rf-vp' : '')}>
+    <section className="rf-hero">
+      <Photo className="rf-photo" src={vp ? '/images/vp-drums.jpg' : '/images/fuelpouring.png'} sizes="(max-width: 740px) 100vw, 62vw" />
       <div className="shell">
-        <p className="race-kicker">Authorized distributor / EFItrix</p>
-        <h1>Fuel Factory <span>Race Fuels</span></h1>
-        <p className="factory-lede">Choosing a fuel for the first time or switching from another brand? Send us your setup or the part number you use now. We’ll help narrow down the blend and confirm availability.</p>
-        <div className="race-panel-actions">
-          <a className="race-button" href={fuelEmail('Request a quote', 'Fuel Factory')}>Request a quote <span aria-hidden="true">↗</span></a>
-          <a className="race-link" href="#fuel-support">Help choosing a fuel ↓</a>
-          <a className="race-link" href="#data">Data sheets ↓</a>
-        </div>
+        <p className="work-label">{vp ? 'EFItrix / Race fuel guide' : 'EFItrix / Authorized distributor'}</p>
+        <h1>{vp ? 'VP Racing' : 'Fuel Factory'}<br /><em>{vp ? 'Fuels' : 'Race Fuels'}</em></h1>
+        <p className="rf-lede">{vp ? <>We usually have <b>C85</b> and <b>Nitro 50-50</b> on hand in limited quantities. Allow about <b>one week</b> for other VP fuels by special order.</> : <>We stock <b>most Fuel Factory blends</b> in Germansville, PA. Let us know what you run and how much you need so we can confirm your pickup.</>}</p>
+        <div className="rf-actions"><a className="rf-btn" href="#data">Explore blends <span aria-hidden="true">↓</span></a><a className="rf-link" href="#pricing">Request a quote →</a></div>
       </div>
     </section>
-    <div className="shell factory-info">
-      <div>
-        <section id="pricing">
-          <p className="race-kicker">Pricing & ordering</p>
-          <h2>Which blend and how much?</h2>
-          <p>Ask for current pricing by blend and quantity. Include the container size you need, where you’re located and when you need the fuel. We’ll confirm pickup or delivery options before you order.</p>
-          <a className="race-link" href={fuelEmail('Request a quote', 'Fuel Factory')}>Request a quote <span aria-hidden="true">↗</span></a>
-        </section>
-        <section id="data">
-          <p className="race-kicker">Manufacturer data sheets</p>
-          <h2>Check the fuel specs.</h2>
-          <div className="fuel-document-links">
-            <a href={sources.fe1} {...external}>Fuel Factory F E1 specification <span>PDF ↗</span></a>
-            <a href="https://fuelfactoryusa.com/our-fuels/" {...external}>Fuel Factory product catalog and data sheets <span>↗</span></a>
-            <a href="/?fuel=e85#race-fuels">Race E85 vs. pump E85 <span>→</span></a>
-          </div>
-        </section>
-      </div>
-      <aside className="race-sidebar">
-        <span className="race-kicker">Fuel categories</span>
-        <h2>Tell us what you run.</h2>
-        {[
-          ['Unleaded', 'Include your engine, compression ratio, power adder and intended use.'],
-          ['Leaded', 'Tell us the competition class, applicable fuel rules and the blend you currently use.'],
-          ['Ethanol / methanol', 'Include your fuel system, current blend and storage plans. Let us know if you’re changing fuels.'],
-        ].map(([label, copy]) => <div className="fuel-category" key={label}><h3>{label}</h3><p>{copy}</p></div>)}
-        <a className="race-button" href={fuelEmail('Get a fuel recommendation', 'Fuel Factory')}>Get a fuel recommendation <span aria-hidden="true">↗</span></a>
-      </aside>
-    </div>
-    <FuelSupport brand="Fuel Factory" />
-  </>;
+    <nav className="rf-nav" aria-label="Race fuel guide"><div className="shell">
+      <a href="#data">Blends &amp; specs</a><a href="#e85">Race vs. pump E85</a><a href="#fuel-support">Fuel selection</a>
+      <a href={vp ? '/fuel-factory' : '/race-fuels/vp'}>{vp ? 'Fuel Factory' : 'VP Racing Fuels'} →</a>
+    </div></nav>
+    <BlendGuide brand={brand} vp={vp} fuels={vp ? vpFuels : factoryFuels} />
+    <EthanolGuide vp={vp} />
+    <FuelSupport brand={brand} />
+  </div>;
 }
+
+export function VPPage() { return <FuelPage vp />; }
+export function FuelFactoryPage() { return <FuelPage />; }
