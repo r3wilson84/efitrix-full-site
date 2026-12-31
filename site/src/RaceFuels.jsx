@@ -119,9 +119,9 @@ function BlendGuide({ brand, fuels, vp }) {
         <dl>{Object.entries(fuel.specs).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       </div>
       <div className="rf-request">
-        <a className="rf-btn" href={fuelEmail('Request a ' + brand + ' ' + fuel.name + ' quote', brand)}>Request a {fuel.name} quote <span aria-hidden="true">↗</span></a>
+        <a className="rf-btn" href={fuelEmail('Request a ' + brand + ' ' + fuel.name + ' quote', brand)}>Get pricing for {fuel.name} <span aria-hidden="true">↗</span></a>
         <a className="rf-link" href={fuel.url} {...external}>{fuel.name} {vp ? 'manufacturer specs' : 'data sheet (PDF)'} ↗</a>
-        <small>Quotes open in your email app. Include the amount you need and your pickup date.</small>
+        <small>This opens a draft in your email app. Include the amount you need and your pickup date.</small>
       </div>
     </div>
     <p className="rf-footnote">MON = motor octane number. RON = research octane number. Values shown are from {brand}.</p>
