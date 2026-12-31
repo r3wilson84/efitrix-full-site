@@ -42,7 +42,7 @@ export function prepGroups({ session, boost, flex, startup }) {
       ['issue', 'For a drivability issue, record when it happens, including RPM, load, gear and coolant temperature.'],
     ] } : { title: 'At the shop', items: [
       [session === 1 ? 'awd' : 'hub', 'Read all three pages of the dyno waiver, mark ' +
-        (session === 1 ? 'AWD chassis dyno' : 'Hub dyno') + ' and bring a completed, signed copy.'],
+        (session === 1 ? 'AWD chassis dyno' : 'Hub dyno') + ' and review the signing step after your vehicle checks.'],
     ] },
   ];
 }

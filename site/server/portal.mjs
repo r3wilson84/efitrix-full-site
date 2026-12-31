@@ -4,7 +4,7 @@ import { check,Problem } from './appointments.mjs';
 import { when } from '../src/booking-preview.mjs';
 
 const week=7*24*3600000;
-const publicActions=['read','slots','accept','decline','reschedule','cancel','sheet','checks','waive','pay','upload','download','checkout'];
+const publicActions=['read','slots','accept','decline','reschedule','cancel','sheet','checks','waiver-demo','waive','pay','upload','download','checkout'];
 export function portalLink(row,cfg,now=Date.now()){
   const expires=now+week;
   const token=seal(JSON.stringify({id:row.id,generation:row.generation||0,expires}),'visit:'+cfg.client_secret);
@@ -22,7 +22,7 @@ export function validatePortal(token,row,input,cfg,now=Date.now()){
 }
 
 const allowed=['id','name','email','phone','year','make','model','service','consultation','ecu','ecu-type','hp','mods','remote-dyno',
-  'baseFile','sheet','received','delivered','ready','status','day','hour','start','duration','booked','payment','holdUntil','waiver'];
+  'baseFile','sheet','received','delivered','ready','status','day','hour','start','duration','booked','payment','holdUntil','waiver','waiverDemo','previousDemos'];
 export function publicVisit(row){
   const r=Object.fromEntries(allowed.filter(k=>Object.hasOwn(row,k)).map(k=>[k,row[k]]));
   r.files=row.files||[];

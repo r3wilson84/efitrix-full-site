@@ -1,5 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 
+import { WaiverStatus, WaiverReview } from './WaiverPreview.jsx';
+import { canSimulate } from './waiver.mjs';
 import { access } from './shop-api.mjs';
 import { visitCall as shopCall,inPortal,closeVisit } from './visit.mjs';
 import { FilePanel,NextSteps } from './VisitTools.jsx';
@@ -214,6 +216,10 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
       if(data.checkoutUrl){location.assign(data.checkoutUrl);return}
       if(!r)history.replaceState(null,'','/request-tune?visit='+data.changed+'#tune-details');
       show(data,data.changed);
+      if(['sheet','checks'].includes(action)){
+        const updated=data.rows.find(x=>x.id===data.changed);
+        if(updated&&canSimulate(updated))go('waiver');
+      }
     });
   }
   function request(build){
@@ -228,6 +234,9 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
   const pendingChange=!!r?.booked;
   const different=()=>run(choose);
   const refresh=()=>run(async()=>show(await shopCall('read'),r.id));
+  if(page==='waiver'&&r)return <div ref={top} style={{scrollMarginTop:125}}>
+    <WaiverReview r={r} busy={waiting} error={problem} close={view} onSave={input=>change('waiver-demo',input)}/>
+  </div>;
   return <div className="bp" ref={top}>
     <div className="bp-row"><p className="tune-kicker">EFITRIX / {label.toUpperCase()}</p>
       {inPortal?<button className="tune-text-button" onClick={closeVisit}>Close private visit</button>:privateTest?<a className="tune-text-button" href={'/admin'+(r?'#'+r.id:'')}>Return to shop →</a>:<a className="tune-text-button" href="/request-tune">Change service</a>}
@@ -259,6 +268,8 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
           <p>{inPortal?'Check back here for an update.':privateTest?'Your request is awaiting shop approval. Use Return to shop to review it.':'This is a sample request only. No appointment was made.'}</p>
           {startup&&<><p>Build details complete. Readiness checks follow startup file delivery.</p>{!privateTest&&!r?.received&&<SourceRequest customer={customer}/>}</>}
         </>}
+        {r&&(['confirmed','completed'].includes(page)||r.waiverDemo)&&
+          <WaiverStatus r={r} review={page==='confirmed'?()=>go('waiver'):null}/>}
         {pendingChange&&<p>Original time reserved · {when(r.booked.start)}</p>}
         {page==='offered'&&<>
           <h2>Would {when(start)} work?</h2>

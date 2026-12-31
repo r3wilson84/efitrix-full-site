@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { FilePanel,LinkTools } from './VisitTools.jsx';
-import { needsDynoWaiver, startOptions, sessionLength, windowLabel } from './shop-hours.mjs';
+import { WaiverStatus } from './WaiverPreview.jsx';
+import { startOptions, sessionLength, windowLabel } from './shop-hours.mjs';
 import { shopDate } from './scheduling.mjs';
 import { dueAt, when, reminders } from './booking-preview.mjs';
 import { alternatives, canBook, vehicle, statuses, paymentLabel, amount, active, timeLabel } from './shop-demo.mjs';
@@ -105,12 +106,12 @@ export default function Record({stripe,r,rows,hours,page,close,change,decide,ope
             {r.baseFile&&<button onClick={()=>showTab(2)}>Manage files →</button>}
           </div>
           {current && <p>Deciding this request returns you to the customer preview. Other demo edits in this window will reset.</p>}
+          <WaiverStatus r={r} shop manual={r.status==='confirmed'&&<label className="sd-check"><input type="checkbox" checked={!!r.waiver} onChange={e=>update('waiver',e.target.checked?'Paper copy received':'Paper copy pending',{value:e.target.checked})}/>Paper waiver received separately</label>}/>
           {r.status==='confirmed' && <>
-            {!r.consultation && needsDynoWaiver(r.service) && <label className="sd-check"><input type="checkbox" checked={!!r.waiver} onChange={e=>update('waiver',e.target.checked?'Signed waiver received':'Waiver pending',{value:e.target.checked})}/>Signed dyno waiver received</label>}
             <details><summary>Reminder schedule</summary>{reminders(r.start,!!r.sheet,Date.now(),r.consultation).map(item=><p key={item.label}>{item.label} {item.time?'· '+when(item.time):'· Thank-you email'}</p>)}</details>
           </>}
         </>}
-        {tab===1 && <Sheet r={r} change={update}/>}
+        {tab===1 && <><WaiverStatus r={r} shop/><Sheet r={r} change={update}/></>}
         {tab===2 && <>
           <h3>Startup calibration</h3>
           {!r.baseFile?<p>No startup file requested.</p>:<>

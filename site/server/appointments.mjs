@@ -1,3 +1,4 @@
+import { specimen } from '../src/waiver.mjs';
 import { randomUUID } from 'node:crypto';
 import { shopDate } from '../src/scheduling.mjs';
 import { slotStart, when } from '../src/booking-preview.mjs';
@@ -204,6 +205,15 @@ export function transition(state,input,now=Date.now()){
       check(r.baseFile&&!r.received);r.received=true;r.source='OE file · sample';description='Source received';break;
     case 'deliver':
       is('confirmed');check(r.baseFile&&r.received);r.delivered=true;description='Startup file delivered · simulated';break;
+    case 'waiver-demo': {
+      is('confirmed');
+      const copy=specimen(r,input,now);
+      check(copy,'This sample waiver cannot be saved. Check the visit, readiness and draft version.',409);
+      if(r.waiverDemo)r.previousDemos=[...(r.previousDemos||[]),r.waiverDemo];
+      r.waiverDemo=copy;
+      description='Waiver simulation saved · '+copy.edition+' · '+copy.setup+' · '+copy.use;
+      break;
+    }
     case 'waiver':
       is('confirmed');r.waiver=!!input.value;description='Waiver status updated';break;
     case 'complete':
@@ -211,5 +221,6 @@ export function transition(state,input,now=Date.now()){
     default:throw new Problem('Unknown action.',400);
   }
   log(r,description,now);
-  return {r,operation,description};
+  // Both paper and sample waiver events leave appointment mail and reminders unchanged.
+  return {r,operation,description,...(action==='waiver-demo'?{event:'waiver'}:{})};
 }

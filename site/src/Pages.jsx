@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { WaiverDemo } from './WaiverPreview.jsx';
 import { ShopPhoto, WorkGallery } from './ShopGallery.jsx';
 import { windowLabel } from './shop-hours.mjs';
 import { FuelInquiry } from './RaceFuels.jsx';
@@ -613,16 +614,19 @@ function TuningGuide({ page, children }) {
 }
 
 export function Waiver() {
+  const demo=new URLSearchParams(location.search).get('demo');
+  if(demo==='sign'||demo==='shop')return <WaiverDemo shop={demo==='shop'}/>;
   return <TuningGuide page="waiver">
     <section className="waiver-download" id="waiver">
       <div>
         <p className="work-label">Hub &amp; AWD chassis dynos</p>
         <h2>One form for either dyno</h2>
-        <p>Read all three pages. Fill in your vehicle details, mark your dyno and select street or competition use. Bring one signed copy to the shop.</p>
-        <small>Preview draft for review only. Please wait for the final copy before signing.</small>
+        <p>See how the waiver fits into your build sheet. Try a sample signature, then view the copy attached to a fictional appointment.</p>
+        <small>Review draft only. No real signatures or bookings.</small>
       </div>
       <div className="guide-actions">
-        <a className="button primary" href="/shop/efitrix-dyno-waiver.pdf" download>Download waiver (PDF) <span aria-hidden="true">↓</span></a>
+        <a className="button primary" href="/dyno?demo=sign">Try electronic signing <span aria-hidden="true">→</span></a>
+        <a className="text-link" href="/shop/efitrix-dyno-waiver.pdf" download>Download waiver (PDF) <span aria-hidden="true">↓</span></a>
         <a className="text-link" href="/shop/efitrix-dyno-waiver.pdf" target="_blank" rel="noopener">View PDF in a new tab <span aria-hidden="true">↗</span></a>
       </div>
     </section>

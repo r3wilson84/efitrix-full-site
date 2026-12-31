@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { firstStart, lastStart, sessionTypes, sessionLength, windowLabel } from './shop-hours.mjs';
+import { currentDemo } from './waiver.mjs';
+import { needsDynoWaiver, firstStart, lastStart, sessionTypes, sessionLength, windowLabel } from './shop-hours.mjs';
 import { shopDate, monthCells } from './scheduling.mjs';
 import { when, dueAt, slotStart } from './booking-preview.mjs';
 import { statuses, dateLabel, timeLabel, stamp, vehicle, filters, needsFile, needsSheet, needsChecks,
@@ -86,7 +87,10 @@ function List({rows,open,page}) {
     {rows.map(r=><button key={r.id} className="sd-cols" onClick={()=>open(r)}>
       <span className="sd-customer"><b aria-hidden="true">{r.name.split(/\s+/).filter(Boolean).map(n=>n[0]).slice(0,2).join('')}</b>
         <span><strong>{r.name}{r.id==='Current' && ' · Current'}</strong><small>{vehicle(r)}</small></span></span>
-      <span>{r.service}<small className={r.baseFile?'sd-warm':''}>{r.baseFile?'Startup file':r.consultation?'Consultation':'Standard'}</small></span>
+      <span>{r.service}<small className={r.baseFile?'sd-warm':''}>{r.baseFile?'Startup file':r.consultation?'Consultation':'Standard'}</small>
+        {r.status==='confirmed'&&needsDynoWaiver(r.service)&&<small className={r.waiver||currentDemo(r)?'':'sd-warm'}>
+          {currentDemo(r)?'Waiver · simulated':r.waiver?'Paper waiver':'Waiver not signed'}
+        </small>}</span>
       <span>{dateLabel(r.start)}<small>{timeLabel(r.start)}</small></span>
       <span>{home||page==='Payments'?paymentLabel(r):
         page==='Build sheets'?needsChecks(r)?'Checks pending':r.sheet?'Submitted':!active(r)?statuses[r.status]:r.status==='pending'?'After booking':'Pending':
