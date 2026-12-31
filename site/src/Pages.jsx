@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
 import { ShopPhoto, WorkGallery } from './ShopGallery.jsx';
+import { windowLabel } from './shop-hours.mjs';
+import { FuelInquiry } from './RaceFuels.jsx';
 import Photo from './Photo.jsx';
 import { emailLink, fuelEmail, inbox, requestLink, platforms, quoteLink } from './site.mjs';
 
@@ -375,28 +377,107 @@ export function Work() {
   </>;
 }
 
+const contactIcons = {
+  phone: 'M5 3H3a1 1 0 0 0-1 1c0 9.94 8.06 18 18 18a1 1 0 0 0 1-1v-4l-5-2-2 2a16 16 0 0 1-7-7l2-2-2-5H5Z',
+  email: 'M2 5h20v14H2z M2 6l10 8L22 6',
+  time: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z M12 6v6l4 2',
+  calendar: 'M3 5h18v16H3z M7 3v4m10-4v4M3 10h18M7 14h2m3 0h2m3 0h.1M7 17h2m3 0h2',
+  camera: 'M8 2h8q6 0 6 6v8q0 6-6 6H8q-6 0-6-6V8q0-6 6-6Z M16 12a4 4 0 1 1-8 0 4 4 0 0 1 8 0Z M17.5 6.5h.1',
+  tuning: 'M3 18a10 10 0 1 1 18 0H3Z M12 14l5-6 M5 12h1m6-7v2m6 5h1',
+  shop: 'M14 7l3 3 5-5a6 6 0 0 1-8 8L6 21a2.1 2.1 0 0 1-3-3l8-8a6 6 0 0 1 8-8Z',
+  fuels: 'M3 21h11M5 21V3h8v18M5 10h8M13 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0V8l-4-4m1 1v4h3',
+  partners: 'M3 4h18v13H9l-5 4v-4H3Z M7 9h10m-10 4h6',
+};
+
+function ContactIcon({ type }) {
+  return <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d={contactIcons[type]} />
+  </svg>;
+}
+
+function ContactTopic({ id, title, children }) {
+  const anchor = location.hash.slice(1);
+  return <details id={id} open={anchor === id || (!anchor && id === 'tuning')}>
+    <summary><ContactIcon type={id} />{title}<span aria-hidden="true" /></summary>
+    <div className="reach-options">{children}</div>
+  </details>;
+}
+
 export function Contact() {
-  return <>
-    <Intro label="EFItrix / Germansville, Pennsylvania" title="Contact EFItrix">
-      Use the tuning form for calibration and dyno time. For parts, porting or fuel pricing, choose an email option below. We typically respond within 24 hours.
-    </Intro>
-    <div className="shell page-body">
-      <div className="page-links"><Action primary href="/schedule">Schedule an appointment</Action><Action href="tel:+14846331483">484-633-1483</Action><Action href={emailLink('General inquiry')}>{inbox.general}</Action><Action href="https://www.instagram.com/efitrix_tuning">@efitrix_tuning</Action></div>
-      <Rows entries={[
-        ['tuning', 'Tuning & dyno time', <>Go straight to the vehicle form for your service.
-          <span className="fuel-contact-links">{['Hub dyno', 'Mustang MD500 AWD', 'Remote tuning', 'Help me choose'].map((label, i) =>
-            <a key={label} className="inline-action" href={requestLink(i)}>{label}</a>)}</span></>],
-        ['fuels', 'Race fuels', <>Choose a brand to open a quote email. Include your current fuel, vehicle and quantity.
-          <span className="fuel-contact-links">
-            <a className="inline-action" href={fuelEmail('Request a Fuel Factory quote', 'Fuel Factory')}>Request a Fuel Factory quote</a>
-            <a className="inline-action" href={fuelEmail('Request a VP quote', 'VP')}>Request a VP quote</a>
-          </span>
-          Need help choosing? See <a className="inline-action" href="/fuel-factory#fuel-support">Fuel Factory</a> or <a className="inline-action" href="/race-fuels/vp#fuel-support">VP Racing Fuels</a>.
-        </>],
-        ['shop', 'Shop services & partnerships', 'For airflow work, injector service, build planning or a vendor inquiry, include your name, contact information and what you’d like to discuss.', 'Email EFItrix', shopInquiry('Shop services', 'Parts or services needed', 'Timing')],
-      ]} />
+  const [fuelBrand, setFuelBrand] = useState('');
+  return <div className="reach">
+    <section className="reach-hero">
+      <div className="shell">
+        <div className="reach-photo"><ShopPhoto id="c6z-lingenfelter" first /></div>
+        <div className="reach-copy">
+          <p className="work-label">Germansville, Pennsylvania</p>
+          <h1>Contact <em>EFItrix</em></h1>
+          <p>Tell us what you drive, what’s under the hood and what you want the car to do. We’ll help you figure out the next step.</p>
+          <div className="reach-direct">
+            <a className="button primary" href="tel:+14846331483"><ContactIcon type="phone" />484-633-1483</a>
+            <a className="button" href={emailLink('General inquiry')}><ContactIcon type="email" />{inbox.general}</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div className="reach-strip"><div className="shell">
+      <div><ContactIcon type="time" /><div><span>Typical reply time</span>Within 24 hours</div></div>
+      <div><ContactIcon type="calendar" /><div><span>Appointment start times</span>{windowLabel}</div></div>
+      <a href="https://www.instagram.com/efitrix_tuning" target="_blank" rel="noreferrer">
+        <ContactIcon type="camera" /><div><span>Follow the shop</span>@efitrix_tuning ↗</div>
+      </a>
+    </div></div>
+
+    <div className="shell reach-body">
+      <section aria-labelledby="contact-topics">
+        <p className="work-label">Talk to the shop</p>
+        <h2 id="contact-topics">How can we help?</h2>
+        <ContactTopic id="tuning" title="Tuning & dyno time">
+          <p>Choose your session to see available start times. If you’re still deciding, we can talk through your setup first.</p>
+          <div className="reach-routes">
+            {['Hub dyno','Mustang MD500 AWD','Remote tuning','15-minute consultation'].map((label,i) =>
+              <Action key={label} href={requestLink(i)}>{label}</Action>)}
+          </div>
+        </ContactTopic>
+        <ContactTopic id="shop" title="Builds, parts & shop services">
+          <p>For a quote, include your vehicle, current parts, goals and timeline. For a technical question, email us the details and any photos that help explain the job.</p>
+          <div className="reach-routes">
+            <Action href={quoteLink()}>Request a quote</Action>
+            <Action href={shopInquiry('Shop services', 'Parts or services needed', 'Timing')}>Email the shop</Action>
+          </div>
+        </ContactTopic>
+        <ContactTopic id="fuels" title="Race fuel availability & pricing">
+          <p>Check stock for your next event or email us for pricing. We’ll confirm the quantity and pickup timing with you.</p>
+          {[
+            ['Fuel Factory', '/fuel-factory', fuelEmail('Request a Fuel Factory quote', 'Fuel Factory')],
+            ['VP', '/race-fuels/vp', fuelEmail('Request a VP quote', 'VP')],
+          ].map(([brand, path, quote]) => <div className="reach-brand" key={brand}>
+            <a href={path + '#fuel-support'}>{brand === 'VP' ? 'VP Racing Fuels' : brand} →</a>
+            <button type="button" aria-haspopup="dialog" aria-label={'Check ' + brand + ' availability'} onClick={()=>setFuelBrand(brand)}>Check availability</button>
+            <a href={quote} aria-label={'Request a ' + brand + ' quote'}>Email for pricing ↗</a>
+          </div>)}
+        </ContactTopic>
+        <ContactTopic id="partners" title="Vendors & partnerships">
+          <p>Tell us about your company, what you make and how you’d like to work together.</p>
+          <Action href={emailLink('Vendor or partnership inquiry', 'general', 'Name and company:\nWebsite:\nContact information:\nHow we could work together:\n')}>Email EFItrix</Action>
+        </ContactTopic>
+      </section>
+
+      <aside aria-labelledby="contact-visit">
+        <p className="work-label">Appointments</p>
+        <h2 id="contact-visit">Plan your visit</h2>
+        <p>Request a time for a consultation, dyno session or build drop-off. We’ll review your request and confirm by email before you head to the shop.</p>
+        <Action href="/schedule" primary>Schedule an appointment</Action>
+        <div className="reach-visit">
+          <Action href="/schedule?visit=change#visit-panel">Reschedule or cancel</Action>
+          <Action href="/tuning-prep">Tuning prep checklist</Action>
+          <Action href="/dyno">Dyno waiver &amp; paperwork</Action>
+        </div>
+      </aside>
     </div>
-  </>;
+    {fuelBrand && <FuelInquiry brand={fuelBrand} close={()=>setFuelBrand('')} />}
+  </div>;
 }
 
 const shopStories = [

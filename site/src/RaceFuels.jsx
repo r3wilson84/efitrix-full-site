@@ -154,6 +154,12 @@ function EthanolGuide({ vp }) {
   </section>;
 }
 
+export function FuelInquiry({ brand, initial = '', close }) {
+  return <div className={brand === 'VP' ? 'rf-page rf-vp' : 'rf-page'}>
+    <FuelAvailability brand={brand} fuels={brand === 'VP' ? vpFuels : factoryFuels} initial={initial} close={close} />
+  </div>;
+}
+
 function FuelPage({ vp = false }) {
   const brand = vp ? 'VP' : 'Fuel Factory';
   const fuels = vp ? vpFuels : factoryFuels;
@@ -177,7 +183,7 @@ function FuelPage({ vp = false }) {
       <a href={vp ? '/fuel-factory' : '/race-fuels/vp'}>{vp ? 'Fuel Factory' : 'VP Racing Fuels'} →</a>
     </div></nav>
     <BlendGuide brand={brand} vp={vp} fuels={fuels} checkStock={checkStock} />
-    {selection !== null && <FuelAvailability brand={brand} fuels={fuels} initial={selection} close={() => checkStock(null)} />}
+    {selection !== null && <FuelInquiry brand={brand} initial={selection} close={() => checkStock(null)} />}
     <EthanolGuide vp={vp} />
     <FuelSupport brand={brand} />
   </div>;

@@ -428,3 +428,116 @@
   .bio-owner .work-label::before { margin-right:15px }
   .bio-choices { font-size:14px; gap:8px }
 }
+
+/* Contact */
+.reach { --accent:#ff8746; --edge:#34393c; --copy:#c5ccd0; background:#101214 }
+.reach .work-label { letter-spacing:.17em }
+.reach-hero { isolation:isolate; overflow:hidden; background:#090b0c }
+.reach-hero .shell { position:relative; display:flex; align-items:center; min-height:clamp(396px,33vw,514px); padding-block:52px }
+.reach-photo { position:absolute; inset:0 max(-155px,calc(50% - 50vw)) 0 34%; z-index:-1 }
+.reach-photo .shop-shot { width:100%; height:100%; aspect-ratio:auto }
+.reach-photo img { object-position:56% 53%; filter:brightness(1.12) contrast(1.04) }
+.reach-photo::after { content:''; position:absolute; inset:-1px;
+  background:linear-gradient(90deg,#090b0c 1%,#090b0cef 10%,#090b0c99 24%,transparent 52%),
+  linear-gradient(0deg,#090b0ca8,transparent 36%,#090b0c22 75%,#090b0c66) }
+.reach-copy { width:53% }
+.reach-copy h1 { font-size:clamp(56px,6.6vw,105px); font-weight:800; letter-spacing:-.025em; margin:15px 0 20px }
+.reach-copy h1 em { color:var(--orange) }
+.reach-copy p:not(.work-label) { font-size:clamp(18px,1.4vw,21px); max-width:45ch; line-height:1.55; color:#d5dadd; text-wrap:pretty }
+.reach-direct { display:flex; flex-wrap:wrap; gap:12px; margin-top:28px }
+.reach .button { min-height:54px; padding:14px 21px; font-size:16px; gap:12px; border-radius:3px; font-weight:650 }
+.reach-direct .button:not(.primary) { border:1px solid #697074; background:#131619dd }
+.reach-direct .button:not(.primary):hover { border-color:var(--accent) }
+.reach-direct svg { width:20px; height:20px }
+.reach-strip { background:#191c1f; border-block:1px solid var(--edge) }
+.reach-strip .shell { display:grid; grid-template-columns:1fr 1.4fr .93fr; padding-block:24px }
+.reach-strip .shell>* { display:flex; align-items:center; gap:18px; font-size:clamp(15px,1.32vw,19px); font-weight:500; line-height:1.4 }
+.reach-strip .shell>*+* { padding-left:clamp(24px,4vw,80px); border-left:1px solid #3c4246 }
+.reach-strip span { display:block; font-weight:600; font-size:11px; text-transform:uppercase; letter-spacing:.15em; color:#aeb7bc; margin-bottom:4px }
+.reach-strip svg, .reach-body summary svg { flex-shrink:0; color:var(--accent) }
+.reach-strip .shell>a:hover { color:var(--accent) }
+.reach-body { display:grid; grid-template-columns:1.45fr 1fr; align-items:start; gap:7%; padding-block:clamp(54px,5.8vw,90px) }
+.reach-body h2 { font-size:clamp(38px,4vw,60px); font-weight:700; letter-spacing:-.015em; line-height:1.02; margin:12px 0 28px }
+.reach-body p:not(.work-label) { color:var(--copy); font-size:17px; line-height:1.57; text-wrap:pretty }
+.reach-body details { border-top:1px solid var(--edge) }
+.reach-body details:last-child { border-bottom:1px solid var(--edge) }
+.reach-body summary { display:flex; align-items:center; gap:16px; font-size:clamp(19px,1.55vw,24px); font-weight:600; padding-block:22px; cursor:pointer; list-style:none }
+.reach-body summary::-webkit-details-marker { display:none }
+.reach-body summary span { display:grid; place-items:center; width:22px; height:22px; margin-left:auto; flex-shrink:0 }
+.reach-body summary span::before, .reach-body summary span::after { content:''; grid-area:1/1; width:16px; height:2px; background:var(--accent) }
+.reach-body summary span::after { transform:rotate(90deg) }
+.reach-body details[open] summary span::after { display:none }
+.reach-body summary:hover { color:var(--accent) }
+.reach-body summary:focus-visible { outline:2px solid var(--accent); outline-offset:3px }
+.reach-options { padding:0 0 22px 40px }
+.reach-options p { margin-bottom:12px }
+.reach-routes { display:grid; grid-template-columns:1fr 1fr; gap:0 22px }
+.reach-body .text-link { min-height:44px; font-size:16px; color:#f1f4f5; display:inline-flex; gap:12px; align-items:center; font-weight:600 }
+.reach-body .text-link span { font-size:20px; color:var(--accent) }
+.reach-body .text-link:hover { color:var(--accent) }
+.reach-brand { display:flex; gap:8px 20px; align-items:center; flex-wrap:wrap; padding:10px 0; border-top:1px solid var(--edge) }
+.reach-brand a,.reach-brand button { display:inline-flex; align-items:center; min-height:44px; font-size:15px; color:var(--accent); font-weight:600 }
+.reach-brand a:first-child { margin-right:auto; color:white; font-size:17px }
+.reach-brand button { background:none; padding:0; border:0 }
+.reach-brand :is(a,button):hover { text-decoration:underline; text-underline-offset:4px }
+.reach-body aside { padding:clamp(24px,3vw,44px); border:1px solid var(--edge); border-top:3px solid var(--orange); background:linear-gradient(135deg,#202429,#17191b 75%) }
+.reach-body aside h2 { font-size:clamp(35px,3.2vw,48px); margin:12px 0 16px }
+.reach-body aside .button { width:100%; margin:24px 0; justify-content:space-between }
+.reach-visit { border-top:1px solid #ffffff26; padding-top:12px }
+.reach-visit .text-link { display:flex; justify-content:space-between; font-size:15px }
+@media(max-width:1050px) {
+  .reach-body { gap:4%; grid-template-columns:1.25fr 1fr }
+  .reach-options { padding-left:0 }
+  .reach-routes { gap:0 12px }
+  .reach-body .text-link { font-size:15px; gap:7px }
+  .reach-direct .button { padding-inline:14px; font-size:15px; gap:8px }
+  .reach-strip .shell { grid-template-columns:1fr 1.55fr 1fr }
+  .reach-strip .shell>* { gap:11px }
+  .reach-strip .shell>*+* { padding-left:20px }
+  .reach-strip span { font-size:10px; letter-spacing:.09em }
+  .reach-brand a:first-child { flex-basis:100% }
+}
+@media(max-width:850px) {
+  .reach-body { grid-template-columns:1fr; gap:38px }
+  .reach-copy { width:57% }
+  .reach-hero .shell { min-height:370px; padding-block:44px }
+  .reach-photo { left:37% }
+  .reach-photo::after { background:linear-gradient(90deg,#090b0c 1%,#090b0cbb 28%,transparent 70%) }
+  .reach-strip .shell>* { font-size:14px }
+  .reach-strip .shell>*+* { padding-left:12px }
+  .reach-strip .shell { grid-template-columns:1fr 1.55fr 1fr; gap:10px }
+  .reach-strip svg { width:20px }
+}
+@media(max-width:740px) {
+  .reach-hero .shell { display:block; padding:0 0 34px }
+  .reach-photo { position:relative; inset:auto; width:100vw; margin:0 calc(50% - 50vw) -18px; height:clamp(210px,55vw,335px) }
+  .reach-photo img { object-position:50% 58% }
+  .reach-photo::after { background:linear-gradient(0deg,#090b0c 1%,#090b0c99 12%,transparent 41%) }
+  .reach-copy { width:100% }
+  .reach-copy h1 { font-size:clamp(43px,12vw,70px); margin:11px 0 15px }
+  .reach-copy p:not(.work-label), .reach-body p:not(.work-label) { font-size:16px }
+  .reach-direct { margin-top:21px }
+  .reach-strip .shell { grid-template-columns:1fr 1fr; padding-block:18px; gap:18px 8px }
+  .reach-strip .shell>* { gap:10px }
+  .reach-strip .shell>*:nth-child(2) { grid-area:2/1/3/3; border:0; padding:15px 0 0; border-top:1px solid var(--edge) }
+  .reach-strip .shell>a { padding-left:10px }
+  .reach-strip span { font-size:9px; letter-spacing:.07em }
+  .reach-body { padding-block:40px }
+  .reach-body h2 { margin-bottom:20px }
+  .reach-body summary { font-size:18px; gap:12px; padding-block:18px }
+  .reach-brand { gap:0 20px }
+}
+@media(max-width:480px) {
+  .reach-direct { display:grid; grid-template-columns:1fr 1.25fr; gap:7px }
+  .reach-direct .button { font-size:14px; gap:7px; padding-inline:4px; justify-content:center }
+  .reach-direct svg { width:17px; height:17px }
+  .reach-routes { grid-template-columns:1fr }
+  .reach-routes .text-link { justify-content:space-between }
+  .reach-body aside { padding:22px 18px }
+  .reach-body aside .button { font-size:15px; padding-inline:15px }
+}
+@media(max-width:380px) {
+  .reach-direct, .reach-strip .shell { grid-template-columns:1fr }
+  .reach-strip .shell>*:nth-child(n+2) { grid-area:auto; border:0; padding:0 }
+  .reach-strip svg { width:24px }
+}

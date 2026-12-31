@@ -25,7 +25,12 @@ function DynoStart({ remote }) {
 
 export default function Schedule() {
   const [initialQuote] = useState(() => quoteFromSearch(window.location.search));
-  const [kind, setKind] = useState(() => initialQuote ? appointmentTypes.find(type => type.id === 'quote') : appointmentTypes[0]);
+  const [kind, setKind] = useState(() => {
+    if (initialQuote) return appointmentTypes.find(type => type.id === 'quote');
+    if (new URLSearchParams(window.location.search).get('visit') === 'change')
+      return appointmentTypes.find(type => type.id === 'change');
+    return appointmentTypes[0];
+  });
   const [platform, setPlatform] = useState(initialQuote?.label || '');
   const [action, setAction] = useState('Reschedule');
   const [date, setDate] = useState('');
