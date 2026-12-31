@@ -1,3 +1,4 @@
+import { singleAddress } from '../src/fuel-request.mjs';
 import { portalLink } from './portal.mjs';
 import { origin, gmailToken } from './google.mjs';
 import { depositFor, dueAt, reminders, startupStatus, when } from '../src/booking-preview.mjs';
@@ -149,11 +150,14 @@ function htmlCopy(message){
 
 export function envelope(message){
   const copy=message.kind==='approval-copy';
-  if(message.audience!=='owner'||(!copy&&!['request','reschedule'].includes(message.kind)))throw Error('Only owner messages can leave Preview #1');
+  const fuel=message.kind==='fuel-availability';
+  if(fuel&&!singleAddress(message.replyTo))throw Error('Invalid reply address');
+  if(message.audience!=='owner'||(!copy&&!fuel&&!['request','reschedule'].includes(message.kind)))throw Error('Only owner messages can leave Preview #1');
   const lines=(s,n)=>Buffer.from(s).toString('base64').match(new RegExp('.{1,'+n+'}','g'));
   const subject=message.subject.match(/.{1,24}/gu).map(s=>'=?UTF-8?B?'+Buffer.from(s).toString('base64')+'?=').join('\r\n ');
   const raw=['From: EFItrix Shop <'+inbox+'>','To: '+inbox,'Subject: '+subject,
     'MIME-Version: 1.0'];
+  if(fuel)raw.push('Reply-To: '+message.replyTo);
   const boundary='efi-preview-alternative';
   if(copy)raw.push('Content-Type: multipart/alternative; boundary="'+boundary+'"','','--'+boundary);
   const plain=(message.sample?message.body.split('\n\nView appointment')[0]:message.body)+(copy?'\n\nPreview #1 · Owner test only · No payment will be taken':'');

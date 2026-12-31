@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import FuelAvailability from './FuelAvailability.jsx';
 import FuelSupport from './FuelSupport.jsx';
 
 import Photo from './Photo.jsx';
@@ -98,7 +99,7 @@ const vpFuels = [
     specs: { 'Min. purity': '99.95%', 'Specific gravity': '0.7950' } },
 ];
 
-function BlendGuide({ brand, fuels, vp }) {
+function BlendGuide({ brand, fuels, vp, checkStock }) {
   const [fuel, select] = useState(fuels[0]);
   return <section className="shell rf-guide" id="data" aria-labelledby="rf-guide-heading">
     <div className="rf-heading">
@@ -119,9 +120,10 @@ function BlendGuide({ brand, fuels, vp }) {
         <dl>{Object.entries(fuel.specs).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       </div>
       <div className="rf-request">
-        <a className="rf-btn" href={fuelEmail('Request a ' + brand + ' ' + fuel.name + ' quote', brand)}>Get pricing for {fuel.name} <span aria-hidden="true">↗</span></a>
+        <button type="button" className="rf-btn" onClick={() => checkStock(fuel.name)} aria-haspopup="dialog">Check availability <span aria-hidden="true">→</span></button>
+        <a className="rf-link" href={fuelEmail('Request a ' + brand + ' ' + fuel.name + ' quote', brand)}>Get pricing for {fuel.name} <span aria-hidden="true">↗</span></a>
         <a className="rf-link" href={fuel.url} {...external}>{fuel.name} {vp ? 'manufacturer specs' : 'data sheet (PDF)'} ↗</a>
-        <small>This opens a draft in your email app. Include the amount you need and your pickup date.</small>
+        <small>Pricing requests open in your email app.</small>
       </div>
     </div>
     <p className="rf-footnote">MON = motor octane number. RON = research octane number. Values shown are from {brand}.</p>
@@ -154,6 +156,8 @@ function EthanolGuide({ vp }) {
 
 function FuelPage({ vp = false }) {
   const brand = vp ? 'VP' : 'Fuel Factory';
+  const fuels = vp ? vpFuels : factoryFuels;
+  const [selection, checkStock] = useState(null);
   return <div className={'rf-page' + (vp ? ' rf-vp' : '')}>
     <section className="rf-hero">
       <Photo className="rf-photo" src={vp ? '/images/vp-drums.jpg' : '/images/fuelpouring.png'} sizes="(max-width: 740px) 100vw, 62vw" />
@@ -161,14 +165,19 @@ function FuelPage({ vp = false }) {
         <p className="work-label">{vp ? 'EFItrix / Race fuel guide' : 'EFItrix / Authorized distributor'}</p>
         <h1>{vp ? 'VP Racing' : 'Fuel Factory'}<br /><em>{vp ? 'Fuels' : 'Race Fuels'}</em></h1>
         <p className="rf-lede">{vp ? <>We usually have <b>C85</b> and <b>Nitro 50-50</b> on hand in limited quantities. Allow about <b>one week</b> for other VP fuels by special order.</> : <>We stock <b>most Fuel Factory blends</b> in Germansville, PA. Let us know what you run and how much you need so we can confirm your pickup.</>}</p>
-        <div className="rf-actions"><a className="rf-btn" href="#data">Explore blends <span aria-hidden="true">↓</span></a><a className="rf-link" href="#pricing">Request a quote →</a></div>
+        <div className="rf-actions">
+          <button type="button" className="rf-btn" onClick={() => checkStock('')} aria-haspopup="dialog">Check availability <span aria-hidden="true">→</span></button>
+          <a className="rf-link" href="#data">Explore blends ↓</a>
+          <a className="rf-link" href="#pricing">Request a quote →</a>
+        </div>
       </div>
     </section>
     <nav className="rf-nav" aria-label="Race fuel guide"><div className="shell">
       <a href="#data">Blends &amp; specs</a><a href="#e85">Race vs. pump E85</a><a href="#fuel-support">Fuel selection</a>
       <a href={vp ? '/fuel-factory' : '/race-fuels/vp'}>{vp ? 'Fuel Factory' : 'VP Racing Fuels'} →</a>
     </div></nav>
-    <BlendGuide brand={brand} vp={vp} fuels={vp ? vpFuels : factoryFuels} />
+    <BlendGuide brand={brand} vp={vp} fuels={fuels} checkStock={checkStock} />
+    {selection !== null && <FuelAvailability brand={brand} fuels={fuels} initial={selection} close={() => checkStock(null)} />}
     <EthanolGuide vp={vp} />
     <FuelSupport brand={brand} />
   </div>;
