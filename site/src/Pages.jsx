@@ -3,6 +3,8 @@ import { ShopPhoto, WorkGallery } from './ShopGallery.jsx';
 import { windowLabel } from './shop-hours.mjs';
 import { FuelInquiry } from './RaceFuels.jsx';
 import Photo from './Photo.jsx';
+import { sessions, options, prepGroups } from './prep.mjs';
+import './tuning-guide.css';
 import { emailLink, fuelEmail, inbox, requestLink, platforms, quoteLink } from './site.mjs';
 
 function Action({ href, children, primary = false }) {
@@ -575,33 +577,121 @@ export function About() {
   </div>;
 }
 
-export function Waiver() {
-  return <>
-    <Intro label="Before your appointment" title="Dyno waiver" banner="dyno-waiver" />
-    <div className="shell page-body story">
-      <h2>Hub dyno waiver</h2>
-      <p>Review all three pages before your appointment. Bring the completed, signed waiver with you for hub dyno testing.</p>
-      <div className="page-links">
-        <a className="button primary" href="/shop/efitrix-dyno-waiver.pdf" download>Download waiver (PDF) <span aria-hidden="true">↓</span></a>
-        <a className="text-link" href="/shop/efitrix-dyno-waiver.pdf" target="_blank" rel="noopener">View PDF in a new tab <span aria-hidden="true">↗</span></a>
+const guides = {
+  prep: { path: '/tuning-prep', label: 'Tuning prep', icon: 'shop', title: 'Tuning prep', accent: 'checklist',
+    intro: 'Choose your session and setup for a checklist you can use on your phone or print for the garage.' },
+  waiver: { path: '/dyno', label: 'Dyno waiver', icon: 'tuning', title: 'Dyno', accent: 'waiver', art: 'dyno-waiver',
+    intro: 'Match the dyno in your appointment email to the setup below to find the right paperwork.' },
+  emissions: { path: '/emissions', label: 'Emissions', icon: 'fuels', title: 'Emissions &', accent: 'compliance', art: 'emissions',
+    intro: 'Before you order parts or book a tune, tell us where you drive, what’s on the car and what you want to change.' },
+};
+
+function TuningGuide({ page, children }) {
+  const guide = guides[page];
+  return <div className={'guide guide-' + page}>
+    <header className="guide-hero">
+      <div className="shell">
+        <div className="guide-image" aria-hidden="true">
+          {guide.art ? <Photo src={'/images/banners/' + guide.art + '-banner.png'} sizes="(max-width: 700px) 100vw, 68vw" />
+            : <ShopPhoto id="chevy-ss" first />}
+        </div>
+        <div className="guide-copy">
+          <p className="work-label">Before your tune</p>
+          <h1>{guide.title} <em>{guide.accent}</em></h1>
+          <p>{guide.intro}</p>
+        </div>
       </div>
-      <p>Scheduled for the Mustang MD500 AWD chassis dyno? <a className="inline-action" href={emailLink('AWD chassis dyno paperwork', 'tuning')}>Contact us for the right paperwork</a>.</p>
-      <p><a className="inline-action" href="/tuning-prep">Review the tuning prep checklist</a> before you arrive.</p>
-      <p>Need to arrange dyno time? <a className="inline-action" href="/request-tune">Start a tuning request</a>.</p>
+    </header>
+    <nav aria-label="Tuning resources" className="guide-links">
+      <div className="shell">{Object.entries(guides).map(([key, item]) =>
+        <a href={item.path} key={key} aria-current={key === page ? 'page' : undefined}>
+          <ContactIcon type={item.icon} />{item.label}
+        </a>)}</div>
+    </nav>
+    <div className="shell guide-content">{children}</div>
+  </div>;
+}
+
+export function Waiver() {
+  const awd = emailLink('AWD chassis dyno paperwork', 'tuning',
+    'Please send me the paperwork for the Mustang MD500 AWD chassis dyno.\n\nName:\nAppointment date:\nYear, make and model:\n');
+  return <TuningGuide page="waiver">
+    <div className="paperwork">
+      <section id="hub-waiver">
+        <div className="eq-grid"><DynoDrawing /></div>
+        <p className="work-label">Direct to the hubs</p>
+        <h2>Hub dyno waiver</h2>
+        <p>Read all three pages, then print and complete the form. Bring the signed copy to your hub dyno appointment.</p>
+        <div className="guide-actions">
+          <a className="button primary" href="/shop/efitrix-dyno-waiver.pdf" download>Download waiver (PDF) <span aria-hidden="true">↓</span></a>
+          <a className="text-link" href="/shop/efitrix-dyno-waiver.pdf" target="_blank" rel="noopener">View PDF in a new tab <span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
+      <section id="awd-paperwork">
+        <div className="eq-grid"><DynoDrawing awd /></div>
+        <p className="work-label">All four wheels on rollers</p>
+        <h2>Mustang MD500 AWD</h2>
+        <p>The hub waiver only covers hub testing. Email us your vehicle and appointment date to confirm which paperwork to bring for the AWD dyno.</p>
+        <div className="guide-actions">
+          <a className="button guide-outline" href={awd}>Request AWD paperwork <ContactIcon type="email" /></a>
+          <a className="text-link" href="tel:+14846331483">Call 484-633-1483 <span aria-hidden="true">↗</span></a>
+        </div>
+      </section>
     </div>
-  </>;
+    <Next title="Which dyno fits your build?">
+      <Action href="/equipment#dynos">Compare dynos</Action><Action href="/tuning-prep">Prep checklist</Action><Action href="/request-tune">Request a tune</Action>
+    </Next>
+  </TuningGuide>;
+}
+
+const vehicleUses = [
+  { name: 'Street', heading: 'Street-driven vehicles',
+    copy: 'Tell us where the vehicle is registered and what’s changed since the factory calibration. Include any warning lights or inspection issues, even if the car runs well.',
+    prompt: 'Registration state and county:\nWarning lights or inspection concerns:' },
+  { name: 'Street & track', heading: 'Street cars that see track time',
+    copy: 'If you drive it to the track, tell us about the trip there as well as the passes you make. Include the fuel and hardware you use in each setting and where the car is registered.',
+    prompt: 'Registration state and county:\nStreet setup and fuel:\nTrack setup and fuel:' },
+  { name: 'Competition', heading: 'Dedicated competition vehicles',
+    copy: 'Tell us whether the car was built for competition or started as a road vehicle. Include the class you run, the relevant rules and any history of street use.',
+    prompt: 'Original vehicle use and registration history:\nSeries, class and rulebook link:' },
+];
+
+function GuidePicker({ choices, value, onChange, label }) {
+  return <div className="guide-picker" role="group" aria-label={label}>
+    {choices.map((item, i) => <button type="button" key={item} onClick={() => onChange(i)} aria-pressed={value === i}>{item}</button>)}
+  </div>;
 }
 
 export function Emissions() {
-  return <>
-    <Intro label="Vehicle use / Tuning" title="Emissions & compliance" banner="emissions" />
-    <div className="shell page-body story">
-      <h2>Discuss your application.</h2>
-      <p>EFItrix is committed to responsible performance. Tuning options may vary based on local emissions regulations and intended vehicle use (street vs. off-road / competition only).</p>
-      <p>Certain configurations may be designated for off-road or motorsport use only. Please contact us directly to discuss your goals and applicable regulations in your area.</p>
-      <div className="page-links"><Action primary href={emailLink('Discuss emissions and vehicle use', 'tuning')}>Discuss emissions and vehicle use</Action><Action href="/contact">Contact us</Action></div>
+  const [selected, select] = useState(0);
+  const use = vehicleUses[selected];
+  const href = emailLink('Emissions and tuning inquiry / ' + use.name, 'tuning',
+    'I’d like to discuss my build before scheduling a tune.\n\nVehicle use: ' + use.name +
+    '\nYear, make and model:\nEngine and ECU:\nCurrent modifications and emissions equipment:\n' +
+    use.prompt + '\nPlanned changes and goals:\n');
+  return <TuningGuide page="emissions">
+    <div className="guide-columns">
+      <section className="use-select">
+        <h2>How do you use the car?</h2>
+        <GuidePicker choices={vehicleUses.map(item => item.name)} value={selected} onChange={select} label="Vehicle use" />
+        <div aria-live="polite">
+          <h3>{use.heading}</h3><p>{use.copy}</p>
+        </div>
+        <div className="guide-actions">
+          <a className="button primary" href={href}>Discuss my setup <ContactIcon type="email" /></a>
+          <Action href="/contact">Contact the shop</Action>
+        </div>
+        <small>Opens an email draft with questions for your build.</small>
+      </section>
+      <aside className="guide-note">
+        <p className="work-label">Before you buy parts</p>
+        <h3>Check the application</h3>
+        <p>Federal law prohibits tampering with emissions controls on covered vehicles. A “competition only” label doesn’t establish that a modification is allowed.</p>
+        <p>Check the rules where you register and operate the vehicle. Send us the part numbers and manufacturer documentation so we can review the combination.</p>
+        <a className="text-link" href="https://www.epa.gov/enforcement/epa-fact-sheet-re-aftermarket-defeat-devices-and-tampering" target="_blank" rel="noopener">EPA guidance on tampering <span aria-hidden="true">↗</span></a>
+      </aside>
     </div>
-  </>;
+  </TuningGuide>;
 }
 
 export function NotFound() {
@@ -611,56 +701,70 @@ export function NotFound() {
   </>;
 }
 
-const checklist = [
-  ['Before the appointment', [
-    'Fix any oil, coolant or fuel leaks before arrival.',
-    'For a flex-fuel tune, arrive with five gallons of 93 octane in the tank so we can start on gasoline.',
-    'Use fresh fuel for your setup. Ask about race fuel availability before your visit.',
-    'Check battery health. A voltage drop can interrupt data logging or ECU programming.',
-    'Discuss any active check engine lights or fault codes with us ahead of time.',
-  ]],
-  ['Vehicle details & hardware', [
-    'Bring a list of modifications and part numbers where available.',
-    'For boosted vehicles, check boost control, couplers, clamps and vacuum routing.',
-    'Verify the spark plug heat range and gap.',
-    'For flex fuel, verify the sensor wiring and ethanol content reading.',
-    'Tell us about recent fuel system work so we can check pressure under load.',
-  ]],
-  ['Remote tuning & diagnostics', [
-    'Have your current calibration file ready if available.',
-    'Prepare recent idle and cruise logs. Wait for EFItrix approval before any wide-open-throttle testing.',
-    'Note the fuel type, its age if the car has been sitting, ambient conditions and altitude.',
-    'Describe when the issue occurs, including RPM, load, gear and coolant temperature.',
-  ]],
-];
+const prepKey = 'efitrix.prep.v1';
+function loadPrep() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(prepKey));
+    if (saved && Number.isInteger(saved.session) && sessions[saved.session] && Array.isArray(saved.checked)) return saved;
+  } catch { /* Storage can be disabled. The checklist still works in memory. */ }
+  return { session: 0, checked: [] };
+}
 
 export function Prep() {
-  const [checked, setChecked] = useState(new Set());
-  const total = checklist.reduce((count, [, items]) => count + items.length, 0);
-  function toggle(item) {
-    setChecked(current => {
-      const next = new Set(current);
-      if (next.has(item)) next.delete(item);
-      else next.add(item);
-      return next;
-    });
+  const [setup, setSetup] = useState(loadPrep);
+  const [saved, setSaved] = useState(() => setup.checked.length > 0);
+  const { session, checked } = setup;
+  const groups = prepGroups(setup);
+  const tasks = groups.flatMap(group => group.items);
+  const count = tasks.filter(([key]) => checked.includes(key)).length;
+  const total = tasks.length;
+  function update(change) {
+    const next = { ...setup, ...change };
+    setSetup(next);
+    try {
+      sessionStorage.setItem(prepKey, JSON.stringify(next));
+      setSaved(true);
+    } catch { setSaved(false); }
   }
-  return <>
-    <Intro label="Tuning / Before you start" title="Tuning prep checklist">
-      Review the items that apply to your setup. Check them off here or print a copy for the garage.
-    </Intro>
-    <div className="shell page-body">
-      <div className="prep-tools">
-        <span role="status">{checked.size} of {total} checked · This visit only</span>
-        <button type="button" className="button primary" onClick={() => window.print()}>Print checklist</button>
-      </div>
-      {checklist.map(([title, items]) => <section className="detail-row prep-row" key={title}>
-        <h2>{title}</h2>
-        <div>{items.map(item => <label key={item}>
-          <input type="checkbox" checked={checked.has(item)} onChange={() => toggle(item)} /><span>{item}</span>
-        </label>)}</div>
-      </section>)}
-      <Next title="Before you visit"><Action href="/dyno" primary>Get the dyno waiver</Action><Action href="/request-tune">Request a tune</Action><Action href="/equipment">Shop equipment</Action></Next>
+  return <TuningGuide page="prep">
+    <div className="guide-columns prep-layout">
+      <section>
+        <div className="prep-setup">
+          <h2>Choose your session</h2>
+          <GuidePicker choices={sessions} value={session} onChange={i => update({session: i})} label="Session type" />
+          <fieldset>
+            <legend>Add checks for your setup</legend>
+            {Object.entries(options).map(([key, label]) =>
+              <label key={key}><input type="checkbox" checked={!!setup[key]} onChange={e => update({[key]: e.target.checked})} />{label}</label>)}
+          </fieldset>
+        </div>
+        <div className="prep-print">EFItrix / Tuning prep checklist<br />{sessions[session]}{Object.entries(options).filter(([key]) => setup[key]).map(([key,label]) => ' / ' + label)}</div>
+        {groups.map(({title, items}, i) => <section key={title} className="prep-group">
+          <h3><span>0{i+1}</span>{title}</h3>
+          {items.map(([key, line]) => <label key={key}>
+            <input type="checkbox" checked={checked.includes(key)}
+              onChange={e => update({checked: e.target.checked ? [...checked, key] : checked.filter(item => item !== key)})} />
+            <span>{line}</span>
+          </label>)}
+          {i === 2 && <Action href="/?fuel=quote#race-fuels">Check race fuel availability</Action>}
+          {i === 3 && session !== 2 && (session === 1
+            ? <Action href="/dyno#awd-paperwork">Get AWD paperwork</Action>
+            : <Action href="/dyno#hub-waiver">Get the hub dyno waiver</Action>)}
+        </section>)}
+      </section>
+      <aside className="guide-note prep-progress">
+        <p className="work-label">Your checklist</p>
+        <h3 role="status">{count} of {total} checked</h3>
+        <progress max={total} value={count} aria-label="Checklist progress" />
+        <p>{count === total ? 'Checklist complete. ' : ''}This list is for your own records. Submit your build sheet separately through your appointment link.</p>
+        <button type="button" className="button primary" onClick={() => window.print()}>Print checklist
+          <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.7" fill="none" aria-hidden="true"><path d="M6 8V3h12v5M6 17H2V8h20v9h-4M6 14h12v7H6zM17 11h2"/></svg>
+        </button>
+        <div className="prep-state"><small>{saved ? 'Saved in this tab' : 'This visit only'}</small>
+          <button type="button" disabled={!checked.length} onClick={() => update({checked: []})}>Clear checks</button>
+        </div>
+      </aside>
     </div>
-  </>;
+    <Next title="Ready to schedule?"><Action primary href={requestLink(session)}>Request a tune</Action><Action href="/equipment">Shop equipment</Action></Next>
+  </TuningGuide>;
 }
