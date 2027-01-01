@@ -20,7 +20,7 @@ const sample = {
   'power-estimate':'650', 'remote-dyno':'Example Dyno, Eastern time, Sam, HP Tuners'
 };
 
-export function Details({ manual=false, values, set, back, submit, remote, consultation, dropOff, awd }) {
+export function Details({ manual=false, bill=false, billingOption, values, set, back, submit, remote, consultation, dropOff, awd }) {
   const shopBooking = Object.hasOwn(values, 'shop-name');
   function toggleShop(enabled) {
     const next = {...values};
@@ -72,7 +72,7 @@ export function Details({ manual=false, values, set, back, submit, remote, consu
             {field('Shop name','shop-name',{autoComplete:'organization',placeholder:'Shop or business name',pattern:'.*\\S.*'})}
             {field('PO number (optional)','po-number',{required:false,maxLength:60,placeholder:'e.g. PO-0042/A',spellCheck:false,autoCapitalize:'none'})}
           </div>
-          <p className="bp-instructions">{consultation?'The PO is for your records.':'The PO is for reference only. Standard deposit terms apply.'}</p>
+          {billingOption || <p className="bp-instructions">{consultation?'The PO is for your records.':'For shop billing, use the shop name and email on file. EFItrix reviews each request. A PO alone does not waive the deposit.'}</p>}
         </>}
       </div>
       {!consultation && field('Estimated horsepower','power-estimate',{type:'number',min:1,step:'any'},true)}
@@ -84,7 +84,7 @@ export function Details({ manual=false, values, set, back, submit, remote, consu
             ...values,baseFile:e.target.checked,ecu:'','ecu-type':''
           })}/>
           <span>{manual ? 'Customer needs a startup base file.' : 'I need a base file for startup and testing before my tuning session.'}
-            <small>The total deposit increases from $100 to $250 and goes toward your final invoice.</small>
+            <small>The standard deposit increases from $100 to $250 and goes toward your final invoice.</small>
           </span>
         </label>
         {values.baseFile && <>
@@ -100,12 +100,12 @@ export function Details({ manual=false, values, set, back, submit, remote, consu
           </label>
           {field('ECU make & model','ecu',{placeholder:'GM E92, MoTeC M150, Holley Dominator'})}
         </div></>}
-        <div className="bp-price" aria-live="polite">Deposit after approval <strong>${depositFor(values)}</strong></div>
+        <div className="bp-price" aria-live="polite">{bill?'Shop billing':shopBooking?'Standard deposit':'Deposit after approval'} <strong>{bill?'No deposit':'$'+depositFor(values)}</strong></div>
       </div>}
       {field('Additional comments (optional)','comments',{rows:2,required:false},true)}
     </div>
     <div className="bp-actions"><button type="button" className="tune-text-button" onClick={back}>Change time</button>
-      <button className="tune-submit" type="submit">{values.baseFile ? 'Continue to build sheet' : manual ? (consultation ? 'Confirm appointment' : 'Approve & hold time') : 'Request appointment'} →</button></div>
+      <button className="tune-submit" type="submit">{values.baseFile ? 'Continue to build sheet' : manual ? (bill?'Confirm & bill shop':consultation ? 'Confirm appointment' : 'Approve & hold time') : 'Request appointment'} →</button></div>
   </form>;
 }
 
@@ -168,7 +168,7 @@ function Summary({ customer, start, service, duration, deposit, consultation, sh
       </>}
       {!consultation && <>
         {customer.baseFile && <><dt>Startup base file</dt><dd>{startup}<small>{[customer['ecu-type'],customer.ecu].filter(Boolean).join(' · ') || 'ECU details required'}</small></dd></>}
-        <dt>Deposit</dt><dd>{deposit || '$'+depositFor(customer)+' after approval'}{!deposit && <small>Applied to your final invoice. 24-hour hold · Waiver codes accepted.</small>}</dd>
+        <dt>Deposit</dt><dd>{deposit || '$'+depositFor(customer)+(customer['shop-name']?' standard':' after approval')}{!deposit && <small>{customer['shop-name']?'No deposit if EFItrix confirms shop billing.':'Applied to your final invoice.'} 24-hour hold · Waiver codes accepted.</small>}</dd>
         <dt>Build sheet</dt><dd>{sheet ? 'Submitted' : customer.baseFile ? 'Required with your request' : <>{draft && 'In progress · '}{start ? (alternate ? 'If accepted, due ' : 'Due ')+when(dueAt(start)) : 'Due 72 hours before tuning'}</>}</dd>
       </>}
     </dl>
@@ -300,7 +300,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
         {pendingChange&&<p>Original time reserved · {when(r.booked.start)}</p>}
         {page==='offered'&&<>
           <h2>Would {when(start)} work?</h2>
-          <p>Respond by {when(r.holdUntil)}. {r.booked||consultation?'Acceptance confirms the new time.':'The 24-hour deposit window starts when you accept.'}</p>
+          <p>Respond by {when(r.holdUntil)}. {r.billingOffer?'No deposit if shop billing remains active when you accept.':r.booked||consultation?'Acceptance confirms the new time.':'The 24-hour deposit window starts when you accept.'}</p>
           <div className="bp-actions">{button('Accept alternate time',()=>change('accept'))}
             {button('Request another time',different,true)}{button(r.booked?'Keep original time':'Decline offer',()=>change('decline'),true)}</div>
         </>}
@@ -311,6 +311,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
         </>}
         {page==='confirmed'&&<>
           <h2>Test session confirmed</h2><p>{when(start)}</p>
+          {r.payment==='Shop billing'&&<p>This appointment is on your shop account. No deposit is required.</p>}
           {!consultation&&(!sheet?<><p>Complete your sheet by {when(dueAt(start))}.</p>{button('Complete build sheet →',openSheet)}</>:
             <><SheetReview sheet={sheet}/>{startup&&<p>{startup}</p>}{!privateTest&&r.baseFile&&!r.received&&<SourceRequest customer={customer}/>}
             {r.delivered&&!r.ready&&button('Complete readiness checks',()=>go('checks'))}</>)}
@@ -330,7 +331,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
           {button('Refresh status',refresh,true)}{button('Cancel appointment',()=>go('cancel'),true)}</div>}
         {['completed','cancelled'].includes(page)&&<a className="inline-action" href="/request-tune">Start a new request →</a>}
       </div>
-      <Summary duration={duration} customer={customer} start={start} service={label} deposit={r?.payment} consultation={consultation}
+      <Summary duration={duration} customer={customer} start={start} service={label} deposit={r?.payment||(r?.billingOffer?'Shop billing offered':r?.status==='approved'?'$'+depositFor(customer)+' due':undefined)} consultation={consultation}
         sheet={sheet} draft={draft} booked={page==='confirmed'?r:null} alternate={page==='offered'} startup={startup} review={!!r}/>
     </div>}
     {draft&&!sheet&&<div hidden={page!=='build'}>

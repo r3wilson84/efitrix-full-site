@@ -22,6 +22,7 @@ export const filters = {
   'Startup files':needsFile,
   'Needs payment review':r=>r.status==='payment-review'||r.refundStatus==='failed'||r.refundStatus==='pending'||(r.status==='cancelled'&&r.payment==='Paid'),
   'Refunded':r=>r.payment==='Refunded',
+  'Shop billing':r=>r.payment==='Shop billing',
   'Awaiting deposit':r=>r.status==='approved',
   'Time offered':r=>r.status==='offered',
   'Completed':r=>r.status==='completed',
@@ -35,7 +36,13 @@ export function stamp(time,opts={month:'short',day:'numeric'}) {
 }
 export const timeLabel = time => stamp(time,{hour:'numeric',minute:'2-digit'});
 export const dateLabel = time => stamp(time,{weekday:'short',month:'short',day:'numeric'});
-export const paymentLabel = r => r.refundStatus==='pending'?'Refund pending':r.payment==='Refunded'?'$'+amount(r)+' refunded':r.refundStatus==='failed'?'Refund failed':r.consultation ? 'No deposit' : r.payment==='Waived' ? 'Waived' :
+// A match offers the authenticated owner a choice. It never authorizes credit on its own.
+const canonical = value => (value || '').trim().replace(/\s+/g,' ').toLowerCase();
+export function billingContact(accounts=[],r) {
+  if(!r['shop-name'] || !r.email)return;
+  return accounts.find(a=>canonical(a.name)===canonical(r['shop-name']) && a.email===r.email.trim().toLowerCase());
+}
+export const paymentLabel = r => r.payment==='Shop billing'?'Shop billing · No deposit': r.refundStatus==='pending'?'Refund pending':r.payment==='Refunded'?'$'+amount(r)+' refunded':r.refundStatus==='failed'?'Refund failed':r.consultation ? 'No deposit' : r.payment==='Waived' ? 'Waived' :
   '$'+amount(r)+(r.payment==='Paid' ? ' paid' : r.status==='approved' ? ' due' : '');
 export function seeded(incoming, today=shopDate()) {
   const days=[];

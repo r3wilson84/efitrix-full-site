@@ -48,7 +48,7 @@ export function messages(r,action,now){
     }
     case 'offer':
       customer('Another time is available','Can you make the time below? Please respond by '+when(r.holdUntil)+'.'+prior+
-        (amount&&!r.payment&&!r.booked?' After you accept, you’ll have 24 hours to place your $'+amount+' deposit.':''));
+        (r.billingOffer?' If shop billing is still active when you accept, no deposit is required. Otherwise, standard deposit terms apply.':amount&&!r.payment&&!r.booked?' After you accept, you’ll have 24 hours to place your $'+amount+' deposit.':''));
       break;
     case 'approve': case 'accept': case 'pay': case 'waive':
       if(r.status==='approved'){
@@ -58,7 +58,7 @@ export function messages(r,action,now){
         customer('Time approved · $'+amount+' deposit due',hold+'\n\n'+pay);
       }else if(r.status==='confirmed'){
         customer('Your EFItrix appointment is confirmed',
-          (action==='waive'?'Your deposit was waived. ':action==='pay'?'We received your $'+amount+' deposit. ':'')+confirmation(r,now));
+          (r.payment==='Shop billing'?'This visit is on your shop account. No deposit is required. ':action==='waive'?'Your deposit was waived. ':action==='pay'?'We received your $'+amount+' deposit. ':'')+confirmation(r,now));
       }
       break;
     case 'decline': case 'expire':

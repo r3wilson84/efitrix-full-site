@@ -270,3 +270,19 @@ body:has(.sd-tool[open]){overflow:hidden}
  .sd-tool .tune-send,.sd-tool .build-actions{align-items:stretch;flex-direction:column}
  .sd-tool label :is(input,select,textarea){font-size:16px}
 }
+
+.sd-billing{display:grid;gap:18px;max-width:960px}
+.sd-billing .sd-panel{max-width:none;min-width:0}
+.sd-billing form{display:grid;grid-template-columns:1fr 1.2fr auto;gap:14px;align-items:end}
+.sd-billing form+small,.sd-billing p+small{display:block;margin-top:14px;line-height:1.5}
+.sd-billing input{width:100%}
+.sd-billing article{padding-top:18px;border-top:1px solid var(--sd-border);margin-top:18px}
+.sd-billing .sd-panel header{padding:0;border:0;color:var(--sd-muted)}
+.sd-bill-contact{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.sd-bill-contact>div{flex:1 1 210px;min-width:0;overflow-wrap:anywhere}
+.sd-bill-contact small,.sd-bill-note small{display:block;margin-top:4px}
+.sd-billing details{margin-top:14px}
+.sd-billing summary{cursor:pointer;color:var(--sd-orange)}
+.sd-bill-note{margin:16px 0;padding:16px;background:#12171a;border:1px solid var(--sd-border);border-left:3px solid var(--sd-orange);border-radius:6px;overflow-wrap:anywhere}
+.sd-bill-note p:last-child{margin-bottom:0}
+@media(max-width:850px){.sd-billing form{grid-template-columns:1fr}.sd-billing .sd-line{flex-wrap:wrap}}

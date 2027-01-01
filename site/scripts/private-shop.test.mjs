@@ -282,3 +282,83 @@ test('a startup build keeps the booking PO separate from sheet answers and depos
   assert.equal(r['po-number'],'TEST');
   assert.ok(!r.code&&!r.payment&& !('po-number' in r.sheet));
 });
+
+import { manageBilling } from '../server/appointments.mjs';
+import { messages } from '../server/mail.mjs';
+import { portalLink,validatePortal } from '../server/portal.mjs';
+import { paymentLabel,filters } from '../src/shop-demo.mjs';
+const shopCustomer={...customer,'shop-name':'Speed Works','po-number':'009/A'};
+const addShop={action:'add-billing',name:' Speed  Works ',email:'Driver@example.com'};
+function onFile(){
+  const s=fresh();
+  manageBilling(s,addShop,now);
+  return {s,key:s.billing[0].key};
+}
+test('billing contacts use unique name/email pairs and only the owner can manage billing',()=>{
+  const {s,key}=onFile();
+  assert.throws(()=>manageBilling(s,{...addShop,name:'speed works'}),/already/);
+  for(const invalid of [{name:' '},{email:'a,b@example.com'},{email:'not-email'}])
+    assert.throws(()=>manageBilling(s,{...addShop,...invalid}));
+  const r=request(s,{customer:shopCustomer}),cfg=config(fixture);
+  const token=new URL(portalLink(r,cfg,now).url).hash.slice(5);
+  validatePortal(token,r,{action:'read',id:r.id},cfg,now);
+  for(const action of ['add-billing','set-billing','bill-shop','approve','manual','offer'])
+    assert.throws(()=>validatePortal(token,r,{id:r.id,action,billingKey:key},cfg,now),e=>e.status===403);
+  for(const c of [customer,{...shopCustomer,email:'other@example.com'},{...shopCustomer,'shop-name':'Other'}]){
+    const row=request(s,{customer:c});
+    assert.throws(()=>act(s,row,'approve',{billingKey:key}),/unavailable/);
+  }
+  act(s,r,'approve');
+  assert.equal(r.status,'approved');
+  assert.equal(r.payment,undefined);
+  r.checkout='sample';
+  assert.throws(()=>act(s,r,'bill-shop',{billingKey:key}),/unavailable/);
+  delete r.checkout;
+  assert.equal(act(s,r,'bill-shop',{billingKey:key}).event,'approve');
+  assert.equal(r.status,'confirmed');
+});
+test('owner can confirm a shop request without collecting a deposit and later pause future billing',()=>{
+  const {s,key}=onFile();
+  const r=request(s,{customer:shopCustomer,billingKey:key});
+  assert.equal(r.status,'pending');
+  assert.equal(act(s,r,'approve',{billingKey:key}).operation,'put');
+  assert.equal(r.status,'confirmed');assert.equal(r.holdUntil,null);
+  assert.equal(r.payment,'Shop billing');assert.ok(filters['Shop billing'](r));
+  assert.match(paymentLabel(r),/No deposit/);assert.equal(s.codes[0].uses,0);
+  assert.ok(!r.paidAt&&!r.receipt);assert.throws(()=>act(s,r,'pay'));
+  const [mail]=messages(r,'approve',now);
+  assert.match(mail.body,/No deposit/);assert.match(mail.body,/build sheet/);
+  assert.doesNotMatch(mail.body,/deposit due|waiver code/);
+  manageBilling(s,{action:'set-billing',key,active:false},now);
+  act(s,r,'reschedule',{day:'2027-01-14',hour:10});
+  act(s,r,'approve');
+  assert.equal(r.status,'confirmed');assert.equal(r.payment,'Shop billing');
+  const next=request(s,{customer:shopCustomer});
+  assert.throws(()=>act(s,next,'approve',{billingKey:key}),/unavailable/);
+  act(s,next,'approve');assert.equal(next.status,'approved');
+});
+test('alternate offers only apply the saved owner choice while it remains active',()=>{
+  for(const mode of ['on','off','paused','resumed']){
+    const {s,key}=onFile(),r=request(s,{customer:shopCustomer});
+    act(s,r,'offer',{day,hour:11,...(mode==='off'?{}:{billingKey:key})});
+    if(mode==='paused'||mode==='resumed')manageBilling(s,{action:'set-billing',key,active:false},now);
+    if(mode==='resumed')manageBilling(s,{action:'set-billing',key:s.billing[0].key,active:true},now);
+    const visit=publicVisit(r,s.billing);
+    assert.equal(!!visit.billingOffer,mode==='on');
+    assert.ok(!JSON.stringify(visit).includes(key));
+    act(s,r,'accept',{billingKey:key});
+    assert.equal(r.status,mode==='on'?'confirmed':'approved');
+    assert.equal(r.payment,mode==='on'?'Shop billing':undefined);
+  }
+});
+test('manual startup bookings on account still need build details and source files',()=>{
+  const {s,key}=onFile();
+  const input={action:'manual',channel:'Phone',service:'Remote tuning',day,hour:10,billingKey:key,
+    customer:{...shopCustomer,baseFile:true,ecu:'M150','ecu-type':'Standalone'}};
+  assert.throws(()=>transition(s,input,now));
+  const sheet=Object.fromEntries('engine engine-build transmission injectors fuel fuel-system pressure-type induction goals power-basis nitrous source-file'.split(' ').map(k=>[k,'Test']));
+  const {r,event,operation}=transition(s,{...input,sheet},now);
+  assert.equal(operation,'put');assert.equal(event,'approve');assert.equal(r.payment,'Shop billing');
+  assert.ok(needsFile(r));assert.equal(r['po-number'],'009/A');
+  assert.match(messages(r,event,now)[0].body,/upload/);
+});

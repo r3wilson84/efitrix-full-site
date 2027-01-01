@@ -45,7 +45,7 @@ function Hardware({ id, label }) {
   </>;
 }
 
-export function BuildSheet({ manual=false, service, customer, timeframe, send, pause, readinessFor }) {
+export function BuildSheet({ manual=false, bill=false, service, customer, timeframe, send, pause, readinessFor }) {
   const startup = customer.baseFile && !readinessFor;
   const first = readinessFor ? 3 : startup ? 1 : 0;
   const steps = startup ? ['Engine & fuel','Power adders','Base or OE file'] : standardSteps.slice(first);
@@ -195,7 +195,7 @@ export function BuildSheet({ manual=false, service, customer, timeframe, send, p
           <div className="build-actions">
             {step>first && <button type="button" className="tune-text-button" onClick={()=>jump(step-1)}>← Back</button>}
             <button type="submit" className="tune-submit">
-              {last ? (startup ? (manual ? 'Approve & hold time' : 'Submit build & request time') : readinessFor ? 'Submit readiness checks' : 'Submit build sheet') : 'Next · ' + steps[step-first+1]} <span aria-hidden="true">→</span>
+              {last ? (startup ? (manual ? (bill?'Confirm & bill shop':'Approve & hold time') : 'Submit build & request time') : readinessFor ? 'Submit readiness checks' : 'Submit build sheet') : 'Next · ' + steps[step-first+1]} <span aria-hidden="true">→</span>
             </button>
           </div>
         </div>
@@ -237,7 +237,7 @@ export default function RequestTune() {
       {service || visit ? <BookingPreview visit={visit} service={service||''} dyno={dyno} BuildSheet={BuildSheet}/> : <>
         <p className="tune-kicker">EFItrix / Tuning inquiries</p>
         <h1>Request <span>a tune.</span></h1>
-        <p className="tune-lede">Choose a service and request a time. After approval, secure your session with a deposit or waiver code. The deposit is $100, or $250 if you need a startup base file. Standard build sheets are due 72 hours before tuning. For a startup file, send your build details with your request and complete readiness checks later.</p>
+        <p className="tune-lede">Choose a service and request a time. After approval, the standard deposit is $100, or $250 with a startup base file. A waiver code or approved shop billing can cover the deposit requirement. Standard build sheets are due 72 hours before tuning. For a startup file, send your build details with your request and complete readiness checks later.</p>
         <div className="tune-options" id="tune-choices">{options.map((option,i)=>
           <a className="tune-option" key={option.value} href={requestLink(i)}>
             <span className="tune-option-top">{option.detail}</span>

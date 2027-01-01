@@ -9,7 +9,7 @@ import { shopCall } from './shop-api.mjs';
 import EmailOutbox from './EmailOutbox.jsx';
 import Record from './ShopRecord.jsx';
 import CalendarTools, { BlockList, QuickActions } from './CalendarTools.jsx';
-import { applies } from './shop-demo.mjs';
+import { applies, billingContact } from './shop-demo.mjs';
 import './admin.css';
 
 const paths={
@@ -20,6 +20,7 @@ const paths={
   'Build sheets':'M5 3h9l5 5v13H5z M14 3v6h5 M9 13h6 M9 17h5',
   'Calibration files':'M2 6V4h7l3 3h10v13H2z M6 14h3l2-3 2 6 2-3h3',
   Payments:'M2 5h20v14H2z M2 10h20 M6 15h4',
+  'Shop billing':'M3 10h18l-2-6H5z M5 10v10h14V10 M9 20v-6h6v6',
   'Waiver codes':'M3 3h9l10 10-9 9L3 12z M8 7a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
   'Email outbox':'M2 5h20v14H2z M2 5l10 8L22 5',
   Settings:'M3 6h10m4 0h4M3 12h4m4 0h10M3 18h10m4 0h4M13 4h4v4h-4z M7 10h4v4H7z M13 16h4v4h-4z',
@@ -31,7 +32,7 @@ const paths={
 function Icon({name}) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>;
 }
-const nav=Object.keys(paths).slice(0,10);
+const nav=Object.keys(paths).slice(0,11);
 const metrics=['Pending approval','Upcoming','Missing sheets','Startup files'];
 const categories=['clock','Calendar','Build sheets','Calibration files'];
 const byTime=(a,b)=>a.start-b.start;
@@ -125,6 +126,49 @@ function Settings({hours,save,launch,remove,saving}) {
     <BlockList hours={hours} remove={remove} saving={saving}/>
   </section>;
 }
+function ShopBilling({accounts,rows,run,saving,open}) {
+  const [name,setName]=useState(''),[email,setEmail]=useState('');
+  const [query,setQuery]=useState('');
+  const existing=billingContact(accounts,{'shop-name':name,email});
+  const visible=accounts.filter(a=>(a.name+' '+a.email).toLowerCase().includes(query.trim().toLowerCase()));
+  return <div className="sd-billing">
+    <section className="sd-panel sd-pad">
+      <h2>Approve a billing contact</h2>
+      <p>Use a shop name and booking email you’ve verified. On matching requests, choose <strong>Approve &amp; bill shop</strong> to skip the $100 deposit or the $250 startup file deposit. You still approve each time.</p>
+      <form onSubmit={async e=>{
+        e.preventDefault();
+        if(!existing && await run('add-billing',{name,email})){setName('');setEmail('');setQuery('')}
+      }}>
+        <label>Shop name<input required maxLength={120} autoComplete="off" value={name} placeholder="Shop or business name" onChange={e=>setName(e.target.value)}/></label>
+        <label>Booking email<input type="email" required maxLength={254} autoComplete="off" value={email} placeholder="service@example.com" onChange={e=>setEmail(e.target.value)}/></label>
+        <button className="sd-primary" disabled={saving||!!existing}>Approve for billing</button>
+      </form>
+      {existing&&<p role="status">This contact is already {existing.active?'approved':'listed with billing paused'}.</p>}
+      <small>PO numbers are optional. Invoice the shop separately. No invoices or payment terms are generated here.</small>
+    </section>
+    <section className="sd-panel sd-pad">
+      <header><h2>Billing contacts</h2><span>{accounts.filter(a=>a.active).length} active</span></header>
+      <p>Pause billing to require deposits on new bookings and unaccepted offers. Confirmed visits keep their original terms.</p>
+      {!!accounts.length&&<input aria-label="Find billing contact" type="search" placeholder="Search by shop or email" value={query} onChange={e=>setQuery(e.target.value)}/>}
+      {!visible.length&&<p>{accounts.length?'No matching contacts.':'No shops approved yet. Add a contact above or approve one from a shop request.'}</p>}
+      {visible.map(a=>{
+        const visits=rows.filter(r=>r.payment==='Shop billing'&&billingContact([a],r)).sort((x,y)=>y.start-x.start);
+        return <article key={a.key}>
+          <div className="sd-bill-contact">
+            <div><strong>{a.name}</strong><small>{a.email}</small></div>
+            <em className={'sd-status '+(a.active?'confirmed':'expired')}>{a.active?'Active':'Paused'}</em>
+            <button disabled={saving} onClick={()=>run('set-billing',{key:a.key,active:!a.active})}>{a.active?'Pause billing':'Resume billing'}</button>
+          </div>
+          {!!visits.length&&<details><summary>Appointments on account ({visits.length})</summary>
+            {visits.map(r=><button key={r.id} className="sd-line" onClick={()=>open(r)}><strong>{dateLabel(r.start)}</strong><span>{vehicle(r)}</span><span>{r['po-number']?'PO '+r['po-number']+' · ':''}{statuses[r.status]}</span><Icon name="arrow"/></button>)}
+          </details>}
+        </article>
+      })}
+    </section>
+  </div>;
+}
+
+const adminPath=page=>'/admin'+({'Shop billing':'#billing','Email outbox':'#emails',Calendar:'#calendar'}[page]||'');
 function Codes({codes,save}) {
   const [value,setValue]=useState('');
   const taken=codes.some(c=>c.code===value);
@@ -141,9 +185,9 @@ function Codes({codes,save}) {
 
 export default function Admin({initial}) {
   const [data,setData]=useState(initial);
-  const {rows,codes}=data;
+  const {rows,codes,billing=[]}=data;
   const hours={...data.hours,busy:data.busy};
-  const [page,setPage]=useState(location.hash==='#calendar'?'Calendar':location.hash==='#emails'?'Email outbox':'Overview');
+  const [page,setPage]=useState(location.hash==='#billing'?'Shop billing':location.hash==='#calendar'?'Calendar':location.hash==='#emails'?'Email outbox':'Overview');
   const [filter,setFilter]=useState('All appointments');
   const [query,setQuery]=useState('');
   const [menu,setMenu]=useState(false);
@@ -165,7 +209,7 @@ export default function Admin({initial}) {
       if(action==='connect'||action==='connect-mail'){location.assign(next.url);return}
       setData(next);
       if(action==='manual')setSelected(next.changed);
-      if(close){setSelected('');history.replaceState(null,'',page==='Email outbox'?'/admin#emails':page==='Calendar'?'/admin#calendar':'/admin')}
+      if(close){setSelected('');history.replaceState(null,'',adminPath(page))}
       setFlash(next.description || (action==='read'?'Schedule refreshed.':'Settings saved.'));
       return true;
     }catch(e){
@@ -182,7 +226,7 @@ export default function Admin({initial}) {
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
   },[data,page,selected,failure,tool]);
   function visit(tab,scope='All appointments') {
-    history.replaceState(null,'',tab==='Email outbox'?'/admin#emails':tab==='Calendar'?'/admin#calendar':'/admin');
+    history.replaceState(null,'',adminPath(tab));
     setPage(tab);setFilter(scope);setQuery('');setMenu(false);setFlash('');
     window.scrollTo({top:0,behavior:'instant'});
   }
@@ -252,12 +296,13 @@ export default function Admin({initial}) {
         </>:page==='Calendar'?<Calendar launch={launch} saving={saving} remove={remove} rows={rows} hours={hours} open={open}/>:
         page==='Email outbox'?<EmailOutbox mail={data.mail} rows={rows} open={open} run={run} saving={saving}/>:
         page==='Settings'?<Settings launch={launch} saving={saving} remove={remove} hours={hours} save={value=>run('hours',{value})}/>:
+        page==='Shop billing'?<ShopBilling accounts={billing} rows={rows} run={run} saving={saving} open={open}/>:
         page==='Waiver codes'?<Codes codes={codes} save={value=>run('codes',{value})}/>:
         <section className="sd-panel">
           {page==='Payments'&&<div className="vt-box">
             <strong>{data.stripe?'Stripe · Test mode':'Payment simulator'}</strong>
             <p>{data.stripe?(data.webhook?'Webhook verification configured.':'Payments update on return or refresh.'):'Stripe test key not connected. No card details or real charges.'}</p>
-            <div className="vt-actions">{['All appointments','Awaiting deposit','Needs payment review','Refunded'].map(name=>
+            <div className="vt-actions">{['All appointments','Awaiting deposit','Shop billing','Needs payment review','Refunded'].map(name=>
               <button key={name} aria-pressed={filter===name} onClick={()=>setFilter(name)}>{name} · {rows.filter(r=>!r.consultation&&filters[name](r)).length}</button>)}</div></div>}
           <header className="sd-tools"><label><Icon name="search"/><input aria-label="Search records" type="search" placeholder="Name, shop, PO, vehicle or ECU" value={query} onChange={e=>setQuery(e.target.value)}/></label>
             {page==='Appointments'&&<select aria-label="Appointment filter" value={filter} onChange={e=>setFilter(e.target.value)}>
@@ -276,10 +321,10 @@ export default function Admin({initial}) {
         </section>}
       </div>
     </main>
-    {tool&&<CalendarTools {...tool} rows={rows} hours={hours} connected={data.linked&&!data.error}
+    {tool&&<CalendarTools {...tool} billing={billing} rows={rows} hours={hours} connected={data.linked&&!data.error}
       saving={saving} failure={failure} refresh={()=>run('read')} close={()=>{setTool(null);setFailure('')}}
       save={async(action,args)=>{if(await run(action,args))setTool(null)}}/>}
-    {record&&<Record stripe={data.stripe} key={record.id} r={record} rows={rows} hours={hours} page={page} close={()=>{setSelected('');history.replaceState(null,'',page==='Email outbox'?'/admin#emails':page==='Calendar'?'/admin#calendar':'/admin')}} change={change}
+    {record&&<Record account={billingContact(billing,record)} stripe={data.stripe} key={record.id} r={record} rows={rows} hours={hours} page={page} close={()=>{setSelected('');history.replaceState(null,'',adminPath(page))}} change={change}
       decide={decide} open={open} codes={codes} failure={failure} saving={saving}/>}
   </div>;
 }

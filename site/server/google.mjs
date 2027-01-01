@@ -30,7 +30,7 @@ export function unseal(data,secret){
   return Buffer.concat([cipher.update(b.subarray(12,-16)),cipher.final()]).toString();
 }
 export function begin(cfg,connect,visit=''){
-  if(visit!=='emails'&&!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(visit))visit='';
+  if(!['emails','billing'].includes(visit)&&!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(visit))visit='';
   const verifier=random(),state=random();
   const params=new URLSearchParams({client_id:cfg.client_id,redirect_uri:callback,response_type:'code',
     code_challenge_method:'S256',code_challenge:digest(verifier),state,

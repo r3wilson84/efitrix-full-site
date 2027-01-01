@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Details } from './BookingPreview.jsx';
 import { BuildSheet } from './RequestTune.jsx';
 import { shopDate } from './scheduling.mjs';
-import { applies, canBook, conflicts, intersects, offsetDay, stamp, timeLabel } from './shop-demo.mjs';
+import { billingContact, applies, canBook, conflicts, intersects, offsetDay, stamp, timeLabel } from './shop-demo.mjs';
 import { durationFor, noDeposit, services, sessionLength, startLabel } from './shop-hours.mjs';
 import { slotStart, slots, when } from './booking-preview.mjs';
 
@@ -62,31 +62,41 @@ function BlockForm({day,rows,save}){
   </form>;
 }
 
-function Manual({day:initial,rows,hours,save,connected,dialog}){
+function Manual({billing,day:initial,rows,hours,save,connected,dialog}){
   const [day,setDay]=useState(initial),[hour,setHour]=useState(null),[step,setStep]=useState('time');
   const [service,setService]=useState(services[0]),[channel,setChannel]=useState('Phone');
   const [customer,setCustomer]=useState({});
   const duration=durationFor(service,hours),limit=offsetDay(shopDate(),180);
   const times=day&&day>=shopDate()&&day<=limit?slots(day,service).filter(h=>canBook(slotStart(day,h),rows,hours,'',duration,day)):[];
   const free=noDeposit(service),start=hour!==null&&day?slotStart(day,hour):null;
-  const create=sheet=>save('manual',{service,day,hour,customer,channel,sheet});
+  const [selectedKey,setKey]=useState('');
+  const account=!free&&billingContact(billing,customer);
+  const bill=account?.active && account.key===selectedKey;
+  const create=sheet=>save('manual',{service,day,hour,customer,channel,sheet,...(bill?{billingKey:selectedKey}:{})});
+  const editCustomer=next=>{
+    if(next.email!==customer.email || next['shop-name']!==customer['shop-name'])setKey('');
+    setCustomer(next);
+  };
   useEffect(()=>{dialog.current.scrollTop=0},[step]);
   if(!connected)return <p>Reconnect Google Calendar on the dashboard before adding an appointment.</p>;
   const summary=start&&<div className="sd-recap"><strong>{service} · {channel}</strong>{when(start)} – {timeLabel(start+duration*3600000)}<small>
-    {free?'Confirming adds this visit to the preview calendar. No deposit required.':
+    {bill?'Shop billing selected. This visit will be confirmed without a deposit.':free?'Confirming adds this visit to the preview calendar. No deposit required.':
       'Approval holds this time for 24 hours. A deposit or waiver confirms it and starts the usual build sheet and reminder flow.'}
     {' '}Customer emails stay in the preview outbox.</small></div>;
   if(step!=='time')return <>{summary}
     {!times.includes(hour)&&<p role="alert">This time is no longer available. <button onClick={()=>setStep('time')}>Change time</button></p>}
-    {step==='sheet'?<BuildSheet manual customer={customer} service={service} timeframe={when(start)}
+    {step==='sheet'?<BuildSheet manual bill={bill} customer={customer} service={service} timeframe={when(start)}
       pause={()=>setStep('details')} send={form=>create(Object.fromEntries(form))}/>:
-    <Details manual values={customer} set={setCustomer} remote={service==='Remote dyno tuning'} consultation={free}
+    <Details manual bill={bill} billingOption={account?.active&&<label className="build-check">
+      <input type="checkbox" checked={!!bill} onChange={e=>setKey(e.target.checked?account.key:'')}/>
+      <span>Bill {account.name} without a deposit<small>Verified request from {account.email}. Invoice separately.</small></span>
+    </label>} values={customer} set={editCustomer} remote={service==='Remote dyno tuning'} consultation={free}
       dropOff={service==='Build drop-off'} awd={service==='AWD chassis dyno tuning'} back={()=>setStep('time')}
       submit={()=>customer.baseFile?setStep('sheet'):create()}/>}
   </>;
   return <form onSubmit={e=>{e.preventDefault();if(times.includes(hour))setStep('details')}}>
     <label>Service<select value={service} onChange={e=>{
-      setService(e.target.value);setHour(null);setCustomer(c=>({...c,baseFile:false,ecu:'','ecu-type':'','remote-dyno':''}));
+      setService(e.target.value);setHour(null);setKey('');setCustomer(c=>({...c,baseFile:false,ecu:'','ecu-type':'','remote-dyno':''}));
     }}>{services.map(s=><option key={s}>{s}</option>)}</select></label>
     <div className="sd-pair">
       <label>Booked by<select value={channel} onChange={e=>setChannel(e.target.value)}>

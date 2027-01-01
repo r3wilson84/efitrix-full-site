@@ -29,7 +29,7 @@ function Sheet({r,change}) {
   </>;
 }
 
-export default function Record({stripe,r,rows,hours,page,close,change,decide,open,codes,failure,saving}) {
+export default function Record({account,stripe,r,rows,hours,page,close,change,decide,open,codes,failure,saving}) {
   const dialog=useRef(null);
   const [tab,setTab]=useState(page==='Build sheets'?1:['Calibration files','Payments'].includes(page)?2:0);
   const [mode,setMode]=useState('');
@@ -39,6 +39,10 @@ export default function Record({stripe,r,rows,hours,page,close,change,decide,ope
   const [code,setCode]=useState('');
   const [confirmRefund,setRefund]=useState(false);
   const [notice,setNotice]=useState('');
+  const [billOffer,setBillOffer]=useState(false);
+  const canBill=account?.active&&!r.consultation&&!r.payment&&!r.booked&&!r.checkout;
+  const canChoose=canBill && ['pending','approved','offered'].includes(r.status);
+  const billingChoice={billingKey:account?.key};
   const current=false;
   const available=startOptions(r.service).includes(r.hour) &&
     canBook(r.start,rows,hours,r.id,r.duration) && r.start>Date.now()+(r.consultation?0:72*3600000);
@@ -52,7 +56,7 @@ export default function Record({stripe,r,rows,hours,page,close,change,decide,ope
     setNotice('');
     if(await change(action,params)){setNotice(description);setMode('')}
   }
-  const show=value=>{setMode(value);setNotice('');dialog.current.scrollTop=0};
+  const show=value=>{setBillOffer(false);setMode(value);setNotice('');dialog.current.scrollTop=0};
   const showTab=index=>{setTab(index);show('')};
   function waive() {
     const found=codes.find(c=>c.code===code && c.active);
@@ -63,7 +67,7 @@ export default function Record({stripe,r,rows,hours,page,close,change,decide,ope
     if(mode==='decline') decide('decline');
     if(mode==='cancel') change('cancel',{},true);
     if(mode==='complete') change('complete',{},true);
-    if(mode==='offer' && offer) decide('offer',offer);
+    if(mode==='offer' && offer) decide('offer',{...offer,...(canBill&&billOffer?billingChoice:{})});
   }
   const title={decline:'Decline this request?',cancel:'Cancel this appointment?',complete:'Mark session completed?',offer:'Offer an alternate time'};
   const caption={decline:'Decline time',cancel:'Confirm cancellation',complete:'Mark completed',offer:'Offer this time'};
@@ -86,6 +90,7 @@ export default function Record({stripe,r,rows,hours,page,close,change,decide,ope
           <p>{windowLabel}</p><label>Alternate date (Eastern)<input type="date" min={shopDate()} value={day} onChange={e=>{setDay(e.target.value);setOffer(null)}}/></label>
           <div className="sd-flex">{slots.map(s=><button key={s.start} aria-pressed={offer?.start===s.start} onClick={()=>setOffer(s)}>{timeLabel(s.start)}</button>)}</div>
           {!slots.length&&<p>No other times are available that day. Choose another weekday.</p>}
+          {canBill&&<label className="sd-check"><input type="checkbox" checked={billOffer} onChange={e=>setBillOffer(e.target.checked)}/>Bill {account.name} if accepted while billing is active · No deposit</label>}
           <p>{offer?'Offer '+when(offer.start)+' for '+sessionLength(offer.duration)+'. ':''}The customer must accept the alternate time.{r.booked?' The original appointment stays in place.':''}</p>
         </>:<p>This updates the test schedule. No email or refund will be sent. {mode==='cancel' && (r.booked||r.status==='confirmed') && 'The confirmed test calendar event will be removed.'}</p>}
       </>:<>
@@ -96,6 +101,16 @@ export default function Record({stripe,r,rows,hours,page,close,change,decide,ope
             {r.original && <p>Originally requested · {when(r.original)}</p>}
           </div>
           {r.status==='pending' && !available && <p className="sd-warm">This time is unavailable or too close to the appointment deadline. Offer a different time.</p>}
+          {r['shop-name']&&!r.consultation&&!r.payment&&<div className="sd-bill-note">
+            <strong>{account?.active?'Approved billing contact':account?'Shop billing paused':'Shop billing not approved'}</strong>
+            <small>{r['shop-name']} · {r.email} · {r.phone}</small>
+            {canChoose?<p>{r.status==='offered'?(r.billingOffer===account.key?'Shop billing selected for this offer.':'This offer requires a deposit. Revise the offer to bill the shop.'):'Verify this request came from the shop before skipping the $'+amount(r)+' deposit. Invoice the shop separately.'}</p>:
+              r.checkout?<p>A checkout is open. Resolve it before changing billing.</p>:
+              account?<p>Manage this contact in Shop billing.</p>:<>
+                <p>Approve only a booking email you’ve verified with the shop. This saves the contact for future visits. You still choose how to bill each appointment.</p>
+                <button disabled={saving} onClick={()=>update('add-billing','Billing contact approved. The appointment is unchanged.',{name:r['shop-name'],email:r.email})}>Approve contact for billing</button>
+              </>}
+          </div>}
           <a href={'/request-tune?visit='+r.id+'#tune-details'}>View as test customer →</a>
           <LinkTools r={r} change={change} saving={saving}/>
           <h3>{r.consultation?'Consultation':'Vehicle & request'}</h3>
@@ -154,7 +169,8 @@ export default function Record({stripe,r,rows,hours,page,close,change,decide,ope
       {mode?<><button onClick={()=>show('')}>Go back</button>
         <button className="sd-primary" disabled={mode==='offer'&&!slots.some(s=>s.start===offer?.start)} onClick={confirmAction}>{caption[mode]}</button></>:
        r.status==='pending'?<>
-        <button className="sd-primary" disabled={!available} onClick={()=>decide('approve')}>Approve time</button>
+        {canBill&&<button className="sd-primary" disabled={!available||saving} onClick={()=>decide('approve',billingChoice)}>Approve &amp; bill shop</button>}
+        <button className={canBill?'':'sd-primary'} disabled={!available||saving} onClick={()=>decide('approve')}>{canBill?'Approve with $'+amount(r)+' deposit':'Approve time'}</button>
         <button onClick={()=>show('offer')}>Offer alternate time</button>
         <button className="sd-decline" onClick={()=>show('decline')}>Decline time</button>
       </>:r.status==='offered'?<>
@@ -165,6 +181,7 @@ export default function Record({stripe,r,rows,hours,page,close,change,decide,ope
         {r.start>Date.now()?<button onClick={()=>show('offer')}>Offer new time</button>:<button onClick={()=>show('complete')}>Complete session</button>}
         <button onClick={()=>show('cancel')}>Cancel appointment</button>
       </>:<>
+        {r.status==='approved'&&canBill&&<button disabled={saving} className="sd-primary" onClick={()=>change('bill-shop',billingChoice,true)}>Confirm &amp; bill shop</button>}
         {r.status==='approved' && <button onClick={()=>show('cancel')}>Cancel hold</button>}
         {r.status==='approved' && tab!==2 && <button className="sd-primary" onClick={()=>showTab(2)}>Review deposit →</button>}
         <button onClick={close}>Close</button>

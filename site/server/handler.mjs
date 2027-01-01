@@ -2,7 +2,7 @@ import { portalLink,validatePortal,publicVisit,storeFile,getFile } from './porta
 import { testKey,stripeClient,verifyEvent,checkout,closeCheckout,readPayment,refund,markPaid } from './payments.mjs';
 import { recordMail,dispatch,outbox,testApproval,sampleTest } from './mail.mjs';
 import { origin,config,random,digest,begin,finish,calendar,calendarClient } from './google.mjs';
-import { Problem,check,settings,editBlocks,expire,transition,availability,services } from './appointments.mjs';
+import { Problem,check,manageBilling,settings,editBlocks,expire,transition,availability,services } from './appointments.mjs';
 import { defaults, durationFor } from '../src/shop-hours.mjs';
 
 const headers={'Cache-Control':'private, no-store','Netlify-CDN-Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
@@ -48,7 +48,7 @@ async function schedule(db,owner,input,cfg,portal,api){
   const action=input.action;
   // Carry blocked dates forward from the former one-length schedule.
   const hours={blocked:owner.hours.blocked,blocks:owner.hours.blocks||[], durations:owner.hours.durations??defaults};
-  const state={hours,codes:owner.codes,rows:(await db.query('SELECT record FROM shop_appointments ORDER BY updated_at DESC')).rows.map(x=>x.record)};
+  const state={hours,billing:owner.hours.billing||[],codes:owner.codes,rows:(await db.query('SELECT record FROM shop_appointments ORDER BY updated_at DESC')).rows.map(x=>x.record)};
   const now=Date.now(),row=state.rows.find(r=>r.id===input.id);
   if(portal)validatePortal(portal,row,input,cfg,now);
   if(action==='download')return json(await getFile(db,row,input,cfg));
@@ -111,11 +111,14 @@ async function schedule(db,owner,input,cfg,portal,api){
     }
   }
   for(const r of expire(state,now))await persist({r},'expire');
-  const guarded=['manual','slots','request','approve','offer','accept','pay','waive','reschedule','checkout'];
+  const guarded=['bill-shop','manual','slots','request','approve','offer','accept','pay','waive','reschedule','checkout'];
   if(guarded.includes(input.action))check(linked&&!error,error||'Connect your test calendar first.',503);
   let result,alert,version=owner.version;
   if(write){
-    if(['block-time','unblock-time'].includes(action)){
+    if(['add-billing','set-billing'].includes(action)){
+      check(!portal,'Shop access required.',403);
+      result={description:manageBilling(state,input,now)};
+    }else if(['block-time','unblock-time'].includes(action)){
       result={description:editBlocks(state,input,now)};
     }else if(['hours','codes'].includes(input.action))settings(state,input);
     else{
@@ -147,7 +150,7 @@ async function schedule(db,owner,input,cfg,portal,api){
   }
   if(write||updated){
     version++;
-    await db.query('UPDATE shop_owner SET hours=$1,codes=$2,version=$3 WHERE singleton',[state.hours,JSON.stringify(state.codes),version]);
+    await db.query('UPDATE shop_owner SET hours=$1,codes=$2,version=$3 WHERE singleton',[{...state.hours,billing:state.billing},JSON.stringify(state.codes),version]);
   }
   if(input.action==='slots'){
     check(services.includes(input.service));
@@ -250,7 +253,7 @@ export async function handler(req,ctx,getPool,raw,stripe={}){
     if(hook)return json({ok:true});
     if(portal){
       const row=result.state.rows.find(r=>r.id===input.id);
-      return json({rows:[publicVisit(row)],version:row.revision||0,changed:row.id,stripe:!!api,checkoutUrl:result.checkoutUrl,
+      return json({rows:[publicVisit(row,result.state.billing)],version:row.revision||0,changed:row.id,stripe:!!api,checkoutUrl:result.checkoutUrl,
         error:result.error?'The shop is checking the schedule. Refresh before continuing.':''});
     }
     const queued=(await pool.query('SELECT id FROM shop_sync')).rows.map(r=>r.id);

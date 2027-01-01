@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { seal,unseal,origin } from './google.mjs';
 import { check,Problem } from './appointments.mjs';
+import { billingContact } from '../src/shop-demo.mjs';
 import { when } from '../src/booking-preview.mjs';
 
 const week=7*24*3600000;
@@ -23,8 +24,12 @@ export function validatePortal(token,row,input,cfg,now=Date.now()){
 
 const allowed=['id','name','shop-name','po-number','email','phone','year','make','model','service','consultation','ecu','ecu-type','hp','mods','remote-dyno',
   'baseFile','sheet','received','delivered','ready','status','day','hour','start','duration','booked','payment','holdUntil','waiver','waiverDemo','previousDemos'];
-export function publicVisit(row){
+export function publicVisit(row,billing=[]){
   const r=Object.fromEntries(allowed.filter(k=>Object.hasOwn(row,k)).map(k=>[k,row[k]]));
+  if(row.status==='offered'&&row.billingOffer){
+    const contact=billingContact(billing,row);
+    if(contact?.active&&contact.key===row.billingOffer)r.billingOffer=true;
+  }
   r.files=row.files||[];
   if(row.refundStatus)r.refundStatus=row.refundStatus;
   if(row.checkout)r.checkoutPending=true;

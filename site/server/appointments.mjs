@@ -2,7 +2,8 @@ import { specimen } from '../src/waiver.mjs';
 import { randomUUID } from 'node:crypto';
 import { shopDate } from '../src/scheduling.mjs';
 import { slotStart, when } from '../src/booking-preview.mjs';
-import { canBook, offsetDay, conflicts } from '../src/shop-demo.mjs';
+import { singleAddress } from '../src/fuel-request.mjs';
+import { billingContact, canBook, offsetDay, conflicts } from '../src/shop-demo.mjs';
 
 export const HOUR=3600000;
 import { services, noDeposit, defaults, durationFor, startOptions, isWeekday } from '../src/shop-hours.mjs';
@@ -90,6 +91,7 @@ export function availability(state,now,service){
 }
 function log(r,msg,now){r.log.unshift(when(now)+' · '+msg)}
 function release(r,status){
+  delete r.billingOffer;
   if(r.booked) Object.assign(r,r.booked,{booked:null,status:'confirmed'});
   else r.status=status;
   r.holdUntil=null;
@@ -128,6 +130,27 @@ export function editBlocks(state,input,now=Date.now()){
   return 'Time blocked on the shop schedule.';
 }
 
+export function manageBilling(state,input,now=Date.now()){
+  const accounts=state.billing??=[];
+  if(input.action==='add-billing'){
+    const name=typeof input.name==='string'?input.name.trim().replace(/ +/g,' '):'';
+    const email=typeof input.email==='string'?input.email.trim().toLowerCase():'';
+    check(name && name.length<=120 && !/[\x00-\x1f\x7f]/.test(name),'Enter a shop name up to 120 characters.');
+    check(singleAddress(email),'Enter one valid booking email.');
+    check(!billingContact(accounts,{'shop-name':name,email}),'This contact is already listed. Check Shop billing.',409);
+    accounts.unshift({name,email,key:randomUUID(),active:true,updated:now});
+    return 'Shop billing approved for '+name+'. Review each booking before billing the shop.';
+  }
+  const contact=accounts.find(a=>a.key===input.key);
+  check(input.action==='set-billing' && contact && typeof input.active==='boolean' && input.active!==contact.active,
+    'Billing status changed. Refresh before continuing.',409);
+  // A paused authorization cannot be reused by an outstanding offer, even after reinstatement.
+  contact.key=randomUUID();
+  contact.active=input.active;
+  contact.updated=now;
+  return 'Shop billing '+(contact.active?'resumed':'paused')+' for '+contact.name+'. Confirmed appointments are unchanged.';
+}
+
 export function settings(state,input){
   if(input.action==='hours'){
     const {durations,blocked}=input.value||{};
@@ -159,6 +182,18 @@ export function transition(state,input,now=Date.now()){
   const slot=(data,lead=true)=>getSlot(data,now,r.service,state.hours,state.rows,r.id,lead,
     data===r ? r.duration : durationFor(r.service,state.hours));
   const confirm=()=>{r.status='confirmed';r.holdUntil=null;r.booked=null};
+  const account=billingContact(state.billing,r);
+  const eligible=account?.active && !r.consultation && !r.payment && !r.booked && !r.checkout;
+  // Only an owner decision can grant billing. Customer acceptance uses the saved offer only.
+  const bill=['manual','approve','offer','bill-shop'].includes(action) && input.billingKey!==undefined;
+  if(bill || action==='bill-shop')check(eligible && account.key===input.billingKey,
+    'Shop billing is unavailable. Check the approved name, email and deposit status.',409);
+  const onAccount=()=>{
+    r.payment='Shop billing';
+    r.billingApprovedAt=now;
+    description='Shop billing approved for '+account.name+' · No deposit collected';
+    confirm();operation='put';
+  };
   let operation=null,description;
   switch(action){
     case 'manual': {
@@ -168,7 +203,7 @@ export function transition(state,input,now=Date.now()){
       state.rows.unshift(r);
       log(r,'Entered by shop · '+input.channel,now);
       // The owner has explicitly approved the time. Keep normal deposit, sync and reminder rules.
-      const result=transition(state,{action:'approve',id:r.id},now);
+      const result=transition(state,{action:'approve',id:r.id,billingKey:input.billingKey},now);
       return {...result,event:'approve'};
     }
     case 'request':
@@ -180,23 +215,33 @@ export function transition(state,input,now=Date.now()){
       const next=slot(input);
       check((['expired','declined'].includes(r.status)||next.start!==r.start) && next.start!==r.booked?.start,'Pick a different time.');
       if(r.status==='confirmed')r.booked={day:r.day,hour:r.hour,start:r.start,duration:r.duration};
+      delete r.billingOffer;
+      if(bill)r.billingOffer=account.key;
       r.original??=r.start;
       Object.assign(r,next);r.status=action==='offer'?'offered':'pending';
       r.holdUntil=action==='offer'?now+24*HOUR:null;
-      description=(action==='offer'?'Offered ':'Requested ')+when(r.start);break;
+      description=(action==='offer'?'Offered ':'Requested ')+when(r.start)+(bill?' · Shop billing offered':'');break;
     }
     case 'accept':
     case 'approve':
       is(action==='accept'?'offered':'pending');
       slot(r,action==='approve');
+      if(bill || (action==='accept' && eligible && r.billingOffer===account.key)){
+        delete r.billingOffer;
+        onAccount();break;
+      }
+      delete r.billingOffer;
       if(r.consultation || r.booked || r.payment){confirm();operation='put';description='Time confirmed'}
       else {r.status='approved';r.holdUntil=now+24*HOUR;description='Approved · deposit due within 24 hours'}
       break;
+    case 'bill-shop':
+      is('approved');slot(r,false);onAccount();break;
     case 'decline':
       is('pending','offered');release(r,'declined');description='Requested time declined';break;
     case 'cancel':
       is('pending','offered','approved','confirmed');
       if(r.status==='confirmed'||r.booked)operation='delete';
+      delete r.billingOffer;
       r.booked=null;r.holdUntil=null;r.status='cancelled';description='Appointment cancelled';break;
     case 'pay':
     case 'waive':
@@ -235,5 +280,5 @@ export function transition(state,input,now=Date.now()){
   }
   log(r,description,now);
   // Both paper and sample waiver events leave appointment mail and reminders unchanged.
-  return {r,operation,description,...(action==='waiver-demo'?{event:'waiver'}:{})};
+  return {r,operation,description,...(action==='waiver-demo'?{event:'waiver'}:action==='bill-shop'?{event:'approve'}:{})};
 }
