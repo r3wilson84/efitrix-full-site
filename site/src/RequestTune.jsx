@@ -246,6 +246,7 @@ export default function RequestTune() {
             <span className="tune-option-bottom">{i===3 ? 'Request a consultation' : 'Schedule now'} <span aria-hidden="true">→</span></span>
           </a>
         )}</div>
+        <div className="policy-inline"><a href="/shop-policies#deposits" target="_blank" rel="noreferrer">Deposits &amp; cancellations ↗</a><a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></div>
         <p className="bp-note">Preview only · Use fictional details. Signed-in tests use the private shop calendar. No charges or customer emails.</p>
       </>}
     </section>

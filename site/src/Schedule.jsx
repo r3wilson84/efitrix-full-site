@@ -237,6 +237,7 @@ export default function Schedule() {
               <label>PO number<input {...entry('po')} maxLength={40}/></label>
             </div></details>}
             <p className="sc-after">Preview only · Use fictional details. This form sends a request to EFItrix.</p>
+            <div className="policy-inline"><a href="/shop-policies#deposits" target="_blank" rel="noreferrer">Deposits &amp; cancellations ↗</a><a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></div>
             {status === 'failed' && <p role="alert" tabIndex="-1" ref={notice}>We couldn’t verify receipt. Your entries are still here. Check with us at <a className="inline-action" href={emailLink(kind.label)}>{inbox.general}</a> before trying again.</p>}
             <button className="button primary" type="submit">{busy ? 'Sending…' : quote ? 'Request a quote' : 'Send change request'} <span aria-hidden="true">→</span></button>
           </fieldset>

@@ -37,5 +37,6 @@ export default function PrivateShop(){
       {state&&(!state.ready||!state.configured)&&<button onClick={load}>Check again</button>}
     </div>
     <a href="/">← Back to EFItrix</a>
+    <a href="/privacy#providers">Google access &amp; privacy →</a>
   </section></main>;
 }

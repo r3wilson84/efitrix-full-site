@@ -58,6 +58,7 @@ function Access({partner}){
             <button className="ca-btn">Email me a sign-in link <Icon id="arrow"/></button>
           </form>
           <p className="ca-fine">Preview only · Use the sample address to see the email here. No email will be sent.</p>
+          <div className="policy-inline"><a href="/privacy#files" target="_blank" rel="noreferrer">Portal access &amp; privacy ↗</a></div>
           <a className="ca-text" href={dashboard}>{partner?'Explore the partner dashboard':'Explore the sample dashboard'} <Icon id="arrow"/></a>
         </>}
       </div>

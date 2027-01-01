@@ -75,7 +75,7 @@ test('mail links preserve the inbox, topic and setup prompts', () => {
 });
 
 test('customer links resolve to known paths and named page sections', () => {
-  const pages = ['Home', 'Faq', 'SiteLayout', 'RequestTune', 'Schedule', 'Pages', 'RaceFuels', 'FuelSupport', 'ShopGallery', 'main'];
+  const pages = ['Home', 'Faq', 'Policies', 'SiteLayout', 'RequestTune', 'Schedule', 'Pages', 'RaceFuels', 'FuelSupport', 'ShopGallery', 'main'];
   const sources = pages.map(page => read('src/' + page + '.jsx')).join('\n');
   const targets = new Set([...sources.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
   // Rows take their id from the first item in each entry.

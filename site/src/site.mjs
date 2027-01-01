@@ -23,6 +23,8 @@ export function normalizePath(path) {
   return path.replace(/\/+$/, '') || '/';
 }
 export const titles = {
+  '/shop-policies': 'Shop Policies | Deposits, Scheduling & Dyno Fees',
+  '/privacy': 'Privacy Policy | Appointments, Vehicle Data & Files',
   '/customer-portal': 'Customer Portal',
   '/admin': 'Shop Dashboard',
   '/': 'Dyno Tuning & Airflow Research in Germansville, PA',

@@ -14,7 +14,10 @@ import CustomerAccount from './CustomerAccount.jsx';
 import Faq from './Faq.jsx';
 import Schedule from './Schedule.jsx';
 
+import {ShopPolicies,Privacy} from './Policies.jsx';
+
 const routes = {
+  '/shop-policies': ShopPolicies, '/privacy': Privacy,
   '/admin': React.lazy(()=>import('./PrivateShop.jsx')),
   '/customer-portal': CustomerAccount,
   '/schedule': Schedule, '/faq': Faq,

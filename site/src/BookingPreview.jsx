@@ -105,6 +105,7 @@ export function Details({ manual=false, bill=false, billingOption, values, set, 
       </div>}
       {field('Additional comments (optional)','comments',{rows:2,required:false},true)}
     </div>
+    {!manual&&<div className="policy-inline"><a href="/shop-policies#deposits" target="_blank" rel="noreferrer">Deposits &amp; cancellations ↗</a><a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></div>}
     <div className="bp-actions"><button type="button" className="tune-text-button" onClick={back}>Change time</button>
       <button className="tune-submit" type="submit">{values.baseFile ? 'Continue to build sheet' : manual ? (bill?'Confirm & bill shop':consultation ? 'Confirm appointment' : 'Approve & hold time') : 'Request appointment'} →</button></div>
   </form>;
@@ -303,6 +304,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
           {startup&&<><p>Build details complete. Readiness checks follow startup file delivery.</p>{!privateTest&&!r?.received&&<SourceRequest customer={customer}/>}</>}
         </>}
         {page==='cancel'&&<><p>Cancel this request and any confirmed test session associated with it?</p>
+          <div className="policy-inline"><a href="/shop-policies#changes" target="_blank" rel="noreferrer">Review the cancellation policy ↗</a></div>
           <div className="bp-actions">{button('Keep appointment',view)}{button('Confirm cancellation',()=>change('cancel'),true)}</div></>}
       </div>
       <Summary duration={duration} customer={customer} start={start} service={label} deposit={r?.payment||(r?.billingOffer?'Shop billing offered':r?.status==='approved'?'$'+depositFor(customer)+' due':undefined)} consultation={consultation}

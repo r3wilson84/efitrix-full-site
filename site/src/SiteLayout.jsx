@@ -88,6 +88,6 @@ export function SiteFooter() {
         <a href="https://www.instagram.com/efitrix_tuning" target="_blank" rel="noreferrer">Instagram <span aria-hidden="true">↗</span></a>
       </div>
     </div>
-    <div className="shell footer-bottom"><span>© {new Date().getFullYear()} EFItrix. All rights reserved.</span><span>PRECISION / DATA / PERFORMANCE</span></div>
+    <div className="shell footer-bottom"><span>© {new Date().getFullYear()} EFItrix. All rights reserved.</span><nav className="policy-links" aria-label="Policies"><a href="/shop-policies">Shop Policies</a><a href="/privacy">Privacy Policy</a></nav><span>PRECISION / DATA / PERFORMANCE</span></div>
   </footer>;
 }

@@ -91,6 +91,7 @@ export default function FuelAvailability({ brand, fuels, initial, close }) {
           <label hidden>Leave blank<input name="website" tabIndex={-1} autoComplete="off" /></label>
         </fieldset>
         {error && <div role="alert">{error} {draft && <a href={draft}>Email EFItrix directly ↗</a>}</div>}
+        <div className="policy-inline"><a href="/privacy#information" target="_blank" rel="noreferrer">How we use your details ↗</a></div>
         <button type="submit" className="rf-btn" disabled={busy}>{busy ? 'Sending…' : 'Send availability request'}</button>
       </form>
     </>}

@@ -14,6 +14,8 @@ const images = {
   fuel: ['images/fuelpouring.png', 'Race fuel being poured'],
 };
 const pages = {
+  '/shop-policies': ['Review EFItrix tuning deposits, booking deadlines, shop billing, cancellation terms and dyno fees before your visit.', 'dyno'],
+  '/privacy': ['How EFItrix handles appointment details, tuning files and private links, and how to ask about your records.', 'itb'],
   '/customer-portal': ['Manage EFItrix appointments, saved vehicles, build sheets and invoices in the customer portal preview.', 'viper'],
   '/admin': ['Authorized shop access for EFItrix scheduling and vehicle records.', 'dyno'],
   '/': ['Explore EFItrix in Germansville, PA for hub and AWD dyno tuning, remote ECU calibration, cylinder head porting and race fuel selection.', 'lineup'],
