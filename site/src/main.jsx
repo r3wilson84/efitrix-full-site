@@ -10,11 +10,13 @@ import { VPPage, FuelFactoryPage } from './RaceFuels.jsx';
 import RequestTune from './RequestTune.jsx';
 import { Services, Equipment, Work, Contact, About, Prep, Waiver, Emissions, NotFound } from './Pages.jsx';
 
+import CustomerAccount from './CustomerAccount.jsx';
 import Faq from './Faq.jsx';
 import Schedule from './Schedule.jsx';
 
 const routes = {
   '/admin': React.lazy(()=>import('./PrivateShop.jsx')),
+  '/customer-portal': CustomerAccount,
   '/schedule': Schedule, '/faq': Faq,
   '/': Home, '/services': Services, '/equipment': Equipment, '/new-products': ProductsSection,
   '/our-work': Work, '/about': About, '/contact': Contact, '/request-tune': RequestTune,

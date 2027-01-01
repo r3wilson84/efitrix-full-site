@@ -14,6 +14,7 @@ const images = {
   fuel: ['images/fuelpouring.png', 'Race fuel being poured'],
 };
 const pages = {
+  '/customer-portal': ['Manage EFItrix appointments, saved vehicles, build sheets and invoices in the customer portal preview.', 'viper'],
   '/admin': ['Authorized shop access for EFItrix scheduling and vehicle records.', 'dyno'],
   '/': ['Explore EFItrix in Germansville, PA for hub and AWD dyno tuning, remote ECU calibration, cylinder head porting and race fuel selection.', 'lineup'],
   '/services': ['Compare hub, AWD and remote tuning. Get help with ECU diagnostics, intake and cylinder head porting, injector testing and engine builds.', 'corvette'],

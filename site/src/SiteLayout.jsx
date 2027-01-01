@@ -43,7 +43,10 @@ export function SiteHeader({ path }) {
     aria-current={path === href ? 'page' : undefined}>{label}</a>;
   return <>
     <a className="skip-link" href="#main">Skip to content</a>
-    <div className="preview-strip"><div className="shell"><span><i /> Website design preview</span><span>EFItrix / Germansville, PA</span></div></div>
+    <div className="preview-strip"><div className="shell"><span><i /> Website design preview</span><span className="strip-town">EFItrix / Germansville, PA</span>
+      <a className="strip-account" href="/customer-portal" aria-current={path==='/customer-portal'?'page':undefined}>
+        <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2" fill="none"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/></svg>Customer Portal
+      </a></div></div>
     <header className="site-header" ref={header} onKeyDown={escape} onBlur={event => {
       if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closeAll();
     }}>
@@ -81,7 +84,7 @@ export function SiteFooter() {
       <a className="footer-brand" href="/" aria-label="EFItrix home"><Photo src={logo} logo sizes="178px" lazy /><small>PROFESSIONAL TUNING & AIRFLOW RESEARCH</small></a>
       <div className="footer-links">
         <a href="/services">Services</a><a href="/new-products">New Products</a><a href="/equipment">Equipment</a>
-        <a href="/request-tune">Request a Tune</a><a href="/tuning-prep">Tuning Prep</a><a href="/faq">Shop FAQ</a><a href="/contact">Contact</a>
+        <a href="/request-tune">Request a Tune</a><a href="/tuning-prep">Tuning Prep</a><a href="/customer-portal">Customer Portal</a><a href="/faq">Shop FAQ</a><a href="/contact">Contact</a>
         <a href="https://www.instagram.com/efitrix_tuning" target="_blank" rel="noreferrer">Instagram <span aria-hidden="true">↗</span></a>
       </div>
     </div>

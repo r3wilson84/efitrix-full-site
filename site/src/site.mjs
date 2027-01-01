@@ -23,6 +23,7 @@ export function normalizePath(path) {
   return path.replace(/\/+$/, '') || '/';
 }
 export const titles = {
+  '/customer-portal': 'Customer Portal',
   '/admin': 'Shop Dashboard',
   '/': 'Dyno Tuning & Airflow Research in Germansville, PA',
   '/services': 'Dyno Tuning, Remote Tuning & Engine Services',

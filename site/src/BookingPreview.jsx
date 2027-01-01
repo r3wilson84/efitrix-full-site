@@ -172,7 +172,7 @@ function Summary({ customer, start, service, duration, deposit, consultation, sh
 
 const titles={'payment-review':'Payment under review',loading:'Checking schedule',time:'Pick a time',details:'Your vehicle',pending:'Request pending',offered:'Alternate time',approved:'Approved',confirmed:'Confirmed',build:'Build sheet',checks:'Readiness checks',cancelled:'Cancelled',cancel:'Cancel appointment',expired:'Hold expired',declined:'Time declined',completed:'Completed',error:'Schedule unavailable'};
 
-export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false}) {
+export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false,account}) {
   const [example,setExample]=useState(demo?'build':'');
   const [revision,setRevision]=useState(0);
   function reset(type){
@@ -225,6 +225,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
   }
   useEffect(()=>{
     run(async()=>{
+      if(account){show({rows:[account.record]},account.record.id);return}
       if(demo){reset('build');return}
       if(inPortal){setPrivate(true);show(await shopCall('read'),visit);return}
       const auth=await access();
@@ -245,6 +246,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
       const data=demo?{rows:[tryAction(r,action,params)],changed:r.id}:await shopCall(action,{...params,id:r?.id,version});
       if(data.checkoutUrl){location.assign(data.checkoutUrl);return}
       if(!r)history.replaceState(null,'','/request-tune?visit='+data.changed+'#tune-details');
+      if(account)account.update(data.rows[0]);
       show(data,data.changed);
       if(['sheet','checks'].includes(action)){
         const updated=data.rows.find(x=>x.id===data.changed);
@@ -268,7 +270,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
     <WaiverReview r={r} busy={waiting} error={problem} close={view} onSave={input=>change('waiver-demo',input)}/>
   </div>;
   return <div className={portal?'cp-root':'bp'} ref={top}>
-    {portal?<CustomerPortal key={revision} r={r} example={example} reset={reset} go={go} openSheet={openSheet}
+    {portal?<CustomerPortal key={revision} r={r} example={example} returnHome={account?.back} reset={reset} go={go} openSheet={openSheet}
       change={change} move={different} refresh={refresh} busy={waiting} error={problem} stripe={stripe}
       reminder={r.status==='confirmed'&&<Timeline start={r.start} complete={!!sheet} consultation={consultation} startup={startup}/>}/>:<>
 

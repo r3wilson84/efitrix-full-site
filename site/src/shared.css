@@ -122,3 +122,14 @@ summary { cursor:pointer }
   .site-header .nav.open { padding-bottom:max(24px,env(safe-area-inset-bottom)) }
   .site-header .nav .tuning-menu a { min-height:46px; white-space:normal }
 }
+
+.preview-strip .shell{padding-block:0;align-items:center;justify-content:space-between;gap:14px}
+.preview-strip .strip-town{margin-left:auto}
+.preview-strip .strip-account{display:flex;align-items:center;gap:7px;min-height:34px;padding-left:18px;font-size:12px;font-weight:700;color:#fafafa;letter-spacing:.08em;border-left:1px solid #43474b;white-space:nowrap}
+.strip-account svg,.preview-strip .strip-account:hover,.preview-strip .strip-account[aria-current]{color:#ff8945}
+@media(max-width:720px){
+  .preview-strip .strip-town{display:none}
+  .preview-strip .shell{font-size:9px;gap:4px}
+  .preview-strip .strip-account{border:0;padding-left:0;min-height:39px;font-size:11px}
+}
+@media(max-width:360px){.preview-strip .shell{letter-spacing:0;font-size:8px}}

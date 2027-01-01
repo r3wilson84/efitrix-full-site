@@ -41,7 +41,7 @@ function Sheet({sheet}){
     <div key={k}><dt>{k.replaceAll('-',' ')}</dt><dd>{String(v)}</dd></div>)}</dl>;
 }
 
-export default function CustomerPortal({r,example,reset,go,openSheet,change,refresh,move,busy,error,stripe,reminder}){
+export default function CustomerPortal({r,example,returnHome,reset,go,openSheet,change,refresh,move,busy,error,stripe,reminder}){
   const step=nextStep(r),rows=checklist(r),done=rows.filter(t=>t.done).length;
   const demo=!!example,active=['pending','approved','offered','confirmed'].includes(r.status);
   const [code,setCode]=useState('');
@@ -59,7 +59,7 @@ export default function CustomerPortal({r,example,reset,go,openSheet,change,refr
   return <div className="cp">
     <div className="cp-bar">
       <p className="work-label">Customer portal</p>
-      {demo?<div className="cp-tools">
+      {returnHome?<div className="cp-tools"><button onClick={returnHome}>← Back to dashboard</button></div>:demo?<div className="cp-tools">
         <label>Sample visit<select value={example} onChange={e=>reset(e.target.value)}>
           {Object.entries(samples).map(([id,label])=><option key={id} value={id}>{label}</option>)}
         </select></label>
