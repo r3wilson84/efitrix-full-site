@@ -102,6 +102,7 @@ function Repeat({initial,record,submit,close}){
       <label>Preferred date<select value={day.day} onChange={e=>{setDate(e.target.value);setHour('')}}>{choices.map(d=><option key={d.day} value={d.day}>{formatDate(d.day)}</option>)}</select></label>
       <label>Start time · Eastern<select required value={hour} onChange={e=>setHour(e.target.value)}><option value="">Choose a time</option>{day.times.map(t=><option key={t} value={t}>{startLabel(t)}</option>)}</select></label>
       <p className="ca-fine">{sessionLength(durationFor(service))} · Sample availability only. EFItrix reviews each request before confirming.</p>
+      <div className="policy-inline"><a href="/shop-policies#deposits" target="_blank" rel="noreferrer">Deposits &amp; cancellations ↗</a><a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></div>
       <div className="ca-actions"><button className="ca-btn">Preview request <Icon id="arrow"/></button><button type="button" className="ca-text" onClick={close}>Cancel</button></div>
     </form>
   </section>;

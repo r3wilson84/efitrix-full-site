@@ -80,15 +80,15 @@ function Manual({billing,day:initial,rows,hours,save,connected,dialog}){
   useEffect(()=>{dialog.current.scrollTop=0},[step]);
   if(!connected)return <p>Reconnect Google Calendar on the dashboard before adding an appointment.</p>;
   const summary=start&&<div className="sd-recap"><strong>{service} · {channel}</strong>{when(start)} – {timeLabel(start+duration*3600000)}<small>
-    {bill?'Shop billing selected. This visit will be confirmed without a deposit.':free?'Confirming adds this visit to the preview calendar. No deposit required.':
+    {bill?'Shop billing selected. This visit will be confirmed without a deposit.':!free&&Object.hasOwn(customer,'shop-name')?'Verify the billing contact before confirming. Shops pay no tuning deposit.':free?'Confirming adds this visit to the preview calendar. No deposit required.':
       'Approval holds this time for 24 hours. A deposit or waiver confirms it and starts the usual build sheet and reminder flow.'}
     {' '}Customer emails stay in the preview outbox.</small></div>;
   if(step!=='time')return <>{summary}
     {!times.includes(hour)&&<p role="alert">This time is no longer available. <button onClick={()=>setStep('time')}>Change time</button></p>}
     {step==='sheet'?<BuildSheet manual bill={bill} customer={customer} service={service} timeframe={when(start)}
       pause={()=>setStep('details')} send={form=>create(Object.fromEntries(form))}/>:
-    <Details manual bill={bill} billingOption={account?.active&&<label className="build-check">
-      <input type="checkbox" checked={!!bill} onChange={e=>setKey(e.target.checked?account.key:'')}/>
+    <Details manual bill={bill} billingOption={!free&&!account?.active?<p className="bp-instructions">Enter an active billing contact’s shop name and email. If needed, add or resume the verified contact in Shop billing first.</p>:account?.active&&<label className="build-check">
+      <input type="checkbox" required checked={!!bill} onChange={e=>setKey(e.target.checked?account.key:'')}/>
       <span>Bill {account.name} without a deposit<small>Verified request from {account.email}. Invoice separately.</small></span>
     </label>} values={customer} set={editCustomer} remote={service==='Remote dyno tuning'} consultation={free}
       dropOff={service==='Build drop-off'} awd={service==='AWD chassis dyno tuning'} back={()=>setStep('time')}

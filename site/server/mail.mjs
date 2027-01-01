@@ -48,7 +48,7 @@ export function messages(r,action,now){
     }
     case 'offer':
       customer('Another time is available','Can you make the time below? Please respond by '+when(r.holdUntil)+'.'+prior+
-        (r.billingOffer?' If shop billing is still active when you accept, no deposit is required. Otherwise, standard deposit terms apply.':amount&&!r.payment&&!r.booked?' After you accept, you’ll have 24 hours to place your $'+amount+' deposit.':''));
+        (r.billingOffer?' No tuning deposit is required. If shop billing changes before acceptance, contact us to verify your booking.':amount&&!r.payment&&!r.booked?' After you accept, you’ll have 24 hours to place your $'+amount+' deposit.':''));
       break;
     case 'approve': case 'accept': case 'pay': case 'waive':
       if(r.status==='approved'){

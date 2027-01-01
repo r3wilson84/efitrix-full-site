@@ -42,7 +42,7 @@ export function billingContact(accounts=[],r) {
   if(!r['shop-name'] || !r.email)return;
   return accounts.find(a=>canonical(a.name)===canonical(r['shop-name']) && a.email===r.email.trim().toLowerCase());
 }
-export const paymentLabel = r => r.payment==='Shop billing'?'Shop billing · No deposit': r.refundStatus==='pending'?'Refund pending':r.payment==='Refunded'?'$'+amount(r)+' refunded':r.refundStatus==='failed'?'Refund failed':r.consultation ? 'No deposit' : r.payment==='Waived' ? 'Waived' :
+export const paymentLabel = r => r['shop-name']&&!r.consultation&&!r.payment&&r.status!=='approved' ? 'Shop request · No tuning deposit' : r.payment==='Shop billing'?'Shop billing · No deposit': r.refundStatus==='pending'?'Refund pending':r.payment==='Refunded'?'$'+amount(r)+' refunded':r.refundStatus==='failed'?'Refund failed':r.consultation ? 'No deposit' : r.payment==='Waived' ? 'Waived' :
   '$'+amount(r)+(r.payment==='Paid' ? ' paid' : r.status==='approved' ? ' due' : '');
 export function seeded(incoming, today=shopDate()) {
   const days=[];

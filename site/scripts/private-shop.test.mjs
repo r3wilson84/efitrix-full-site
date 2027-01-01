@@ -248,13 +248,13 @@ test('only validated service durations can be saved',()=>{
 });
 
 test('shop and PO follow an appointment through approval, the portal and a time change',()=>{
-  const state=fresh();
+  const {s:state,key}=onFile();
   const r=request(state,{customer:{...customer,'shop-name':' Copper Ridge ','po-number':' 00-A/43 '}});
   assert.equal(r.name,customer.name);
-  act(state,r,'approve');
-  assert.equal(r.status,'approved');
-  assert.equal(amount(r),100);
-  act(state,r,'pay');
+  act(state,r,'approve',{billingKey:key});
+  assert.equal(r.status,'confirmed');
+  assert.equal(r.payment,'Shop billing');
+  assert.throws(()=>act(state,r,'pay'));
   act(state,r,'reschedule',{day:'2027-01-14',hour:10});
   const visit=publicVisit(r);
   assert.equal(visit['shop-name'],'Copper Ridge');
@@ -264,7 +264,9 @@ test('shop and PO follow an appointment through approval, the portal and a time 
 test('individual bookings are unchanged, shops can omit a PO and manual bookings use the same fields',()=>{
   const personal=request(fresh());
   assert.ok(!('shop-name' in personal) && !('po-number' in personal));
-  const r=transition(fresh(),{action:'manual',day,hour:10,service:'Remote tuning',channel:'Phone',
+  const state=fresh();
+  manageBilling(state,{...addShop,name:'A & B'},now);
+  const r=transition(state,{action:'manual',billingKey:state.billing[0].key,day,hour:10,service:'Remote tuning',channel:'Phone',
     customer:{...customer,'shop-name':'A & B','po-number':''}},now).r;
   assert.equal(r['shop-name'],'A & B');
   assert.ok(!('po-number' in r));
@@ -308,9 +310,11 @@ test('billing contacts use unique name/email pairs and only the owner can manage
     const row=request(s,{customer:c});
     assert.throws(()=>act(s,row,'approve',{billingKey:key}),/unavailable/);
   }
-  act(s,r,'approve');
-  assert.equal(r.status,'approved');
+  assert.throws(()=>act(s,r,'approve'),/Verify the shop/);
+  assert.equal(r.status,'pending');
   assert.equal(r.payment,undefined);
+  // Existing holds from before shop verification can be converted by the owner.
+  r.status='approved';
   r.checkout='sample';
   assert.throws(()=>act(s,r,'bill-shop',{billingKey:key}),/unavailable/);
   delete r.checkout;
@@ -335,19 +339,26 @@ test('owner can confirm a shop request without collecting a deposit and later pa
   assert.equal(r.status,'confirmed');assert.equal(r.payment,'Shop billing');
   const next=request(s,{customer:shopCustomer});
   assert.throws(()=>act(s,next,'approve',{billingKey:key}),/unavailable/);
-  act(s,next,'approve');assert.equal(next.status,'approved');
+  assert.throws(()=>act(s,next,'approve'),/Verify the shop/);
+  assert.equal(next.status,'pending');
 });
 test('alternate offers only apply the saved owner choice while it remains active',()=>{
   for(const mode of ['on','off','paused','resumed']){
     const {s,key}=onFile(),r=request(s,{customer:shopCustomer});
-    act(s,r,'offer',{day,hour:11,...(mode==='off'?{}:{billingKey:key})});
+    if(mode==='off'){
+      assert.throws(()=>act(s,r,'offer',{day,hour:11}),/Verify the shop/);
+      assert.equal(r.status,'pending');
+      continue;
+    }
+    act(s,r,'offer',{day,hour:11,billingKey:key});
     if(mode==='paused'||mode==='resumed')manageBilling(s,{action:'set-billing',key,active:false},now);
     if(mode==='resumed')manageBilling(s,{action:'set-billing',key:s.billing[0].key,active:true},now);
     const visit=publicVisit(r,s.billing);
     assert.equal(!!visit.billingOffer,mode==='on');
     assert.ok(!JSON.stringify(visit).includes(key));
-    act(s,r,'accept',{billingKey:key});
-    assert.equal(r.status,mode==='on'?'confirmed':'approved');
+    if(mode==='on')act(s,r,'accept',{billingKey:key});
+    else assert.throws(()=>act(s,r,'accept',{billingKey:key}),/refresh the shop billing/);
+    assert.equal(r.status,mode==='on'?'confirmed':'offered');
     assert.equal(r.payment,mode==='on'?'Shop billing':undefined);
   }
 });

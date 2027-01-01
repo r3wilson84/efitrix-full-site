@@ -39,8 +39,9 @@ export default function Record({sample=false,account,stripe,r,rows,hours,page,cl
   const [code,setCode]=useState('');
   const [confirmRefund,setRefund]=useState(false);
   const [notice,setNotice]=useState('');
-  const [billOffer,setBillOffer]=useState(false);
+  const shopRequest=!!r['shop-name']&&!r.consultation&&!r.payment&&!r.booked;
   const canBill=account?.active&&!r.consultation&&!r.payment&&!r.booked&&!r.checkout;
+  const verifyFirst=shopRequest&&!canBill;
   const canChoose=canBill && ['pending','approved','offered'].includes(r.status);
   const billingChoice={billingKey:account?.key};
   const current=false;
@@ -56,7 +57,7 @@ export default function Record({sample=false,account,stripe,r,rows,hours,page,cl
     setNotice('');
     if(await change(action,params)){setNotice(description);setMode('')}
   }
-  const show=value=>{setBillOffer(false);setMode(value);setNotice('');dialog.current.scrollTop=0};
+  const show=value=>{setMode(value);setNotice('');dialog.current.scrollTop=0};
   const showTab=index=>{setTab(index);show('')};
   function waive() {
     const found=codes.find(c=>c.code===code && c.active);
@@ -67,7 +68,7 @@ export default function Record({sample=false,account,stripe,r,rows,hours,page,cl
     if(mode==='decline') decide('decline');
     if(mode==='cancel') change('cancel',{},true);
     if(mode==='complete') change('complete',{},true);
-    if(mode==='offer' && offer) decide('offer',{...offer,...(canBill&&billOffer?billingChoice:{})});
+    if(mode==='offer' && offer) decide('offer',{...offer,...(canBill?billingChoice:{})});
   }
   const title={decline:'Decline this request?',cancel:'Cancel this appointment?',complete:'Mark session completed?',offer:'Offer an alternate time'};
   const caption={decline:'Decline time',cancel:'Confirm cancellation',complete:'Mark completed',offer:'Offer this time'};
@@ -90,7 +91,7 @@ export default function Record({sample=false,account,stripe,r,rows,hours,page,cl
           <p>{windowLabel}</p><label>Alternate date (Eastern)<input type="date" min={shopDate()} value={day} onChange={e=>{setDay(e.target.value);setOffer(null)}}/></label>
           <div className="sd-flex">{slots.map(s=><button key={s.start} aria-pressed={offer?.start===s.start} onClick={()=>setOffer(s)}>{timeLabel(s.start)}</button>)}</div>
           {!slots.length&&<p>No other times are available that day. Choose another weekday.</p>}
-          {canBill&&<label className="sd-check"><input type="checkbox" checked={billOffer} onChange={e=>setBillOffer(e.target.checked)}/>Bill {account.name} if accepted while billing is active · No deposit</label>}
+          {canBill&&<p>Bill {account.name} when they accept. No tuning deposit.</p>}
           <p>{offer?'Offer '+when(offer.start)+' for '+sessionLength(offer.duration)+'. ':''}The customer must accept the alternate time.{r.booked?' The original appointment stays in place.':''}</p>
         </>:<p>This updates the test schedule. No email or refund will be sent. {mode==='cancel' && (r.booked||r.status==='confirmed') && 'The confirmed test calendar event will be removed.'}</p>}
       </>:<>
@@ -104,10 +105,10 @@ export default function Record({sample=false,account,stripe,r,rows,hours,page,cl
           {r['shop-name']&&!r.consultation&&!r.payment&&<div className="sd-bill-note">
             <strong>{account?.active?'Approved billing contact':account?'Shop billing paused':'Shop billing not approved'}</strong>
             <small>{r['shop-name']} · {r.email} · {r.phone}</small>
-            {canChoose?<p>{r.status==='offered'?(r.billingOffer===account.key?'Shop billing selected for this offer.':'This offer requires a deposit. Revise the offer to bill the shop.'):'Verify this request came from the shop before skipping the $'+amount(r)+' deposit. Invoice the shop separately.'}</p>:
+            {canChoose?<p>{r.status==='offered'?(r.billingOffer===account.key?'Shop billing selected for this offer.':'Reissue this offer after verifying billing.'):'Verify the request before approving. Invoice the shop directly. No tuning deposit.'}</p>:
               r.checkout?<p>A checkout is open. Resolve it before changing billing.</p>:
               account?<p>Manage this contact in Shop billing.</p>:<>
-                <p>Approve only a booking email you’ve verified with the shop. This saves the contact for future visits. You still choose how to bill each appointment.</p>
+                <p>Approve only a booking email you’ve verified with the shop. This saves the contact for future visits. You still approve each time. The shop pays no tuning deposit.</p>
                 <button disabled={saving} onClick={()=>update('add-billing','Billing contact approved. The appointment is unchanged.',{name:r['shop-name'],email:r.email})}>Approve contact for billing</button>
               </>}
           </div>}
@@ -172,12 +173,12 @@ export default function Record({sample=false,account,stripe,r,rows,hours,page,cl
         <button className="sd-primary" disabled={mode==='offer'&&!slots.some(s=>s.start===offer?.start)} onClick={confirmAction}>{caption[mode]}</button></>:
        r.status==='pending'?<>
         {canBill&&<button className="sd-primary" disabled={!available||saving} onClick={()=>decide('approve',billingChoice)}>Approve &amp; bill shop</button>}
-        <button className={canBill?'':'sd-primary'} disabled={!available||saving} onClick={()=>decide('approve')}>{canBill?'Approve with $'+amount(r)+' deposit':'Approve time'}</button>
-        <button onClick={()=>show('offer')}>Offer alternate time</button>
+        {!canBill&&<button className="sd-primary" disabled={verifyFirst||!available||saving} onClick={()=>decide('approve')}>{verifyFirst?'Verify shop first':'Approve time'}</button>}
+        <button disabled={verifyFirst} onClick={()=>show('offer')}>Offer alternate time</button>
         <button className="sd-decline" onClick={()=>show('decline')}>Decline time</button>
       </>:r.status==='offered'?<>
-        <button className="sd-primary" onClick={()=>change('accept',{},true)}>Simulate acceptance</button>
-        <button onClick={()=>show('offer')}>Revise offer</button><button onClick={()=>show('cancel')}>Cancel appointment</button>
+        <button className="sd-primary" disabled={shopRequest&&(!canBill||account.key!==r.billingOffer)} onClick={()=>change('accept',{},true)}>Simulate acceptance</button>
+        <button disabled={verifyFirst} onClick={()=>show('offer')}>Revise offer</button><button onClick={()=>show('cancel')}>Cancel appointment</button>
         {r.booked&&<button onClick={()=>change('decline',{},true)}>Keep original</button>}
       </>:r.status==='confirmed'?<>
         {r.start>Date.now()?<button onClick={()=>show('offer')}>Offer new time</button>:<button onClick={()=>show('complete')}>Complete session</button>}

@@ -135,7 +135,7 @@ function ShopBilling({accounts,rows,run,saving,open}) {
   return <div className="sd-billing">
     <section className="sd-panel sd-pad">
       <h2>Approve a billing contact</h2>
-      <p>Use a shop name and booking email you’ve verified. On matching requests, choose <strong>Approve &amp; bill shop</strong> to skip the $100 deposit or the $250 startup file deposit. You still approve each time.</p>
+      <p>Use a shop name and booking email you’ve verified. Use <strong>Approve &amp; bill shop</strong> for matching appointments. Shops pay no tuning deposit, including for startup files. You still approve each time.</p>
       <form onSubmit={async e=>{
         e.preventDefault();
         if(!existing && await run('add-billing',{name,email})){setName('');setEmail('');setQuery('')}

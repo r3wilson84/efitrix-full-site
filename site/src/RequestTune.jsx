@@ -238,7 +238,7 @@ export default function RequestTune() {
       {demo || service || visit ? <BookingPreview demo={demo} visit={visit} service={service||''} dyno={dyno} BuildSheet={BuildSheet}/> : <>
         <p className="tune-kicker">EFItrix / Tuning inquiries</p>
         <h1>Request <span>a tune.</span></h1>
-        <p className="tune-lede">Choose a service and request a time. After approval, the standard deposit is $100, or $250 with a startup base file. A waiver code or approved shop billing can cover the deposit requirement. Standard build sheets are due 72 hours before tuning. For a startup file, send your build details with your request and complete readiness checks later.</p>
+        <p className="tune-lede">Choose a service and request a time. Individual customers pay $100 after approval, or $250 with a startup file. We accept waiver codes. Shops pay no tuning deposit. Standard build sheets are due 72 hours before tuning. For a startup file, send your build details with your request and complete readiness checks later.</p>
         <div className="tune-options" id="tune-choices">{options.map((option,i)=>
           <a className="tune-option" key={option.value} href={requestLink(i)}>
             <span className="tune-option-top">{option.detail}</span>

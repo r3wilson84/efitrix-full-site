@@ -33,11 +33,13 @@ export function editSample(data,action,args={},now=Date.now()){
   else if(action==='hours')hours.durations=args.value.durations;
   else if(action==='block-time')hours.blocks.push({...args,key:String(now)});
   else if(action==='unblock-time')hours.blocks=hours.blocks.filter(b=>b.key!==args.key);
-  else if(action==='set-billing')billing.find(a=>a.key===args.key).active=args.active;
+  else if(action==='set-billing')Object.assign(billing.find(a=>a.key===args.key),{active:args.active,key:'shop-'+now+'-'+args.active});
   else if(action==='add-billing')billing.push({key:String(now),name:args.name.trim(),email:args.email.trim().toLowerCase(),active:true});
   else if(action==='manual'){
     const {customer,service,day,hour,sheet}=args;
     const free=noDeposit(service),bill=!!args.billingKey;
+    const contact=billingContact(billing,customer);
+    if(!free&&customer['shop-name']&&(!contact?.active||contact.key!==args.billingKey))throw Error('Verify the shop contact first.');
     next.changed='NEW-'+rows.length;
     rows.push({...customer,service,day,hour,sheet,id:next.changed,consultation:free,start:slotStart(day,hour),
       duration:durationFor(service,hours),status:free||bill?'confirmed':'approved',holdUntil:free||bill?null:until,
@@ -46,6 +48,10 @@ export function editSample(data,action,args={},now=Date.now()){
     const r=rows.find(x=>x.id===args.id);
     if(!r)throw Error('Choose a sample appointment.');
     const shop=billingContact(billing,r);
+    if(r['shop-name']&&!r.consultation&&!r.payment&&!r.booked&&['approve','offer','accept','bill-shop'].includes(action)){
+      const key=action==='accept'?r.billingOffer:args.billingKey;
+      if(!shop?.active||key!==shop.key)throw Error('Verify the shop contact and select shop billing first.');
+    }
     if(action==='approve'||action==='offer'){
       const slot=action==='offer'?args:r;
       if(!canBook(slot.start,rows,hours,r.id,slot.duration)) throw Error('That time is blocked. Choose another start.');

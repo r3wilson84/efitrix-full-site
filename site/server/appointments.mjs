@@ -188,6 +188,12 @@ export function transition(state,input,now=Date.now()){
   const bill=['manual','approve','offer','bill-shop'].includes(action) && input.billingKey!==undefined;
   if(bill || action==='bill-shop')check(eligible && account.key===input.billingKey,
     'Shop billing is unavailable. Check the approved name, email and deposit status.',409);
+  // Never convert a shop request into a personal deposit hold. Explicit owner
+  // approval and the current verified billing contact are both required.
+  if(r['shop-name']&&!r.consultation&&!r.payment&&!r.booked){
+    if(['manual','approve','offer'].includes(action))check(bill,'Verify the shop contact and select shop billing first.',409);
+    if(action==='accept')check(eligible&&r.billingOffer===account.key,'Contact EFItrix to refresh the shop billing offer.',409);
+  }
   const onAccount=()=>{
     r.payment='Shop billing';
     r.billingApprovedAt=now;

@@ -15,6 +15,7 @@ test('shop demo isolates approvals, deposits and shop billing',()=>{
   assert.equal(approved.rows[0].holdUntil,now+86400000);
   assert.equal(amount(approved.rows[0]),250);
   assert.equal(editSample(approved,'pay',{id:startup.id}).rows[0].status,'confirmed');
+  assert.throws(()=>editSample(data,'approve',{id:partner.id}),/Verify the shop/);
   const billed=editSample(data,'approve',{id:partner.id,billingKey:data.billing[0].key},now);
   assert.equal(billed.rows[1].status,'confirmed');
   assert.equal(billed.rows[1].holdUntil,undefined);

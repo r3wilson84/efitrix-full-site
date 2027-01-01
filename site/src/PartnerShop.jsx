@@ -85,6 +85,7 @@ function Slots({rows,car,submit,close}){
         <p>{sessionLength(durationFor(service))} · Sample availability. EFItrix reviews each request before confirming a time.</p>
         <ShopTerms/>
         {error&&<p role="alert">{error}</p>}
+        <div className="policy-inline"><a href="/shop-policies#billing" target="_blank" rel="noreferrer">Shop billing &amp; policies ↗</a><a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></div>
         <button className="ca-btn">Create sample request <Icon name="right"/></button>
       </fieldset>
     </form>

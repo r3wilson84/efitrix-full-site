@@ -12,7 +12,7 @@ export function nextStep(r,now=Date.now()){
   const step=(title,text,button,action)=>({title,text,button,action});
   const source=()=>step('Send your base or OE file','We have your build sheet. Send the current calibration from your '+(r.ecu||'ECU')+' so we can prepare your startup file.','Add calibration file','files');
   switch(r.status){
-    case 'offered':return step('Does this time work?', 'Respond by '+when(r.holdUntil)+'. '+(r.booked?'Your original time stays reserved until you accept.':r.consultation?'Accept to confirm your time.':r.billingOffer?'No tuning deposit if shop billing is still active when you accept.':'After you accept, you have 24 hours to confirm with a deposit or waiver code.'),'Accept alternate time','accept');
+    case 'offered':return step('Does this time work?', 'Respond by '+when(r.holdUntil)+'. '+(r.booked?'Your original time stays reserved until you accept.':r.consultation?'Accept to confirm your time.':r.billingOffer?'Accept to confirm without a tuning deposit.':r['shop-name']?'Contact us to verify your shop billing before accepting.':'After you accept, you have 24 hours to confirm with a deposit or waiver code.'),'Accept alternate time','accept');
     case 'pending':return r.baseFile&&!r.received?source():step('We’re reviewing your request',r.booked?'Keep your original appointment unless we confirm the change.':'Please wait for confirmation before making travel plans.');
     case 'approved':return step('Confirm your appointment','Your $'+depositFor(r)+' deposit is due by '+when(r.holdUntil)+'.','Confirm deposit','pay');
     case 'payment-review':return step('Payment under review','We received your test deposit and need to confirm availability. Please don’t pay again.','Contact EFItrix','contact');
@@ -35,7 +35,7 @@ export function checklist(r){
   const confirmed=['confirmed','completed'].includes(r.status);
   add('Appointment',confirmed,confirmed?'Confirmed':r.status==='approved'?'Time approved':r.status==='offered'?'Response needed':'Awaiting review');
   if(r.consultation)return rows;
-  const deposit=r.payment==='Shop billing'?'Shop billing · No tuning deposit':r.payment==='Paid'?'$'+depositFor(r)+' paid':r.payment==='Waived'?'Waived':r.status==='approved'?'$'+depositFor(r)+' due':r.billingOffer?'On offer':'After approval';
+  const deposit=r.payment==='Shop billing'?'Shop billing · No tuning deposit':r.payment==='Paid'?'$'+depositFor(r)+' paid':r.payment==='Waived'?'Waived':r.status==='approved'?'$'+depositFor(r)+' due':r['shop-name']?'Shop billing · No tuning deposit':r.billingOffer?'On offer':'After approval';
   add('Deposit',!!r.payment,deposit);
   add('Build sheet',!!r.sheet,r.sheet?'Submitted':confirmed?'Due before tuning':'After confirmation',r.sheet?'sheet':confirmed?'build':null);
   if(r.baseFile){

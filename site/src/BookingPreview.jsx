@@ -73,7 +73,7 @@ export function Details({ manual=false, bill=false, billingOption, values, set, 
             {field('Shop name','shop-name',{autoComplete:'organization',placeholder:'Shop or business name',pattern:'.*\\S.*'})}
             {field('PO number (optional)','po-number',{required:false,maxLength:60,placeholder:'e.g. PO-0042/A',spellCheck:false,autoCapitalize:'none'})}
           </div>
-          {billingOption || <p className="bp-instructions">{consultation?'The PO is for your records.':'For shop billing, use the shop name and email on file. EFItrix reviews each request. A PO alone does not waive the tuning deposit. Custom parts always require a deposit.'}</p>}
+          {billingOption || <p className="bp-instructions">{consultation?'The PO is for your records.':'Shops pay no tuning deposit. We verify your shop name and booking email before approval. Custom parts still require a separate deposit.'}</p>}
         </>}
       </div>
       {!consultation && field('Estimated horsepower','power-estimate',{type:'number',min:1,step:'any'},true)}
@@ -85,7 +85,7 @@ export function Details({ manual=false, bill=false, billingOption, values, set, 
             ...values,baseFile:e.target.checked,ecu:'','ecu-type':''
           })}/>
           <span>{manual ? 'Customer needs a startup base file.' : 'I need a base file for startup and testing before my tuning session.'}
-            <small>The standard deposit increases from $100 to $250 and goes toward your final invoice.</small>
+            <small>{shopBooking?'Startup files are included in deposit-free shop billing.':'The standard deposit increases from $100 to $250 and goes toward your final invoice.'}</small>
           </span>
         </label>
         {values.baseFile && <>
@@ -101,13 +101,13 @@ export function Details({ manual=false, bill=false, billingOption, values, set, 
           </label>
           {field('ECU make & model','ecu',{placeholder:'GM E92, MoTeC M150, Holley Dominator'})}
         </div></>}
-        <div className="bp-price" aria-live="polite">{bill?'Shop billing':shopBooking?'Standard deposit':'Deposit after approval'} <strong>{bill?'No tuning deposit':'$'+depositFor(values)}</strong></div>
+        <div className="bp-price" aria-live="polite">{shopBooking?'Shop billing':'Deposit after approval'} <strong>{shopBooking?'No tuning deposit':'$'+depositFor(values)}</strong></div>
       </div>}
       {field('Additional comments (optional)','comments',{rows:2,required:false},true)}
     </div>
     {!manual&&<div className="policy-inline"><a href="/shop-policies#deposits" target="_blank" rel="noreferrer">Deposits &amp; cancellations ↗</a><a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></div>}
     <div className="bp-actions"><button type="button" className="tune-text-button" onClick={back}>Change time</button>
-      <button className="tune-submit" type="submit">{values.baseFile ? 'Continue to build sheet' : manual ? (bill?'Confirm & bill shop':consultation ? 'Confirm appointment' : 'Approve & hold time') : 'Request appointment'} →</button></div>
+      <button className="tune-submit" type="submit" disabled={manual&&shopBooking&&!consultation&&!bill}>{values.baseFile ? 'Continue to build sheet' : manual ? (bill?'Confirm & bill shop':consultation ? 'Confirm appointment' : 'Approve & hold time') : 'Request appointment'} →</button></div>
   </form>;
 }
 
@@ -163,7 +163,7 @@ function Summary({ customer, start, service, duration, deposit, consultation, sh
       </>}
       {!consultation && <>
         {customer.baseFile && <><dt>Startup base file</dt><dd>{startup}<small>{[customer['ecu-type'],customer.ecu].filter(Boolean).join(' · ') || 'ECU details required'}</small></dd></>}
-        <dt>Deposit</dt><dd>{deposit || '$'+depositFor(customer)+(customer['shop-name']?' standard':' after approval')}{!deposit && <small>{customer['shop-name']?'No tuning deposit if EFItrix confirms shop billing.':'Applied to your final invoice.'} 24-hour hold · Waiver codes accepted.</small>}</dd>
+        <dt>Deposit</dt><dd>{deposit || (customer['shop-name']?'No tuning deposit':'$'+depositFor(customer)+' after approval')}{!deposit && <small>{customer['shop-name']?'We’ll verify your shop contact before approval.':'Applied to your final invoice. 24-hour hold · Waiver codes accepted.'}</small>}</dd>
         <dt>Build sheet</dt><dd>{sheet ? 'Submitted' : customer.baseFile ? 'Required with your request' : <>{draft && 'In progress · '}{start ? (alternate ? 'If accepted, due ' : 'Due ')+when(dueAt(start)) : 'Due 72 hours before tuning'}</>}</dd>
       </>}
     </dl>

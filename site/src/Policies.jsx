@@ -5,20 +5,21 @@ import './policies.css';
 
 const shop = [
   ['deposits', 'Tuning deposits',<>
-    <p>We review every request before we reserve dyno time or a remote session. Once we approve your time, you have <strong>24 hours</strong> to pay the deposit or apply a valid waiver code. We credit what you pay toward your final invoice.</p>
+    <p>We review every request before we reserve dyno time or a remote session. For individual bookings, once we approve your time you have <strong>24 hours</strong> to pay the deposit or apply a valid waiver code. We credit what you pay toward your final invoice.</p>
     <dl className="pl-rates">
-      <div><dt>Standard tuning session</dt><dd>$100</dd></div>
+      <div><dt>Individual tuning session</dt><dd>$100</dd></div>
       <div><dt>Tuning with a startup base file <small>One deposit covers both the file and the session</small></dt><dd>$250</dd></div>
+      <div><dt><a href="#billing">Shop bookings</a><small>Includes startup file requests</small></dt><dd>$0</dd></div>
       <div><dt>Consultation or scheduled build drop-off</dt><dd>No tuning deposit</dd></div>
     </dl>
-    <p>We can also approve <a href="#billing">shop billing</a> for a specific visit. If we waive the deposit, you still pay for the service.</p>
+    <p>We invoice verified shops directly. No tuning deposit is required. Custom parts have a separate deposit.</p>
   </>],
   ['changes', 'Scheduling & cancellations',<>
-    <p>Appointments start between 9 AM and 2 PM Eastern, Monday through Friday. Wait for confirmation before making the trip. If we offer a different time, you have 24 hours to accept it. The deposit window starts when you accept. An expired hold releases the time.</p>
+    <p>Appointments start between 9 AM and 2 PM Eastern, Monday through Friday. Wait for confirmation before making the trip. If we offer a different time, you have 24 hours to accept it. For individual tuning bookings, the deposit window starts when you accept. An expired hold releases the time.</p>
     <h3>Need a different day?</h3>
     <p>Use your appointment link to request a change. We keep your confirmed time while we review it. If you lost your link, use the email you booked with on the <a href="/schedule?visit=change#visit-panel">change request form</a>.</p>
     <aside className="pl-callout"><h3>Dyno cancellations under 24 hours</h3>
-      <p>If you cancel less than 24 hours before your dyno appointment, you forfeit the deposit you actually paid. We may make an exception for first-time customers. If we waived your deposit, there’s nothing to forfeit.</p></aside>
+      <p>If you cancel less than 24 hours before your dyno appointment, you forfeit the deposit you actually paid. We may make an exception for first-time customers. If you booked through a shop or used a waiver code and paid no deposit, there’s nothing to forfeit.</p></aside>
     <p>For earlier cancellations, remote sessions or questions about a refund or transfer, <a href="/contact">contact the shop</a> so we can review your booking.</p>
   </>],
   ['build-sheet', 'Build sheets & startup files',<>
@@ -36,8 +37,8 @@ const shop = [
     <p><a href="/dyno">Read the combined dyno waiver →</a></p>
   </>],
   ['billing', 'Shop billing & custom parts',<>
-    <p>Booking for a shop? Enter the business name and email we have on file. Add your PO number if you have one. A PO gives us an invoice reference. It doesn’t waive a deposit.</p>
-    <p>For approved billing contacts, we can bill the shop directly for eligible appointments, including startup file requests. We review each visit individually.</p>
+    <p>Booking for a shop? Enter your business name and booking email. Add a PO number if you’d like it on the invoice. We verify the shop contact before approving the appointment.</p>
+    <p>Shops pay <strong>no tuning deposit</strong>, including for startup files. We invoice the shop directly. Each vehicle still needs its own build sheet.</p>
     <h3>Made-to-order parts</h3>
     <p>Custom parts always require a separate deposit, even for shops with approved billing. Ask us to confirm the amount, lead time and cancellation terms for your order before committing.</p>
     <p><a href="/schedule">Request a quote or schedule work →</a></p>
