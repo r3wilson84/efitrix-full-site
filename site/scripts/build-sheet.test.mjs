@@ -32,9 +32,52 @@ test('dyno and remote scheduling use the preview without sending real files or e
   assert.doesNotMatch(demo,/Approve time|ShopDemo|createPortal/);
   assert.match(read('ShopRecord.jsx'),/Approve time/);
   assert.match(demo,/shopCall\('slots'/);
-  assert.match(demo,/Complete build sheet/);
+  assert.match(demo,/<CustomerPortal/);
+  assert.match(read('customer-portal.mjs'),/Complete build sheet/);
   assert.match(build,/data-step="3"/);
   for (const key of ['engine-healthy','leak-free','fresh-plugs','pressure-verified','oe-sensors','boost-leak-free']) {
     assert.ok(build.includes('<Check name="'+key+'">'));
+  }
+});
+
+import {sampleVisit, tryAction, checklist, nextStep, samples} from '../src/customer-portal.mjs';
+
+test('each sample visit has a next step and stays isolated from the shop',()=>{
+  for(const type of Object.keys(samples)){
+    const r=sampleVisit(type);
+    assert.ok(nextStep(r).title);
+    assert.ok(checklist(r).length);
+  }
+  assert.doesNotMatch(read('CustomerPortal.jsx')+read('customer-portal.mjs'),/shopCall|fetch\(|localStorage|sessionStorage/);
+  assert.match(read('BookingPreview.jsx'),/demo\?\{rows:\[tryAction/);
+  assert.match(build,/!visit && params.get\('demo'\)===\x27portal\x27/);
+});
+
+test('appointment approval, deposit and shop billing lead into the build sheet',()=>{
+  const due=tryAction(sampleVisit('offer'),'accept');
+  assert.equal(nextStep(due).action,'pay');
+  assert.throws(()=>tryAction(due,'waive',{code:'NO'}));
+  assert.equal(tryAction(due,'waive',{code:'DEMO100'}).payment,'Waived');
+  const paid=tryAction(due,'pay');
+  assert.equal(nextStep(paid).action,'build');
+  assert.equal(nextStep(tryAction(paid,'sheet')).action,'waiver');
+  assert.equal(nextStep(sampleVisit('billing')).action,'build');
+  assert.equal(nextStep(tryAction(paid,'cancel')).action,'new');
+  assert.equal(due.status,'approved');
+});
+
+test('startup file delivery precedes checks and on-site signing',()=>{
+  const source=sampleVisit('startup');
+  assert.equal(nextStep(source).action,'files');
+  const sent=tryAction(source,'sample-source');
+  assert.equal(nextStep(sent).action,'files');
+  const received=tryAction(sent,'sample-delivery');
+  assert.equal(nextStep(received).action,'checks');
+  assert.equal(nextStep(tryAction(received,'checks')).action,'waiver');
+  for(const type of ['ready','remote']){
+    const r=sampleVisit(type);
+    assert.equal(nextStep(r).action,'prep');
+    assert.ok(checklist(r).every(t=>t.done));
+    assert.equal(checklist(r).some(t=>t.name==='Dyno waiver'),type==='ready');
   }
 });

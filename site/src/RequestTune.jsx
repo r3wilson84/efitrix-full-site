@@ -45,7 +45,7 @@ function Hardware({ id, label }) {
   </>;
 }
 
-export function BuildSheet({ manual=false, bill=false, service, customer, timeframe, send, pause, readinessFor }) {
+export function BuildSheet({ demo=false, manual=false, bill=false, service, customer, timeframe, send, pause, readinessFor }) {
   const startup = customer.baseFile && !readinessFor;
   const first = readinessFor ? 3 : startup ? 1 : 0;
   const steps = startup ? ['Engine & fuel','Power adders','Base or OE file'] : standardSteps.slice(first);
@@ -190,7 +190,7 @@ export function BuildSheet({ manual=false, bill=false, service, customer, timefr
           </div>
         </fieldset>}
         <div className="tune-send">
-          <p>Use fictional details only. Signed-in tests save on submission. Leaving or refreshing this page clears unfinished work.</p>
+          <p>Use fictional details only. {demo?'This example only changes on this page.':'Signed-in tests save on submission.'} Leaving or refreshing this page clears unfinished work.</p>
           <button type="button" className="tune-text-button" onClick={pause}>{startup ? 'Edit appointment details' : 'Return to appointment'}</button>
           <div className="build-actions">
             {step>first && <button type="button" className="tune-text-button" onClick={()=>jump(step-1)}>← Back</button>}
@@ -231,10 +231,11 @@ export default function RequestTune() {
   const service = readService();
   const params=new URLSearchParams(location.search);
   const visit = params.get('portal')||params.get('visit');
+  const demo = !visit && params.get('demo')==='portal';
   const dyno = new URLSearchParams(location.search).get('appointment') === '1';
   return <div className="tune-page">
     <section className="tune-shell build-head" id="tune-details">
-      {service || visit ? <BookingPreview visit={visit} service={service||''} dyno={dyno} BuildSheet={BuildSheet}/> : <>
+      {demo || service || visit ? <BookingPreview demo={demo} visit={visit} service={service||''} dyno={dyno} BuildSheet={BuildSheet}/> : <>
         <p className="tune-kicker">EFItrix / Tuning inquiries</p>
         <h1>Request <span>a tune.</span></h1>
         <p className="tune-lede">Choose a service and request a time. After approval, the standard deposit is $100, or $250 with a startup base file. A waiver code or approved shop billing can cover the deposit requirement. Standard build sheets are due 72 hours before tuning. For a startup file, send your build details with your request and complete readiness checks later.</p>

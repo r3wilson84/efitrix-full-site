@@ -1,15 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-import { WaiverStatus, WaiverReview } from './WaiverPreview.jsx';
+import { WaiverReview } from './WaiverPreview.jsx';
 import { canSimulate } from './waiver.mjs';
 import { access } from './shop-api.mjs';
 import { visitCall as shopCall,inPortal,closeVisit } from './visit.mjs';
-import { FilePanel,NextSteps } from './VisitTools.jsx';
+import CustomerPortal from './CustomerPortal.jsx';
+import { sampleVisit,tryAction } from './customer-portal.mjs';
 import { tuningOptions, inbox } from './site.mjs';
 import { Preference, formatDate } from './Preference.jsx';
 import { firstDay, slots,  depositFor, slotStart, when, dueAt,  reminders, startupStatus } from './booking-preview.mjs';
 import { timeLabel } from './shop-demo.mjs';
-import { needsDynoWaiver, durationFor, sessionLength, startLabel, windowLabel } from './shop-hours.mjs';
+import { durationFor, sessionLength, startLabel, windowLabel } from './shop-hours.mjs';
 import './booking-preview.css';
 
 
@@ -109,13 +110,6 @@ export function Details({ manual=false, bill=false, billingOption, values, set, 
   </form>;
 }
 
-function SheetReview({ sheet }) {
-  return <details className="bp-sheet"><summary>Review submitted build sheet</summary><dl>
-    {Object.entries(sheet).filter(([k,v])=>v && !['source','form-name','subject','bot-field','timeframe','baseFile'].includes(k)).map(([k,v])=>
-      <React.Fragment key={k}><dt>{k.replaceAll('-',' ')}</dt><dd>{v}</dd></React.Fragment>)}
-  </dl></details>;
-}
-
 function SourceRequest({ customer }) {
   return <div className="bp-event">
     <strong>Send your base or OE file</strong>
@@ -129,7 +123,7 @@ function SourceRequest({ customer }) {
 function Timeline({ start, complete, consultation, startup }) {
   const [compare,setCompare] = useState(false);
   const submitted = compare ? !complete : complete;
-  return <details open className="bp-reminders">
+  return <details className="bp-reminders">
     <summary>Email schedule</summary>
     {!consultation && !startup && <>
       <p>Each email depends on the build sheet status at send time. Only one message goes out at 72 hours.</p>
@@ -178,11 +172,18 @@ function Summary({ customer, start, service, duration, deposit, consultation, sh
 
 const titles={'payment-review':'Payment under review',loading:'Checking schedule',time:'Pick a time',details:'Your vehicle',pending:'Request pending',offered:'Alternate time',approved:'Approved',confirmed:'Confirmed',build:'Build sheet',checks:'Readiness checks',cancelled:'Cancelled',cancel:'Cancel appointment',expired:'Hold expired',declined:'Time declined',completed:'Completed',error:'Schedule unavailable'};
 
-export default function BookingPreview({service,dyno,visit,BuildSheet}) {
+export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false}) {
+  const [example,setExample]=useState(demo?'build':'');
+  const [revision,setRevision]=useState(0);
+  function reset(type){
+    const row=sampleVisit(type);
+    setExample(type);setRevision(value=>value+1);
+    show({rows:[row]},row.id);
+  }
   const [page,setPage]=useState('loading'),[privateTest,setPrivate]=useState(false);
   const [r,setRecord]=useState(null),[times,setTimes]=useState({}),[version,setVersion]=useState(null);
   const [customer,setCustomer]=useState({}),[day,setDay]=useState(''),[hour,setHour]=useState(null);
-  const [problem,setProblem]=useState(''),[waiting,setWaiting]=useState(false),[code,setCode]=useState('');
+  const [problem,setProblem]=useState(''),[waiting,setWaiting]=useState(false);
   const [stripe,setStripe]=useState(false);
   const [sampleSheet,setSampleSheet]=useState(null);
   const [draft,setDraft]=useState(false);
@@ -206,7 +207,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
     setStripe(!!result.stripe);
     setRecord(row);setVersion(result.version);setDay(row.day);setHour(row.hour);setDraft(false);
     setCustomer({...row,modifications:row.mods,'power-estimate':row.hp});
-    setCode('');go(row.status);
+    go(row.status);
     if(result.error)setProblem(result.error);
   }
   async function run(work,initial=false){
@@ -218,11 +219,13 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
     }finally{lock.current=false;setWaiting(false)}
   }
   async function choose(){
+    if(demo){setDay(firstDay(label));setHour(null);setNewLength(r.duration);go('time');return}
     const result=await shopCall('slots',{service:label});
     setNewLength(result.duration);setVersion(result.version);setTimes(result.times);setDay(Object.keys(result.times)[0]||firstDay(label));setHour(null);go('time');
   }
   useEffect(()=>{
     run(async()=>{
+      if(demo){reset('build');return}
       if(inPortal){setPrivate(true);show(await shopCall('read'),visit);return}
       const auth=await access();
       if(!auth.authenticated){
@@ -239,7 +242,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
   },[]);
   function change(action,params={}){
     return run(async()=>{
-      const data=await shopCall(action,{...params,id:r?.id,version});
+      const data=demo?{rows:[tryAction(r,action,params)],changed:r.id}:await shopCall(action,{...params,id:r?.id,version});
       if(data.checkoutUrl){location.assign(data.checkoutUrl);return}
       if(!r)history.replaceState(null,'','/request-tune?visit='+data.changed+'#tune-details');
       show(data,data.changed);
@@ -253,30 +256,32 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
     if(privateTest)change('request',{customer,day,hour,service:label,sheet:build});
     else{setSampleSheet(build);setDraft(false);go('pending')}
   }
-  const pick=d=>privateTest?(times[d]||[]):slots(d,label);
+  const pick=d=>privateTest?(times[d]||[]):slots(d,label).filter(h=>!r||['declined','expired'].includes(r.status)||(slotStart(d,h)!==r.start&&slotStart(d,h)!==r.booked?.start));
   const button=(title,fn,secondary=false,disabled=false)=><button type="button" disabled={waiting||disabled} className={secondary?'bp-outline':'tune-submit'} onClick={fn}>{title}</button>;
   const view=()=>{setDay(r.day);setHour(r.hour);go(r.status)};
   const openSheet=()=>{setDraft(true);go('build')};
   const formPage=page==='checks'||page==='build';
-  const pendingChange=!!r?.booked;
+  const portal=!!r && page===r.status;
   const different=()=>run(choose);
-  const refresh=()=>run(async()=>show(await shopCall('read'),r.id));
+  const refresh=()=>demo?reset(example):run(async()=>show(await shopCall('read'),r.id));
   if(page==='waiver'&&r)return <div ref={top} style={{scrollMarginTop:125}}>
     <WaiverReview r={r} busy={waiting} error={problem} close={view} onSave={input=>change('waiver-demo',input)}/>
   </div>;
-  return <div className="bp" ref={top}>
+  return <div className={portal?'cp-root':'bp'} ref={top}>
+    {portal?<CustomerPortal key={revision} r={r} example={example} reset={reset} go={go} openSheet={openSheet}
+      change={change} move={different} refresh={refresh} busy={waiting} error={problem} stripe={stripe}
+      reminder={r.status==='confirmed'&&<Timeline start={r.start} complete={!!sheet} consultation={consultation} startup={startup}/>}/>:<>
+
     <div className="bp-row"><p className="tune-kicker">EFITRIX / {label.toUpperCase()}</p>
-      {inPortal?<button className="tune-text-button" onClick={closeVisit}>Close private visit</button>:privateTest?<a className="tune-text-button" href={'/admin'+(r?'#'+r.id:'')}>Return to shop →</a>:<a className="tune-text-button" href="/request-tune">Change service</a>}
+      {demo?<button className="tune-text-button" onClick={view}>Return to portal</button>:inPortal?<button className="tune-text-button" onClick={closeVisit}>Close private visit</button>:privateTest?<a className="tune-text-button" href={'/admin'+(r?'#'+r.id:'')}>Return to shop →</a>:<a className="tune-text-button" href="/request-tune">Change service</a>}
     </div>
     <h1>{r&&page==='time'?'Reschedule':titles[page]}<span>.</span></h1>
-    {page!=='loading'&&page!=='error'&&<p className="bp-note">{inPortal?'Private appointment · Preview #1. Use fictional details and sample files only.':privateTest?'Private test · Fictional details and sample files only. New requests and time changes can email the shop owner. Confirming a time updates your test calendar.':'Customer demo · Sample times only. Nothing is saved or booked.'} No customer emails or real charges.</p>}
+    {page!=='loading'&&page!=='error'&&<p className="bp-note">{demo?'Sample visit · No changes are saved.':inPortal?'Private appointment · Preview #1. Use fictional details and sample files only.':privateTest?'Private test · Fictional details and sample files only. New requests and time changes can email the shop owner. Confirming a time updates your test calendar.':'Customer demo · Sample times only. Nothing is saved or booked.'} No customer emails or real charges.</p>}
     {page==='error'&&!inPortal&&<p><a className="inline-action" href="/admin">Shop sign-in →</a></p>}
     {problem&&<p role="alert" className="bp-error">{problem} {r?button('Refresh appointment',refresh,true):privateTest?button('Refresh times',different,true):button('Try again',()=>location.reload(),true)}</p>}
     {waiting&&<p role="status">Please wait…</p>}
     {!formPage&&!['loading','error'].includes(page)&&<div className="bp-grid">
       <div className="tune-form-panel bp-main">
-        {r&&['pending','approved','offered','confirmed'].includes(page)&&<NextSteps r={r}/>}
-        {page==='payment-review'&&<p>We received your test deposit and need to review availability. Please contact the shop before making any other payments.</p>}
         {page==='time'&&<>
           <div className="bp-row"><h2>{privateTest?'Shop availability':'Sample availability'}</h2><span>Eastern time</span></div>
           <div className="bp-window"><strong>{sessionLength(duration)} reserved</strong><span>Start times · {windowLabel}</span></div>
@@ -284,7 +289,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
           <p aria-live="polite"><strong>{formatDate(day)}</strong></p>
           <div className="bp-slots">{pick(day).map(h=><button key={h} type="button" aria-pressed={h===hour} onClick={()=>setHour(h)}>{startLabel(h)}</button>)}</div>
           {hour!==null && <p role="status"><strong>{startLabel(hour)} – {startLabel(hour+duration)} Eastern</strong></p>}
-          <p>{!pick(day).length?'No times available. Check another day or contact the shop.':r?'Your current reservation stays in place until the change is approved.':'EFItrix reviews each request before confirming a time.'}</p>
+          <p>{!pick(day).length?'No times available. Check another day or contact the shop.':r&&(r.status==='confirmed'||r.booked)?'Your current reservation stays in place until the change is approved.':'EFItrix reviews each request before confirming a time.'}</p>
           <div className="bp-actions">{button(r?'Request new time':'Continue to details →',()=>r?change('reschedule',{day,hour}):go('details'),false,!pick(day).includes(hour))}
             {r&&button('Go back',view,true)}{privateTest&&button('Refresh times',different,true)}</div>
         </>}
@@ -295,51 +300,23 @@ export default function BookingPreview({service,dyno,visit,BuildSheet}) {
           <p>{inPortal?'Check back here for an update.':privateTest?'Your request is awaiting shop approval. Use Return to shop to review it.':'This is a sample request only. No appointment was made.'}</p>
           {startup&&<><p>Build details complete. Readiness checks follow startup file delivery.</p>{!privateTest&&!r?.received&&<SourceRequest customer={customer}/>}</>}
         </>}
-        {r&&(['confirmed','completed'].includes(page)||r.waiverDemo)&&
-          <WaiverStatus r={r} review={page==='confirmed'?()=>go('waiver'):null}/>}
-        {pendingChange&&<p>Original time reserved · {when(r.booked.start)}</p>}
-        {page==='offered'&&<>
-          <h2>Would {when(start)} work?</h2>
-          <p>Respond by {when(r.holdUntil)}. {r.billingOffer?'No deposit if shop billing remains active when you accept.':r.booked||consultation?'Acceptance confirms the new time.':'The 24-hour deposit window starts when you accept.'}</p>
-          <div className="bp-actions">{button('Accept alternate time',()=>change('accept'))}
-            {button('Request another time',different,true)}{button(r.booked?'Keep original time':'Decline offer',()=>change('decline'),true)}</div>
-        </>}
-        {page==='approved'&&<>
-          <h2>Confirm your time</h2><p>Deposit due by {when(r.holdUntil)}. After 24 hours this hold expires.</p>
-          <label className="tune-field">Deposit waiver code (optional)<input maxLength={20} value={code} onChange={e=>setCode(e.target.value.trim().toUpperCase())}/></label>
-          <div className="bp-actions">{code?button('Apply waiver and confirm',()=>change('waive',{code})):stripe?button('Pay $'+depositFor(customer)+' · Stripe test',()=>change('checkout')):button('Simulate $'+depositFor(customer)+' deposit',()=>change('pay'))}</div>
-        </>}
-        {page==='confirmed'&&<>
-          <h2>Test session confirmed</h2><p>{when(start)}</p>
-          {r.payment==='Shop billing'&&<p>This appointment is on your shop account. No deposit is required.</p>}
-          {!consultation&&(!sheet?<><p>Complete your sheet by {when(dueAt(start))}.</p>{button('Complete build sheet →',openSheet)}</>:
-            <><SheetReview sheet={sheet}/>{startup&&<p>{startup}</p>}{!privateTest&&r.baseFile&&!r.received&&<SourceRequest customer={customer}/>}
-            {r.delivered&&!r.ready&&button('Complete readiness checks',()=>go('checks'))}</>)}
-          <div className="bp-actions">{button('Request a new time',different,true)}</div>
-          {!consultation&&<div className="bp-links"><a href="/tuning-prep">Tuning prep checklist ↗</a>{needsDynoWaiver(label)&&<a href="/dyno">Dyno waiver ↗</a>}</div>}
-        </>}
-        {r&&!consultation&&['pending','offered','approved','confirmed','completed'].includes(page)&&<>
-          {page!=='confirmed'&&r.sheet&&<SheetReview sheet={r.sheet}/>}
-          <FilePanel r={r} change={change} saving={waiting}/>
-        </>}
-        {r?.payment==='Refunded'&&<p>Test deposit refunded.</p>}
-        {r?.refundStatus==='pending'&&<p>Test refund pending.</p>}
-        {['expired','declined'].includes(page)&&button('Choose another time',different)}
         {page==='cancel'&&<><p>Cancel this request and any confirmed test session associated with it?</p>
           <div className="bp-actions">{button('Keep appointment',view)}{button('Confirm cancellation',()=>change('cancel'),true)}</div></>}
-        {r&&['pending','approved','confirmed','offered'].includes(page)&&<div className="bp-actions">
-          {button('Refresh status',refresh,true)}{button('Cancel appointment',()=>go('cancel'),true)}</div>}
-        {['completed','cancelled'].includes(page)&&<a className="inline-action" href="/request-tune">Start a new request →</a>}
       </div>
       <Summary duration={duration} customer={customer} start={start} service={label} deposit={r?.payment||(r?.billingOffer?'Shop billing offered':r?.status==='approved'?'$'+depositFor(customer)+' due':undefined)} consultation={consultation}
         sheet={sheet} draft={draft} booked={page==='confirmed'?r:null} alternate={page==='offered'} startup={startup} review={!!r}/>
     </div>}
+    {demo&&formPage&&<div className="cp-fast">
+      <p>Explore the form or skip ahead with a fictional Viper setup.</p>
+      <button className="bp-outline" onClick={()=>change(page==='checks'?'checks':'sheet')}>Use sample {page==='checks'?'checks':'build sheet'} →</button>
+    </div>}
+    </>}
     {draft&&!sheet&&<div hidden={page!=='build'}>
-      <BuildSheet customer={customer} service={label} timeframe={when(start)} pause={()=>r?view():go('details')}
+      <BuildSheet key={revision} demo={demo} customer={customer} service={label} timeframe={when(start)} pause={()=>r?view():go('details')}
         send={data=>r?change('sheet',{sheet:Object.fromEntries(data)}):request(Object.fromEntries(data))}/>
     </div>}
     {r?.status==='confirmed'&&r.delivered&&!r.ready&&<div hidden={page!=='checks'}>
-      <BuildSheet customer={customer} service={label} readinessFor={sheet} timeframe={when(start)} pause={view}
+      <BuildSheet key={revision} demo={demo} customer={customer} service={label} readinessFor={sheet} timeframe={when(start)} pause={view}
       send={data=>change('checks',{sheet:Object.fromEntries(data)})}/>
     </div>}
   </div>;

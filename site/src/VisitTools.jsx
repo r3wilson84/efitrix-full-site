@@ -1,8 +1,7 @@
 import React,{useState} from 'react';
-import { canSimulate } from './waiver.mjs';
 import {visitCall} from './visit.mjs';
 import {shopCall} from './shop-api.mjs';
-import {when,dueAt} from './booking-preview.mjs';
+import {when} from './booking-preview.mjs';
 import './visit.css';
 
 export function LinkTools({r,change,saving}){
@@ -71,21 +70,4 @@ export function FilePanel({r,shop=false,change,saving}){
     </form>:<p>{shop&&!['cancelled','completed','expired','declined'].includes(r.status)?'Shop sharing opens after confirmation.':'Uploads are closed.'}</p>}
     {message&&<p role="status">{message}</p>}
   </section>;
-}
-
-export function NextSteps({r}){
-  const tasks=[];
-  if(r.status==='pending')tasks.push('EFItrix is reviewing the requested time.');
-  if(r.status==='offered')tasks.push('Respond to the new time by '+when(r.holdUntil)+'.');
-  if(r.status==='approved')tasks.push('Confirm with a deposit or waiver code.');
-  if(r.baseFile&&!r.received)tasks.push('Upload your current base or OE file below.');
-  if(r.status==='confirmed'&&!r.consultation){
-    if(!r.sheet)tasks.push('Submit the build sheet by '+when(dueAt(r.start))+'.');
-    if(r.baseFile&&r.received&&!r.delivered)tasks.push('EFItrix is preparing your startup file.');
-    if(r.delivered&&!r.ready)tasks.push('Finish the vehicle checks after startup testing.');
-    if(canSimulate(r))tasks.push('Review the dyno waiver and try the sample signing step.');
-  }
-  return <div className="vt-box"><strong>Next steps</strong>
-    {tasks.length?tasks.map(t=><p key={t}>{t}</p>):<p>You’re all set for your appointment.</p>}
-  </div>;
 }
