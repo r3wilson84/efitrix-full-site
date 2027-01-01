@@ -81,7 +81,8 @@ export function tryAction(row,action,data={},now=Date.now()){
       if(row.status==='confirmed')r.booked={day:r.day,hour:r.hour,start:r.start,duration:r.duration};
       Object.assign(r,{day:data.day,hour:data.hour,start:slotStart(data.day,data.hour),status:'pending'});break;
     case 'sheet':case 'checks':
-      r.sheet={...r.sheet,...(data.sheet||sampleSetup)};r.ready=true;break;
+      r.sheet={...r.sheet,...(data.sheet||r.partnerSetup||sampleSetup)};r.ready=true;break;
+    case 'sample-log':r.partnerLog=true;break;
     case 'sample-source':r.received=true;break;
     case 'sample-delivery':r.delivered=true;break;
     case 'waiver-demo':

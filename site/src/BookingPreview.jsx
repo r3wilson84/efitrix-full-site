@@ -258,14 +258,14 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
     if(privateTest)change('request',{customer,day,hour,service:label,sheet:build});
     else{setSampleSheet(build);setDraft(false);go('pending')}
   }
-  const pick=d=>privateTest?(times[d]||[]):slots(d,label).filter(h=>!r||['declined','expired'].includes(r.status)||(slotStart(d,h)!==r.start&&slotStart(d,h)!==r.booked?.start));
+  const pick=d=>privateTest?(times[d]||[]):(account?.slots?account.slots(d,label):slots(d,label)).filter(h=>!r||['declined','expired'].includes(r.status)||(slotStart(d,h)!==r.start&&slotStart(d,h)!==r.booked?.start));
   const button=(title,fn,secondary=false,disabled=false)=><button type="button" disabled={waiting||disabled} className={secondary?'bp-outline':'tune-submit'} onClick={fn}>{title}</button>;
   const view=()=>{setDay(r.day);setHour(r.hour);go(r.status)};
   const openSheet=()=>{setDraft(true);go('build')};
   const formPage=page==='checks'||page==='build';
   const portal=!!r && page===r.status;
   const different=()=>run(choose);
-  const refresh=()=>demo?reset(example):run(async()=>show(await shopCall('read'),r.id));
+  const refresh=()=>account?show({rows:[account.record]},account.record.id):demo?reset(example):run(async()=>show(await shopCall('read'),r.id));
   if(page==='waiver'&&r)return <div ref={top} style={{scrollMarginTop:125}}>
     <WaiverReview r={r} busy={waiting} error={problem} close={view} onSave={input=>change('waiver-demo',input)}/>
   </div>;
@@ -309,7 +309,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
         sheet={sheet} draft={draft} booked={page==='confirmed'?r:null} alternate={page==='offered'} startup={startup} review={!!r}/>
     </div>}
     {demo&&formPage&&<div className="cp-fast">
-      <p>Explore the form or skip ahead with a fictional Viper setup.</p>
+      <p>Explore the form or skip ahead with a fictional {r?.model||'vehicle'} setup.</p>
       <button className="bp-outline" onClick={()=>change(page==='checks'?'checks':'sheet')}>Use sample {page==='checks'?'checks':'build sheet'} →</button>
     </div>}
     </>}

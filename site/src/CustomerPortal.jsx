@@ -33,7 +33,7 @@ function DemoFiles({r,change}){
       <p>OE calibration · Received</p>
       {r.delivered?<p>Startup calibration · Delivered in simulation</p>:<button onClick={()=>change('sample-delivery')}>Simulate file delivery</button>}
     </>)}
-    {log?<p role="status">Sample data log attached.</p>:<button onClick={()=>setLog(true)}>Attach sample log</button>}
+    {log||r.partnerLog?<p role="status">Sample data log attached.</p>:<button onClick={()=>r.partnerSetup?change('sample-log'):setLog(true)}>Attach sample log</button>}
   </div>;
 }
 function Sheet({sheet}){
@@ -70,7 +70,7 @@ export default function CustomerPortal({r,example,returnHome,reset,go,openSheet,
       </div>}
     </div>
     <header className="cp-hero">
-      <div className="cp-photo" aria-hidden="true"><ShopPhoto id={demo?'viper-special':'itb-stacks'} first/></div>
+      <div className="cp-photo" aria-hidden="true"><ShopPhoto id={demo?(r.photo||'viper-special'):'itb-stacks'} first/></div>
       <div className="cp-heading">
         <div className="cp-line"><span className={'cp-status '+r.status}>{status[r.status]}</span><span>{r.service}</span></div>
         <h1>{r.year} {r.make} <em>{r.model}</em>{!r.make&&!r.model&&r.service}</h1>
@@ -126,7 +126,7 @@ export default function CustomerPortal({r,example,returnHome,reset,go,openSheet,
             <p>{timeLabel(r.start)} – {timeLabel(r.start+r.duration*3600000)} Eastern</p><small>{sessionLength(r.duration)} reserved</small></div></div>
           <div className="cp-row"><Icon name="pin"/><div><strong>{isRemote?'Remote session':r.service==='Tuning consultation'?'Consultation':'EFItrix'}</strong>
             <p>{isRemote?r['remote-dyno']||'At your location':r.service==='Tuning consultation'?'Confirm call or visit with the shop':'Germansville, PA'}</p></div></div>
-          <div className="cp-row"><Icon name="car"/><div><strong>{r.name}</strong><p>{r.year} {r.make} {r.model}</p>
+          <div className="cp-row"><Icon name="car"/><div><strong>{demo&&r.owner||r.name}</strong><p>{r.year} {r.make} {r.model}</p>
             {r['shop-name']&&<p>{r['shop-name']}{r['po-number']&&' · PO '+r['po-number']}</p>}
             {r.payment==='Shop billing'&&<small>Shop billing · No deposit</small>}
           </div></div>

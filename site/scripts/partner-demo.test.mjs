@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {partnerRows,vehicleList,job,openings,requestRow,active,matches,fileRows,services} from '../src/partner-demo.mjs';
+import {tryAction} from '../src/customer-portal.mjs';
+const now=Date.parse('2026-12-31T21:00Z');
+const rows=partnerRows(now);
+test('shop demo uses fictional data with one billing contact, private visit APIs stay separate',()=>{
+  assert.equal(vehicleList(rows).length,12);
+  assert.equal(new Set(rows.map(r=>r.id)).size,12);
+  assert.equal(rows.filter(active).length,6);
+  assert.equal(rows.filter(r=>r.invoice&&!r.invoice.paid).length,2);
+  assert.ok(rows.every(r=>r.payment==='Shop billing'&&r.email==='shop@example.com'));
+  const ui=readFileSync(new URL('../src/PartnerShop.jsx',import.meta.url),'utf8');
+  assert.match(ui,/<BookingPreview demo /);
+  assert.doesNotMatch(ui,/shopCall|visitCall|fetch\(|localStorage|sessionStorage|mailto:/);
+});
+test('each visit shows the right action, build, file and vehicle',()=>{
+  assert.deepEqual(rows.filter(active).map(r=>job(r)[0]),['Build sheet due','Waiver due','Ready','Send base file','Review new time','Pending approval']);
+  const signedNext=tryAction(rows[0],'sheet');
+  assert.equal(signedNext.sheet.engine,rows[0].engine);
+  assert.equal(job(signedNext)[0],'Waiver due');
+  assert.equal(tryAction(rows[4],'accept',{},now).status,'confirmed');
+  const upload=tryAction(rows[3],'sample-source');
+  assert.equal(job(upload)[1],'wait');
+  assert.equal(fileRows(upload).length,2);
+  assert.equal(job(tryAction(upload,'sample-delivery'))[0],'Vehicle checks');
+  assert.ok(matches(rows[2],'sw-4824')&&matches(rows[0],'REED')&&matches(rows[6],rows[6].invoice.number));
+});
+test('another session preserves the vehicle and excludes overlapping times',()=>{
+  const car=rows[6],day=rows[0].day;
+  assert.deepEqual(openings(rows,day,services[0],now),[]);
+  const date='2027-02-08';
+  const fresh=requestRow(rows,car,services[0],date,10,' PART-42 ',now);
+  assert.equal(fresh.status,'pending');
+  assert.equal(fresh['po-number'],'PART-42');
+  assert.equal(fresh.invoice,undefined);
+  assert.equal(fresh.sheet,undefined);
+  assert.equal(vehicleList([fresh,...rows]).length,12);
+  assert.equal(vehicleList([fresh,...rows]).find(x=>x.vehicle===car.vehicle).id,fresh.id);
+  assert.throws(()=>requestRow([...rows,fresh],car,services[2],date,11,'',now));
+});

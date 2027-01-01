@@ -84,7 +84,7 @@ const covers = [
 ];
 
 export function ShopPhoto({ id, first = false }) {
-  const photo = [...cars, ...shopScenes, ...ports, ...manifolds, ...engines, ...itbs, ...covers].find(item => item[0] === id);
+  const photo = [...cars, ...dynoProjects, ...dynoScenes, ...shopScenes, ...ports, ...manifolds, ...engines, ...itbs, ...covers].find(item => item[0] === id);
   return <Shot photo={photo} first={first} />;
 }
 

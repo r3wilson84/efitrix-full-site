@@ -23,9 +23,10 @@ const line={
 function Icon({id}){
   return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={line[id]}/></svg>;
 }
-const dashboard='/customer-portal?demo=dashboard';
-function Access(){
-  const [sent,setSent]=useState(false),[address,setAddress]=useState('alex@example.com');
+const PartnerShop=React.lazy(()=>import('./PartnerShop.jsx'));
+function Access({partner}){
+  const dashboard=partner?'/customer-portal?demo=partner':'/customer-portal?demo=dashboard';
+  const [sent,setSent]=useState(false),[address,setAddress]=useState(partner?'shop@example.com':'alex@example.com');
   const heading=useRef();
   function toggle(value){
     setSent(value);
@@ -35,8 +36,8 @@ function Access(){
     <section className="ca-access">
       <div className="ca-cover">
         <img className="ca-pair" src="/shop/shelby-viper-portal.jpg" alt="White Shelby GT500 and Dodge Viper staged together outside EFItrix in an edited photo" width="1586" height="992" fetchPriority="high"/>
-        <div><p className="work-label">Customer portal</p><h1>Welcome <em>back.</em></h1>
-          <p>Manage your appointments, pick up a tune file or book another session with a saved vehicle.</p>
+        <div><p className="work-label">{partner?'Partner shop portal':'Customer portal'}</p><h1>Welcome <em>back.</em></h1>
+          <p>{partner?'Schedule customer vehicles, track purchase orders and review open invoices for your shop.':'Manage your appointments, pick up a tune file or book another session with a saved vehicle.'}</p>
         </div>
       </div>
       <div className="ca-login">
@@ -51,17 +52,18 @@ function Access(){
           </section>
           <button className="ca-text" onClick={()=>toggle(false)}>Use a different email</button>
         </>:<>
-          <p>Use the email address you booked with. We’ll send you a link to open your dashboard without a password.</p>
+          <p>{partner?'Use the billing contact email approved for your shop.':'Use the email address you booked with.'} We’ll send you a link to open your dashboard without a password.</p>
           <form autoComplete="off" onSubmit={e=>{e.preventDefault();toggle(true)}}>
             <label>Email address<input required autoComplete="off" type="email" value={address} maxLength={180} onChange={e=>setAddress(e.target.value)}/></label>
             <button className="ca-btn">Email me a sign-in link <Icon id="arrow"/></button>
           </form>
           <p className="ca-fine">Preview only · Use the sample address to see the email here. No email will be sent.</p>
-          <a className="ca-text" href={dashboard}>Explore the sample dashboard <Icon id="arrow"/></a>
+          <a className="ca-text" href={dashboard}>{partner?'Explore the partner dashboard':'Explore the sample dashboard'} <Icon id="arrow"/></a>
         </>}
       </div>
     </section>
-    <div className="ca-support"><span>First visit? <a href="/request-tune">Request a tune →</a></span><span>Need help signing in? <a href="/contact">Contact EFItrix →</a></span></div>
+    <div className="ca-support"><span>{partner?'Personal vehicle?':'Booking for a shop?'} <a href={partner?'/customer-portal':'/customer-portal?shop=1'}>{partner?'Customer access':'Partner shop access'} →</a></span>
+      <span>First visit? <a href="/request-tune">Request a tune →</a></span><span>Need help signing in? <a href="/contact">Contact EFItrix →</a></span></div>
   </div>;
 }
 
@@ -178,5 +180,7 @@ function Dashboard(){
   </div>;
 }
 export default function CustomerAccount(){
-  return new URLSearchParams(location.search).get('demo')==='dashboard'?<Dashboard/>:<Access/>;
+  const params=new URLSearchParams(location.search);
+  if(params.get('demo')==='partner')return <React.Suspense fallback={<p role="status">Loading sample shop…</p>}><PartnerShop/></React.Suspense>;
+  return params.get('demo')==='dashboard'?<Dashboard/>:<Access partner={params.get('shop')==='1'}/>;
 }
