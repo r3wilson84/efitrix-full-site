@@ -4,7 +4,7 @@ import { BuildSheet } from './RequestTune.jsx';
 import { shopDate } from './scheduling.mjs';
 import { billingContact, applies, canBook, conflicts, intersects, offsetDay, stamp, timeLabel } from './shop-demo.mjs';
 import { durationFor, noDeposit, services, sessionLength, startLabel } from './shop-hours.mjs';
-import { slotStart, slots, when } from './booking-preview.mjs';
+import { slotStart, slots, when, needsSheetNow } from './booking-preview.mjs';
 
 const label=d=>stamp(slotStart(d,12),{month:'short',day:'numeric',year:'numeric'});
 const minutes=s=>s?Number(s.slice(0,2))*60+Number(s.slice(3)):NaN;
@@ -67,8 +67,9 @@ function Manual({billing,day:initial,rows,hours,save,connected,dialog}){
   const [service,setService]=useState(services[0]),[channel,setChannel]=useState('Phone');
   const [customer,setCustomer]=useState({});
   const duration=durationFor(service,hours),limit=offsetDay(shopDate(),180);
-  const times=day&&day>=shopDate()&&day<=limit?slots(day,service).filter(h=>canBook(slotStart(day,h),rows,hours,'',duration,day)):[];
+  const times=day&&day>=shopDate()&&day<=limit?slots(day,service,Date.now(),true).filter(h=>canBook(slotStart(day,h),rows,hours,'',duration,day)):[];
   const free=noDeposit(service),start=hour!==null&&day?slotStart(day,hour):null;
+  const immediate=needsSheetNow(service,start);
   const [selectedKey,setKey]=useState('');
   const account=!free&&billingContact(billing,customer);
   const bill=account?.active && account.key===selectedKey;
@@ -81,18 +82,18 @@ function Manual({billing,day:initial,rows,hours,save,connected,dialog}){
   if(!connected)return <p>Reconnect Google Calendar on the dashboard before adding an appointment.</p>;
   const summary=start&&<div className="sd-recap"><strong>{service} · {channel}</strong>{when(start)} – {timeLabel(start+duration*3600000)}<small>
     {bill?'Shop billing selected. This visit will be confirmed without a deposit.':!free&&Object.hasOwn(customer,'shop-name')?'Verify the billing contact before confirming. Shops pay no tuning deposit.':free?'Confirming adds this visit to the preview calendar. No deposit required.':
-      'Approval holds this time for 24 hours. A deposit or waiver confirms it and starts the usual build sheet and reminder flow.'}
+      'Approval holds this time for up to 24 hours or until the session starts, whichever comes first. A deposit or waiver confirms it.'}
     {' '}Customer emails stay in the preview outbox.</small></div>;
   if(step!=='time')return <>{summary}
     {!times.includes(hour)&&<p role="alert">This time is no longer available. <button onClick={()=>setStep('time')}>Change time</button></p>}
     {step==='sheet'?<BuildSheet manual bill={bill} customer={customer} service={service} timeframe={when(start)}
       pause={()=>setStep('details')} send={form=>create(Object.fromEntries(form))}/>:
-    <Details manual bill={bill} billingOption={!free&&!account?.active?<p className="bp-instructions">Enter an active billing contact’s shop name and email. If needed, add or resume the verified contact in Shop billing first.</p>:account?.active&&<label className="build-check">
+    <Details manual immediate={immediate} bill={bill} billingOption={!free&&!account?.active?<p className="bp-instructions">Enter an active billing contact’s shop name and email. If needed, add or resume the verified contact in Shop billing first.</p>:account?.active&&<label className="build-check">
       <input type="checkbox" required checked={!!bill} onChange={e=>setKey(e.target.checked?account.key:'')}/>
       <span>Bill {account.name} without a deposit<small>Verified request from {account.email}. Invoice separately.</small></span>
     </label>} values={customer} set={editCustomer} remote={service==='Remote dyno tuning'} consultation={free}
       dropOff={service==='Build drop-off'} awd={service==='AWD chassis dyno tuning'} back={()=>setStep('time')}
-      submit={()=>customer.baseFile?setStep('sheet'):create()}/>}
+      submit={()=>customer.baseFile||needsSheetNow(service,start)?setStep('sheet'):create()}/>}
   </>;
   return <form onSubmit={e=>{e.preventDefault();if(times.includes(hour))setStep('details')}}>
     <label>Service<select value={service} onChange={e=>{
@@ -104,7 +105,7 @@ function Manual({billing,day:initial,rows,hours,save,connected,dialog}){
       <label>Appointment date<input required type="date" value={day} min={shopDate()} max={limit} onChange={e=>{setDay(e.target.value);setHour(null)}}/></label>
     </div>
     <strong>Available starts · {sessionLength(duration)}</strong>
-    <p>Monday–Friday, 9 AM–2 PM Eastern.{!free&&' Allow at least 72 hours for tuning.'}</p>
+    <p>Monday–Friday, 9 AM–2 PM Eastern.{!free&&' You can book within 24 hours. For tuning within 48 hours, collect the build sheet now.'}</p>
     {day&&!times.length&&<p role="status">No openings for this service that day. Choose another date or service.</p>}
     <div className="sd-slots">{times.map(h=><button type="button" key={h} aria-pressed={hour===h} onClick={()=>setHour(h)}>{startLabel(h)}</button>)}</div>
     {summary}

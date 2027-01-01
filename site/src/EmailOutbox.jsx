@@ -117,7 +117,10 @@ export default function EmailOutbox({mail,rows,open,run,saving}){
     {filter==='Timing check'?<TimingCheck saving={saving} mark={mark}/>:<section className="sd-panel">
       <header><h2>{filter}</h2><small>{filter==='Shop alerts'?'Gmail · Owner only':'No customer delivery'}</small></header>
       {filter==='Email samples'&&<p>Fictional examples with fixed dates. These samples have no active appointment links. To test a private link, choose Customer previews.</p>}
-      {filter==='Upcoming reminders'&&<p>Missing sheets get a 7-day heads-up and a 72-hour notice. Submitted sheets switch to appointment reminders at 72 hours, 24 hours and 7 AM on the day. Consultations and drop-offs get a 24-hour reminder.</p>}
+      {filter==='Upcoming reminders'&&<>
+        <p>Standard build sheets are due 48 hours before tuning. If the sheet is missing, reminders go out 7 days and 72 hours before the appointment. No extra email goes out at the deadline.</p>
+        <p>Once the sheet is in, appointment reminders take over at 72 hours, 24 hours and 7 AM Eastern on the day. Startup files require the sheet with the request. Consultations and drop-offs get a 24-hour reminder.</p>
+      </>}
       {!entries.length&&<p className="sd-empty">{filter==='Shop alerts'?'New approval requests will appear here.':filter==='Customer previews'?'Start a test booking to see the customer’s first message.':'Confirm a future test appointment to see its reminders.'}</p>}
       {entries.map(m=>{
         const r=records.get(m.id);

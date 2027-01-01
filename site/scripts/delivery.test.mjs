@@ -6,7 +6,8 @@ import {transition,HOUR} from '../server/appointments.mjs';
 import {origin} from '../server/google.mjs';
 import {envelope,messages,sendApproval,testApproval} from '../server/mail.mjs';
 import {validatePortal} from '../server/portal.mjs';
-import {slotStart,when} from '../src/booking-preview.mjs';
+import {remotePolicy,slotStart,when} from '../src/booking-preview.mjs';
+import {durationFor} from '../src/shop-hours.mjs';
 
 const cfg={client_secret:'local-rehearsal-only'};
 const start=slotStart('2027-03-15',10),now=start-216*HOUR;
@@ -103,9 +104,36 @@ test('shop approval confirms even a startup booking without asking for a deposit
     for(const part of await inspect(row,draft)){
       assert.match(part,/No deposit is required/);
       assert.doesNotMatch(part,/\$\d|waiver code/);
-      if(startup)assert.match(part,/base or OE file/);
+      if(startup){
+        assert.match(part,/base or OE file/);
+        assert.doesNotMatch(part,/48 hours/);
+      }else assert.ok(part.includes(when(start-48*HOUR)));
     }
   }
+});
+
+test('remote approvals and confirmations give the policy and both services reserve 90 minutes',async()=>{
+  for(const service of ['Remote tuning','Remote dyno tuning']){
+    const row={...approve(),service,duration:durationFor(service)};
+    const [approval]=messages(row,'approve',now);
+    const [confirmation]=messages({...row,status:'confirmed',payment:'Paid'},'pay',now);
+    for(const draft of [approval,confirmation]){
+      assert.ok(draft.body.includes(remotePolicy));
+      for(const part of await inspect(row,draft))assert.ok(part.includes(service+' · 90 minutes'));
+    }
+    assert.ok(confirmation.body.includes(when(start-48*HOUR)));
+  }
+  assert.ok(!messages(approve(),'approve',now)[0].body.includes(remotePolicy));
+});
+
+test('short-notice approvals show the actual cutoff and confirmations ask for immediate paperwork',async()=>{
+  const row={...approve(),holdUntil:start};
+  const [approval]=messages(row,'approve',start-5*HOUR);
+  assert.ok(approval.body.includes(when(start)));
+  assert.match(approval.body,/up to 24 hours/);
+  const [confirmation,...reminders]=messages({...row,status:'confirmed',payment:'Paid'},'pay',start-5*HOUR);
+  assert.match(confirmation.body,/submit your build sheet now/);
+  assert.deepEqual(reminders,[]);
 });
 
 test('customer reminder copies match Eastern time across both clock changes, including the empty 48-hour window',async()=>{
@@ -123,7 +151,10 @@ test('customer reminder copies match Eastern time across both clock changes, inc
         for(const part of await inspect(row,draft)){
           assert.ok(part.includes('10:00 AM '+zone));
           if(row.sheet||row.consultation)assert.doesNotMatch(part,/submit your build sheet|sheet is due/i);
-          else assert.match(part,/submit your build sheet|sheet is due/i);
+          else{
+            assert.ok(part.includes(when(start-48*HOUR)));
+            assert.doesNotMatch(part,/due now/);
+          }
           if(row.baseFile)assert.match(part,/base or OE file/);
         }
       }

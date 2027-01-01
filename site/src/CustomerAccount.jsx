@@ -8,7 +8,7 @@ import {garage,history,bookingServices,visitOptions} from './account-demo.mjs';
 import {dateLabel,timeLabel} from './shop-demo.mjs';
 import {startLabel,sessionLength,durationFor} from './shop-hours.mjs';
 import {formatDate} from './Preference.jsx';
-import {when,slotStart} from './booking-preview.mjs';
+import {when,slotStart,needsSheetNow} from './booking-preview.mjs';
 import {canIssue,issueAccount,sendAccount,openAccount,closeAccount} from './account-api.mjs';
 import './customer-account.css';
 
@@ -133,12 +133,13 @@ function Archive({item,book,queued}){
 
 function Repeat({initial,record,submit,close}){
   const [car,setCar]=useState(initial),[service,setService]=useState(bookingServices[0]);
-  const choices=useMemo(()=>visitOptions(service,record),[service,record]);
+  const choices=useMemo(()=>visitOptions(service,record).map(d=>({...d,times:d.times.filter(h=>!needsSheetNow(service,slotStart(d.day,h)))})).filter(d=>d.times.length),[service,record]);
   const [date,setDate]=useState(''),[hour,setHour]=useState(''),[mods,setMods]=useState(car.mods);
   const day=choices.find(d=>d.day===date)||choices[0];
   return <section className="ca-panel ca-book">
     <div><p className="ca-tag">New request</p><h2>Book another session</h2>
       <p>We’ve filled in your last setup. Update anything that’s changed. You’ll complete fresh vehicle checks for this visit.</p>
+      <p>For tuning within 48 hours, <a className="inline-action" href="/request-tune">use the full request form</a> to include your build sheet.</p>
       <div className="ca-mini"><ShopPhoto id={car.photo}/></div><Setup car={car}/>
     </div>
     <form onSubmit={e=>{e.preventDefault();if(day.times.includes(Number(hour))&&hour!=='')submit({car,service,mods,start:slotStart(day.day,Number(hour))})}}>

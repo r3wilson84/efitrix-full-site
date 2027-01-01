@@ -1,5 +1,6 @@
 import { quoteLink, requestLink } from './site.mjs';
 import { bookingPages } from './scheduling.mjs';
+import { remotePolicy } from './booking-preview.mjs';
 
 const change='/schedule?visit=change#visit-panel';
 const remoteDyno=requestLink(2).replace('#','&appointment=1#');
@@ -13,14 +14,14 @@ export const topics=[
     item('where-to-start','Should I book a tune or a consultation?',
       'If you’re still choosing parts or chasing a drivability problem, start with a 15-minute consultation. If the combination is settled and you know which session you need, request a tune. For pricing alone, you can ask for a quote without reserving time.',
       'Schedule a consultation',bookingPages.consultation,'help advice unsure'),
-    item('session-length','How long should I plan to be at the shop?',
-      'Set aside four to five hours for a dyno session. A remote tuning session typically takes 90 minutes. We schedule 15 minutes for a consultation and 30 minutes for a planned build drop-off. For engine builds and porting, ask about turnaround before you arrange delivery.',
+    item('session-length','How long should I set aside for my appointment?',
+      'Allow four to five hours for a hub or AWD chassis dyno session at EFItrix. Remote tuning and remote dyno sessions each take 90 minutes. We schedule 15 minutes for consultations and 30 minutes for planned build drop-offs.',
       'Plan a visit','/schedule','duration lead time turnaround'),
     item('appointment-times','When can I schedule an appointment?',
       'Appointments start Monday through Friday between 9 AM and 2 PM Eastern. A session can run past 2 PM. Send us your preferred time and wait for confirmation before arranging travel or a trailer.',
       'Choose a service','/schedule','weekdays hours availability weekend'),
     item('confirmation','Is my appointment confirmed when I request a time?',
-      'We review each request and may suggest a different time. For individual tuning visits, you have 24 hours after approval to pay the deposit or apply a waiver code. We verify shop contacts and bill shops directly without a tuning deposit. Look for a confirmation before heading out.',
+      'We review each request and may suggest a different time. For individual tuning visits, pay or use a waiver code within 24 hours of approval or before tuning, whichever comes first. We verify shop contacts and bill shops directly without a tuning deposit. Look for a confirmation before heading out.',
       'Request a tune','/request-tune','pending hold email'),
     item('trailer','Can I trailer my car in or drop it off early?',
       'Contact us first so we can agree on an arrival time and unloading plan. Tell us if the car runs, how low it sits and whether it can move under its own power. For a build we’ve already discussed, reserve a drop-off time.',
@@ -31,8 +32,10 @@ export const topics=[
       'On the hub dyno, we remove the driven wheels and connect directly to the hubs. On our Mustang MD500 AWD chassis dyno, the tires stay on the rollers. Tell us your drivetrain, transmission and tire sizes so we can check fit before you travel.',
       'Compare the two dynos','/equipment#dynos','2wd 4wd wheel drive'),
     item('remote-session','What’s the difference between remote tuning and remote dyno tuning?',
-      'For remote tuning, we work with you on your calibration and data logs. For a remote dyno session, we coordinate with the operator at your local dyno. Include the location, time zone, operator and logging software so we can agree on a time together.',
+      'For remote tuning, we work with you on your calibration and data logs. For remote dyno tuning, we work with the operator at your local dyno. Tell us the location, time zone, operator and logging software when you book.',
       'Request a remote dyno session',remoteDyno,'distance local shop'),
+    item('remote-revisions','How many remote sessions are included, and when do extra charges apply?',
+      remotePolicy,'Review the remote tuning policy','/shop-policies#remote-tuning','revisions retune repairs changes calibration cost'),
     item('remote-gear','What do I need for remote tuning?',
       'Send us your ECU and software details first so we can check compatibility. Have your current calibration available if you have it, along with recent idle and cruise logs. If the issue only happens in a particular gear or at a certain RPM, tell us where to look.',
       'Request remote tuning',requestLink(2),'datalog logs scanner interface'),
@@ -45,7 +48,7 @@ export const topics=[
   ]},
   {id:'prep',name:'Vehicle prep & files',items:[
     item('build-sheet','When is my build sheet due?',
-      'For a standard tune, use your appointment link to submit the build sheet at least 72 hours before your session. Include your engine, ECU, injectors, fuel system, power adders and goals. If you need a startup file, submit the sheet with your initial request.',
+      'Request tuning online at least 24 hours ahead. For an earlier opening, contact the shop directly. Build sheets are due 48 hours before tuning. If the session is within 48 hours, submit your sheet with the request. If you need a startup file, always submit the sheet with your initial request.',
       'See the prep checklist','/tuning-prep','paperwork deadline'),
     item('startup','My car won’t start on the current tune. Can I get a base file?',
       'Select the startup file option when you request a tune. One $250 deposit covers both the file and session for individual customers. Verified shops pay no tuning deposit. Identify the ECU, complete the build sheet right away and send us the current base or original factory file through your appointment link. Finish the remaining readiness checks after you receive the startup file.',
@@ -68,7 +71,7 @@ export const topics=[
       'Yes. For individual bookings the standard tuning deposit is $100. If you request a startup base file, the total deposit is $250. We credit the amount paid toward your final invoice. Shop bookings, consultations and planned build drop-offs don’t require a tuning deposit.',
       'Choose a tuning session','/request-tune','price cost payment down payment'),
     item('hold','How long will you hold an approved time?',
-      'Individual customers have 24 hours to confirm with a deposit or a waiver code. Shops don’t pay a tuning deposit. If we offer a different time, respond within 24 hours. If a deposit applies, the payment window starts when you accept. An expired hold releases the time for someone else.',
+      'Individual customers have up to 24 hours to confirm with a deposit or a waiver code. Shops don’t pay a tuning deposit. If we offer a different time, respond within 24 hours. If a deposit applies, the payment window starts when you accept. Both windows end no later than your appointment start. An expired hold releases the time for someone else.',
       'View scheduling options','/schedule','coupon discount expired'),
     item('move','How do I reschedule?',
       'Use your appointment link to request a different time. If you already have a confirmed appointment, it stays in place while we review the change. If you can’t find your link, send a change request using the same email address.',

@@ -109,7 +109,7 @@ function Settings({hours,save,launch,remove,saving}) {
   return <section className="sd-panel sd-pad"><h2>Appointment start times</h2>
     <p>{windowLabel}. A session can finish after 2 PM. The calendar checks the entire session for conflicts.</p>
     <h2>Time reserved per service</h2>
-    <p>Dyno time applies to hub, AWD and remote dyno sessions. Changing these lengths affects new times only. Existing bookings keep their original duration.</p>
+    <p>Dyno time covers hub and AWD sessions here. Remote time covers both remote tuning and remote dyno sessions. Changing these lengths affects new times only. Existing bookings keep their original duration.</p>
     <form onSubmit={e=>{e.preventDefault();save({durations:edit,blocked:hours.blocked})}}>
       <div className="sd-lengths">{Object.entries(sessionTypes).map(([key,s])=><label key={key}>{s.name}
         <select value={edit[key]} onChange={e=>setEdit({...edit,[key]:Number(e.target.value)})}>

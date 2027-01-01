@@ -1,6 +1,6 @@
 import { defaults, durationFor, startOptions, isWeekday } from './shop-hours.mjs';
 import { shopDate } from './scheduling.mjs';
-import { slotStart, depositFor, demoCode } from './booking-preview.mjs';
+import { slotStart, depositFor, demoCode, needsSheetNow } from './booking-preview.mjs';
 
 export const statuses = {
   'payment-review':'Review payment',expired:'Hold expired',pending:'Pending review', offered:'Time offered', approved:'Deposit due',
@@ -128,7 +128,7 @@ export function alternatives(day, record, rows, hours, now=Date.now()) {
   const duration=durationFor(record.service,hours);
   for(const hour of startOptions(record.service)){
     const start=slotStart(day,hour);
-    if(start>now+(record.consultation?0:72)*3600000 && start!==record.start && start!==record.booked?.start &&
+    if(start>now && (record.consultation || record.sheet || !needsSheetNow(record.service,start,now)) && start!==record.start && start!==record.booked?.start &&
        canBook(start,rows,hours,record.id,duration)) options.push({day,hour,start,duration});
   }
   return options;

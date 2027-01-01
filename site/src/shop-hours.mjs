@@ -11,7 +11,7 @@ export const sessionTypes = {
   drop: { name:'Build drop-off', duration:0.5, step:0.5 },
 };
 export const category = service => ({
-  'Remote tuning':'remote', 'Tuning consultation':'consultation', 'Build drop-off':'drop'
+  'Remote tuning':'remote', 'Remote dyno tuning':'remote', 'Tuning consultation':'consultation', 'Build drop-off':'drop'
 })[service] || 'dyno';
 export const noDeposit = service => ['consultation','drop'].includes(category(service));
 export const defaults = Object.fromEntries(Object.entries(sessionTypes).map(([key,s])=>[key,s.duration]));

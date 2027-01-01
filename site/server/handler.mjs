@@ -84,10 +84,10 @@ async function schedule(db,owner,input,cfg,portal,api,member,trial=false){
   // Carry blocked dates forward from the former one-length schedule.
   const hours={blocked:owner.hours.blocked,blocks:owner.hours.blocks||[], durations:owner.hours.durations??defaults};
   const state={hours,billing:owner.hours.billing||[],codes:owner.codes,rows:(await db.query('SELECT record FROM shop_appointments ORDER BY updated_at DESC')).rows.map(x=>normalizeSavedFiles(x.record))};
-  const now=Date.now(),row=state.rows.find(r=>r.id===input.id);
+  const row=state.rows.find(r=>r.id===input.id);
   const scoped=!!(portal||member||trial);
   if(member)validateMemberAction(member,row,input);
-  if(portal)validatePortal(portal,row,input,cfg,now);
+  if(portal)validatePortal(portal,row,input,cfg);
   if(action==='download')return json(await getFile(db,row,input,cfg));
   if(action==='portal-link'){
     check(row,'Appointment not found.',404);
@@ -114,9 +114,11 @@ async function schedule(db,owner,input,cfg,portal,api,member,trial=false){
     try{
       client=await calendarClient(owner,cfg);
       if(!trial)await sync(db,client);
-      busy=await client.busy(now);
+      busy=await client.busy(Date.now());
     }catch(e){error=e instanceof Problem?e.message:'Calendar check failed. Reconnect or retry before booking.'}
   }
+  // A short-notice start can pass while Calendar is syncing.
+  const now=Date.now();
   const effective={...state,hours:{...state.hours,busy}};
   if(!write&&api&&action!=='account-read'){
     for(const r of state.rows.filter(r=>(!scoped||row===r)&&(r.checkout||r.refundStatus==='pending')&&
@@ -267,6 +269,8 @@ export async function handler(req,ctx,getPool,raw,stripe={}){
       input={action:'stripe-event',reference:input.data.object.id};
     }
     if(portal)check(typeof input.id==='string'&&!['logout','connect','connect-mail'].includes(input.action),'Invalid request.',403);
+    // Only these owner actions may initiate or approve a short-notice visit.
+    if(['manual','offer','approve'].includes(input.action))check(admin,'Owner sign-in required.',403);
     if(input.action!=='upload')check(body.length<65536,'Submission too large.',413);
     if(trial){
       check(['slots','request'].includes(input.action)&&input.id===undefined&&input.billingKey===undefined,'Booking tests only.',403);

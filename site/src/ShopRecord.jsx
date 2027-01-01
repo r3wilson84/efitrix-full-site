@@ -52,7 +52,7 @@ export default function Record({sample=false,account,stripe,r,rows,hours,page,cl
   const canChoose=canBill && ['pending','approved','offered'].includes(r.status);
   const billingChoice={billingKey:account?.key};
   const available=startOptions(r.service).includes(r.hour) &&
-    canBook(r.start,rows,hours,r.id,r.duration) && r.start>Date.now()+(r.consultation?0:72*3600000);
+    canBook(r.start,rows,hours,r.id,r.duration) && r.start>Date.now();
   const slots=mode==='offer'?alternatives(day,r,rows,hours):[];
   useEffect(()=>{
     const el=dialog.current;
@@ -107,7 +107,7 @@ export default function Record({sample=false,account,stripe,r,rows,hours,page,cl
             {r.holdUntil && ['approved','offered'].includes(r.status) && <p>{r.status==='offered'?'Offer expires':'Deposit due'} · {when(r.holdUntil)}</p>}
             {r.original && <p>Originally requested · {when(r.original)}</p>}
           </div>
-          {r.status==='pending' && !available && <p className="sd-warm">This time is unavailable or too close to the appointment deadline. Offer a different time.</p>}
+          {r.status==='pending' && !available && <p className="sd-warm">This time is unavailable. Offer a different time.</p>}
           {r['shop-name']&&!r.consultation&&!r.payment&&<div className="sd-bill-note">
             <strong>{account?.active?'Approved billing contact':account?'Shop billing paused':'Shop billing not approved'}</strong>
             <small>{r['shop-name']} · {r.email} · {r.phone}</small>

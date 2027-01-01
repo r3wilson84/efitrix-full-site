@@ -24,7 +24,7 @@ test('return visits use shop hours and avoid existing appointments',()=>{
       assert.ok(times.length);
       for(const hour of times){
         const start=slotStart(day,hour);
-        assert.ok(hour>=9&&hour<=14&&start>now+72*3600000);
+        assert.ok(hour>=9&&hour<=14&&start>=now+24*3600000);
         assert.ok(start>=row.start+row.duration*3600000||start+durationFor(service)*3600000<=row.start);
       }
     }

@@ -28,7 +28,7 @@ test('all 24 prep configurations keep distinct checks and the correct fuel and s
       if (startup) {
         assert.match(items.early, /with your appointment request/);
         assert.match(items.later, /After you receive/);
-      } else assert.match(items.sheet, /72 hours/);
+      } else assert.match(items.sheet, /48 hours/);
     }
 });
 

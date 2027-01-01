@@ -27,7 +27,7 @@ test('trial is limited to new requests, even with an owner cookie, and respects 
   assert.equal((await send('request',{service},key)).status,403);
   for(const [i,type] of services.entries()){
     const slot=await send('slots',{service:type},key);
-    assert.equal(slot.body.duration,[5,5,1.5,5,5,.25,.5][i]);
+    assert.equal(slot.body.duration,[5,5,1.5,1.5,5,.25,.5][i]);
     assert.ok(Object.keys(slot.body.times).length>0);
   }
   await prepare(key);

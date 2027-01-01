@@ -80,7 +80,7 @@ test('manual appointment requires a valid source, full session availability and 
   assert.throws(()=>transition(s,manual,now),/unavailable/);
   assert.throws(()=>transition(s,{...manual,channel:'wrong'},now),/how this was booked/);
   assert.throws(()=>transition(s,{...manual,service:'Remote dyno tuning'},now),/remote dyno/);
-  assert.throws(()=>transition(s,{...manual,day:'2027-03-02'},now),/unavailable/);
+  assert.throws(()=>transition(s,{...manual,day:'2027-03-02'},now),/build sheet/i);
   assert.equal(s.rows.length,0);
   const {r}=transition(s,{...manual,day:'2027-03-02',service:'Tuning consultation'},now);
   assert.equal(r.status,'confirmed');

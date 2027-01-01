@@ -4,7 +4,7 @@ import {ShopPhoto} from './ShopGallery.jsx';
 import {BuildSheet} from './RequestTune.jsx';
 import BookingPreview from './BookingPreview.jsx';
 import {dateLabel,timeLabel,stamp} from './shop-demo.mjs';
-import {dueAt,firstDay,when} from './booking-preview.mjs';
+import {dueAt,firstDay,when,slotStart,needsSheetNow} from './booking-preview.mjs';
 import {durationFor,sessionLength,startLabel} from './shop-hours.mjs';
 import {formatDate} from './Preference.jsx';
 import {shop,services,title,ref,active,matches,vehicleList,money,partnerRows,job,fileRows,openings,requestRow} from './partner-demo.mjs';
@@ -45,7 +45,7 @@ function Slots({rows,car,submit,close}){
     const result=[],first=firstDay(service);
     for(let n=0;n<35&&result.length<12;n++){
       const day=new Date(Date.parse(first+'T12:00:00Z')+86400000*n).toISOString().slice(0,10);
-      const times=openings(rows,day,service);
+      const times=openings(rows,day,service).filter(h=>!needsSheetNow(service,slotStart(day,h)));
       if(times.length)result.push({day,times});
     }
     return result;
@@ -84,7 +84,7 @@ function Slots({rows,car,submit,close}){
         <label>Preferred date<select value={day.day} onChange={e=>{select(e.target.value);pick('')}}>{days.map(d=><option key={d.day} value={d.day}>{formatDate(d.day)}</option>)}</select></label>
         <label>Start time · Eastern<select required value={hour} onChange={e=>pick(e.target.value)}><option value="">Choose a time</option>
           {day.times.map(t=><option key={t} value={t}>{startLabel(t)}</option>)}</select></label>
-        <p>{sessionLength(durationFor(service))} · Sample availability. EFItrix reviews each request before confirming a time.</p>
+        <p>{sessionLength(durationFor(service))} · Sample availability. For tuning within 48 hours, <a className="inline-action" href="/request-tune">use the full request form</a> to include your build sheet.</p>
         <ShopTerms/>
         {error&&<p role="alert">{error}</p>}
         <PolicyCheck/>

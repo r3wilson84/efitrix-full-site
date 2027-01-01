@@ -79,6 +79,6 @@ test('both manual and online remote dyno bookings require local operator details
     const info='Sample Dyno, Eastern, Alex, HP Tuners';
     const {r}=transition(state,{...input,customer:{...customer,'remote-dyno':info}},now);
     assert.equal(r['remote-dyno'],info);
-    assert.equal(r.duration,5);
+    assert.equal(r.duration,1.5);
   }
 });

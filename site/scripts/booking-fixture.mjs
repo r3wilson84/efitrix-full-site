@@ -72,7 +72,7 @@ export function fixtures(t,{calendarWrites=false}={}){
     const slots=await send('slots',{service:type},key);
     assert.equal(slots.status,200);
     assert.deepEqual(Object.keys(slots.body).sort(),['duration','times','version']);
-    const {times,version}=slots.body,day=Object.keys(times)[0];
+    const {times,version}=slots.body,day=Object.keys(times)[2]; // Exercise the standard booking flow beyond the immediate-sheet window.
     return {service:type,policyVersion,customer,version,day,hour:times[day][0]};
   }
   return {data,issue,send,prepare,visit:(portal,action,input)=>send(action,input,'',false,ctx,portal)};

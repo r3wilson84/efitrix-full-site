@@ -65,6 +65,12 @@ test('a sample clock never touches saved drafts or sends mail',async()=>{
     const messages=report.items.filter(i=>!i.reason);
     assert.deepEqual(messages.map(m=>(start-m.due)/hour),hours);
     assert.ok(report.items.find(i=>i.label==='48 hours before').reason);
+    if(scenario==='missing'||scenario==='late'){
+      const deadline=start-48*hour;
+      assert.equal(report.items[2].due,deadline);
+      assert.match(report.items[2].reason,/build sheet deadline/);
+      assert.ok(messages.slice(0,2).every(m=>m.body.includes(when(deadline))));
+    }
     assert.ok(messages.every(m=>m.body&&!m.body.includes('http')));
     if(scenario==='late'){
       assert.match(messages[1].subject,/Build sheet needed/);

@@ -1,11 +1,12 @@
 import React, {useEffect, useState} from 'react';
 import Photo from './Photo.jsx';
-import {emailLink,inbox} from './site.mjs';
+import {emailLink,inbox,requestLink} from './site.mjs';
+import {remotePolicy} from './booking-preview.mjs';
 import './policies.css';
 
 const shop = [
   ['deposits', 'Tuning deposits',<>
-    <p>We review every request before we reserve dyno time or a remote session. For individual bookings, once we approve your time you have <strong>24 hours</strong> to pay the deposit or apply a valid waiver code. We credit what you pay toward your final invoice.</p>
+    <p>We review every request before we reserve dyno time or a remote session. For individual bookings, pay the deposit or apply a waiver code within <strong>24 hours</strong> of approval or before tuning starts, whichever comes first. We credit what you pay toward your final invoice.</p>
     <dl className="pl-rates">
       <div><dt>Individual tuning session</dt><dd>$100</dd></div>
       <div><dt>Tuning with a startup base file <small>One deposit covers both the file and the session</small></dt><dd>$250</dd></div>
@@ -15,7 +16,7 @@ const shop = [
     <p>We invoice verified shops directly. No tuning deposit is required. Custom parts have a separate deposit.</p>
   </>],
   ['changes', 'Scheduling & cancellations',<>
-    <p>Appointments start between 9 AM and 2 PM Eastern, Monday through Friday. Wait for confirmation before making the trip. If we offer a different time, you have 24 hours to accept it. For individual tuning bookings, the deposit window starts when you accept. An expired hold releases the time.</p>
+    <p>Appointments start between 9 AM and 2 PM Eastern, Monday through Friday. Request tuning online at least 24 hours ahead. For an earlier opening, contact EFItrix directly. Wait for confirmation before making the trip. Alternate offers expire after 24 hours or when the session starts, whichever comes first. For individual tuning bookings, the deposit window starts when you accept. An expired hold releases the time.</p>
     <h3>Need a different day?</h3>
     <p>Use your appointment link to request a change. We keep your confirmed time while we review it. If you lost your link, use the email you booked with on the <a href="/schedule?visit=change#visit-panel">change request form</a>.</p>
     <aside className="pl-callout"><h3>Dyno cancellations under 24 hours</h3>
@@ -23,10 +24,15 @@ const shop = [
     <p>For earlier cancellations, remote sessions or questions about a refund or transfer, <a href="/contact">contact the shop</a> so we can review your booking.</p>
   </>],
   ['build-sheet', 'Build sheets & startup files',<>
-    <p>For a standard tune, submit your build sheet and readiness checks <strong>at least 72 hours before your session</strong>. Include the ECU, injectors, fuel, engine details and any recent changes.</p>
+    <p>Submit your build sheet and readiness checks <strong>at least 48 hours before your session</strong>. For sessions within 48 hours, submit both with your request. Include your ECU, injectors, fuel, engine details and recent changes.</p>
+    <p>Email reminders are scheduled for 72 and 24 hours before tuning, then 7 AM Eastern on tuning day. You’ll get only the reminders scheduled after you submit your sheet.</p>
     <h3>Need a file to start the car?</h3>
     <p>Complete the build sheet when you request the appointment. Identify your ECU and send the current base or original equipment (OE) file through your private appointment link. Finish the remaining readiness checks after you receive the startup file.</p>
     <p><a href="/tuning-prep">Review the tuning prep checklist →</a></p>
+  </>],
+  ['remote-tuning', 'Remote tuning & revisions',<>
+    <p>{remotePolicy}</p>
+    <p><a href={requestLink(2)}>Request remote tuning →</a></p>
   </>],
   ['dyno-fees', 'Dyno waiver & fees',<>
     <p>One waiver covers both our hub dyno and AWD chassis dyno. Select the setup and vehicle use that apply to your visit. Review the full waiver before testing.</p>
@@ -101,7 +107,7 @@ function Icon({name}){
 const policyShortcuts=[
   ['deposits','wallet','$100 / $250','Tuning deposits'],
   ['changes','time','24 hours','Dyno cancellation cutoff'],
-  ['build-sheet','sheet','72 hours','Standard build sheet deadline']
+  ['build-sheet','sheet','48 hours','Standard build sheet deadline']
 ];
 const privacyShortcuts=[
   ['information','sheet','Your details','What we collect'],
@@ -158,7 +164,7 @@ function Guide({isPrivacy=false}){
           <p>{isPrivacy?'Send your name and appointment date. Leave out passwords, attachments and private links.':'Have your appointment date and vehicle details handy so we can look up the right visit.'}</p>
           <div><a href={emailLink(isPrivacy?'Privacy request':'Shop policy question')}>{inbox.general} ↗</a><a href="tel:+14846331483">484-633-1483</a></div>
         </div>
-        <div className="pl-end"><span>Review draft · December 31, 2026</span><a href="#policy-top">Back to top ↑</a></div>
+        <div className="pl-end"><span>Review draft · {isPrivacy?'December 31, 2026':'January 1, 2027'}</span><a href="#policy-top">Back to top ↑</a></div>
       </div>
     </div>
   </article>;

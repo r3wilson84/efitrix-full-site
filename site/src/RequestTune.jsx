@@ -4,6 +4,7 @@ import { durationFor, needsDynoWaiver, sessionLength } from './shop-hours.mjs';
 import { TUNE_FORM_NAME } from './tune-form.mjs';
 import { emailLink, inbox, tuningOptions, requestLink } from './site.mjs';
 import BookingPreview from './BookingPreview.jsx';
+import {remotePolicy} from './booking-preview.mjs';
 import {inTrial} from './visit.mjs';
 import './request-tune.css';
 
@@ -121,7 +122,7 @@ export function BuildSheet({ newRequest=false, demo=false, manual=false, bill=fa
         <p className="tune-required-note">All fields are required unless marked optional.</p>
         {!customer.baseFile && <fieldset data-step="0" hidden={step!==0}>
           <legend>Vehicle &amp; contact</legend>
-          <p className="tune-helper">We filled in the vehicle, name and email from your appointment. If any are incorrect, <a href="/contact" className="inline-action" target="_blank" rel="noreferrer">contact the shop</a> before submitting.</p>
+          <p className="tune-helper">We filled in your vehicle, name and email. {newRequest||manual?'Use Edit appointment details to make corrections.':<>If anything is incorrect, <a href="/contact" className="inline-action" target="_blank" rel="noreferrer">contact the shop</a> before submitting.</>}</p>
           <div className="tune-fields">
             <Field label="Vehicle year" name="year" defaultValue={customer['year']} readOnly={!!customer.year} type="number" min="1900" max={new Date().getFullYear()+2} inputMode="numeric" />
             <Field label="Make" name="make" defaultValue={customer['make']} readOnly={!!customer.make} placeholder="Chevrolet" />
@@ -198,14 +199,15 @@ export function BuildSheet({ newRequest=false, demo=false, manual=false, bill=fa
             <Check name="oe-sensors">I’ve verified the OE sensors are genuine, with no counterfeit replacements.</Check>
             <Check name="pressure-verified">I’ve checked fuel pressure and confirmed the {pressure.startsWith('Variable') ? 'supply reading' : 'base setting'} entered {readinessFor ? 'above' : 'on the engine step'}.</Check>
           </div>
+          {newRequest&&!manual&&<PolicyCheck/>}
         </fieldset>}
         <div className="tune-send">
           <p>Use fictional details only. {demo?'This example only changes on this page.':'Signed-in tests save on submission.'} Leaving or refreshing this page clears unfinished work.</p>
-          <button type="button" className="tune-text-button" onClick={pause}>{startup ? 'Edit appointment details' : 'Return to appointment'}</button>
+          <button type="button" className="tune-text-button" onClick={pause}>{startup||newRequest||manual ? 'Edit appointment details' : 'Return to appointment'}</button>
           <div className="build-actions">
             {step>first && <button type="button" className="tune-text-button" onClick={()=>jump(step-1)}>← Back</button>}
             <button type="submit" className="tune-submit">
-              {last ? (startup ? (manual ? (bill?'Confirm & bill shop':'Approve & hold time') : 'Submit build & request time') : readinessFor ? 'Submit readiness checks' : 'Submit build sheet') : 'Next · ' + steps[step-first+1]} <span aria-hidden="true">→</span>
+              {last ? (startup||newRequest||manual ? (manual ? (bill?'Confirm & bill shop':'Approve & hold time') : 'Submit build & request time') : readinessFor ? 'Submit readiness checks' : 'Submit build sheet') : 'Next · ' + steps[step-first+1]} <span aria-hidden="true">→</span>
             </button>
           </div>
         </div>
@@ -255,7 +257,7 @@ export default function RequestTune() {
           <div><dt>Tuning with a startup base file</dt><dd>$250 total deposit</dd></div>
           <div><dt>Verified shops &amp; consultations</dt><dd>No tuning deposit</dd></div>
         </dl>
-        <p className="tune-terms">If a deposit is due, you have 24 hours after approval to pay or apply a waiver code. We credit your deposit toward the final invoice.</p>
+        <p className="tune-terms">If a deposit is due, pay or use a waiver code within 24 hours of approval or before tuning, whichever comes first. We credit your deposit toward the final invoice.</p>
         <div className="tune-options" id="tune-choices">{options.map(option=>
           <a className="tune-option" key={option.title} href={bookingUrl(option.id,option.dyno)}>
             <span className="tune-option-top">{option.location}<span>{sessionLength(durationFor(option.title))}</span></span>
@@ -267,7 +269,8 @@ export default function RequestTune() {
           <a href={bookingUrl(3,true)}>In-shop dyno selection →</a>
           <a href="/request-tune?trial=1&service=Build%20drop-off#tune-details">Build drop-off →</a>
         </div>}
-        <p className="tune-terms">Submit your build sheet at least <strong>72 hours before tuning</strong>. Need a startup file? Complete it with your request, then finish the readiness checks after startup.</p>
+        <p className="tune-terms"><strong>Remote tuning</strong> · {remotePolicy}</p>
+        <p className="tune-terms">Request a time at least <strong>24 hours ahead</strong>. Build sheets are due <strong>48 hours before tuning</strong>. Booking within 48 hours or requesting a startup file? Submit the sheet with your request. For startup files, finish the vehicle checks after startup.</p>
         <div className="policy-inline"><a href="/shop-policies#deposits" target="_blank" rel="noreferrer">Deposits &amp; cancellations ↗</a><a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></div>
         <p className="bp-note">Preview only · Use fictional details. Signed-in tests use the private shop calendar. No charges or customer emails.</p>
       </>}

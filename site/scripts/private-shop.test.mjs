@@ -228,7 +228,7 @@ test('a shop can attach an emailed source file before approval but only deliver 
 
 test('all services use weekday starts from 9 through 2, including alternate and rescheduled times',async()=>{
   const expected={'Hub dyno tuning':5,'AWD chassis dyno tuning':5,'Remote tuning':1.5,
-    'Remote dyno tuning':5,'In-shop dyno · Help me choose':5,'Tuning consultation':0.25,'Build drop-off':0.5};
+    'Remote dyno tuning':1.5,'In-shop dyno · Help me choose':5,'Tuning consultation':0.25,'Build drop-off':0.5};
   for(const service of services){
     const s=fresh(),times=availability(s,now,service);
     assert.equal(times[day][0],9);

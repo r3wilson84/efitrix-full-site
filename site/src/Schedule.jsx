@@ -24,7 +24,7 @@ function Icon({name}){
 const byId = Object.fromEntries(appointmentTypes.map(t=>[t.id,t]));
 const visits = [
   ['dyno','In-shop dyno','Hub or AWD chassis dyno','4–5 hr'],
-  ['remote','Remote tuning','From your garage or a local dyno','90 min / 4–5 hr'],
+  ['remote','Remote tuning','From your garage or a local dyno','90 min'],
   ['consultation','Consultation','Talk through a project','15 min'],
   ['drop-off','Build drop-off','Bring in a planned build','30 min']
 ];
@@ -56,11 +56,11 @@ function DynoStart({ remote }) {
         <span>{label}<small>{copy}</small></span>
       </label>)}
     </div>
-    <p className="sc-reserve" aria-live="polite"><Icon name="clock"/>{sessionLength(local?defaults.remote:defaults.dyno)} reserved{!local?' · Typically 4–5 hours':''}</p>
+    <p className="sc-reserve" aria-live="polite"><Icon name="clock"/>{sessionLength(remote?defaults.remote:defaults.dyno)} reserved{!remote?' · Typically 4–5 hours':''}</p>
     <StartLink href={href}/>
-    <p className="sc-after">Standard tuning requires a <strong>$100 deposit</strong>. With a startup base file, the <strong>total deposit is $250</strong>. Pay within 24 hours of approval or apply a waiver code. Verified shops pay no tuning deposit.</p>
+    <p className="sc-after">Standard tuning requires a <strong>$100 deposit</strong>. With a startup base file, the <strong>total deposit is $250</strong>. Pay or apply a waiver code within 24 hours of approval or before tuning, whichever comes first. Verified shops pay no tuning deposit.</p>
     <details className="sc-help"><summary>When is my build sheet due?</summary>
-      <p>Submit it 72 hours before tuning. If you need a startup file, send your build details and existing base or factory file with your request. Finish the readiness checks after startup.</p>
+      <p>Submit it at least 48 hours before tuning. For sessions within 48 hours, submit it with your request. Contact us directly for openings less than 24 hours away. If you need a startup file, submit your sheet with the request, upload your base or factory file and finish the readiness checks after startup.</p>
     </details>
   </>;
 }

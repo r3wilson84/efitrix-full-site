@@ -9,10 +9,10 @@ export function prepGroups({ session, boost, flex, startup }) {
       ['parts', 'List your vehicle, engine, ECU, injectors and modifications. Include part numbers where you have them.'],
       ...(startup ? [
         ['early', 'Submit your build details with your appointment request so we can prepare the startup file.'],
-        ['source', 'Have your current base file or original factory file ready. Follow the instructions in your appointment email to send it to EFItrix.'],
+        ['source', 'Upload your current base or original factory file through your private appointment link.'],
         ['later', 'After you receive the startup file, return to your appointment to complete the readiness checks.'],
       ] : [
-        ['sheet', 'Submit your build sheet through your appointment link at least 72 hours before tuning.'],
+        ['sheet', 'Submit your build sheet at least 48 hours before tuning. If you book on shorter notice, complete it right away.'],
       ]),
     ] },
     { title: 'Vehicle checks', items: [

@@ -3,7 +3,7 @@ import { renderCustomerMail } from '../src/customer-mail.mjs';
 import { normalizeSavedFiles } from '../src/transfer.mjs';
 import { portalLink } from './portal.mjs';
 import { origin, gmailToken } from './google.mjs';
-import { depositFor, dueAt, reminders, slotStart, startupStatus, when } from '../src/booking-preview.mjs';
+import { depositFor, dueAt, reminders, remotePolicy, slotStart, startupStatus, when } from '../src/booking-preview.mjs';
 import { durationFor, isWeekday, noDeposit, sessionLength } from '../src/shop-hours.mjs';
 import { check, HOUR } from './appointments.mjs';
 
@@ -13,7 +13,7 @@ const card=r=>r.service+' · '+sessionLength(r.duration)+'\n'+when(r.start);
 const source='Please upload the current base or OE file from your ECU through your private appointment link so we can prepare your startup file.';
 function confirmation(r,now){
   if(r.consultation)return 'If your plans change, please request another time as soon as you can.';
-  if(!r.sheet)return dueAt(r.start)>now?'Please submit your build sheet by '+when(dueAt(r.start))+' so we can review your setup.':'Please submit your build sheet now so we can review it before your appointment.';
+  if(!r.sheet)return dueAt(r.start)>now?'Please submit your build sheet by '+when(dueAt(r.start))+' (48 hours before your session) so we can review your setup.':'Please submit your build sheet now so we can review it before your appointment.';
   if(r.baseFile&&!r.ready){
     if(!r.received)return 'We have your build sheet. '+source+' Your readiness checks can wait until you receive the startup file.';
     if(!r.delivered)return 'We have your build sheet and source file. We’ll let you know when to complete the vehicle checks.';
@@ -30,6 +30,8 @@ export function messages(r,action,now){
   const startupDeposit=r.baseFile?' One deposit covers both the startup file and the tuning session.':'';
   const link=origin+'/request-tune?visit='+r.id+'#tune-details';
   function customer(subject,copy,slot=r,due=now,kind=action){
+    if(['Remote tuning','Remote dyno tuning'].includes(slot.service)&&
+      ['offer','approve','accept','pay','waive'].includes(kind))copy+='\n\n'+remotePolicy;
     list.push({audience:'customer',kind,due,subject,body:'Hi '+short(r.name)+',\n\n'+copy+'\n\n'+card(slot)+'\n\nView appointment\n'+link+'\n\nEFItrix'});
   }
   switch(action){
@@ -47,18 +49,18 @@ export function messages(r,action,now){
           '\n\nPrivate test request from EFItrix Preview #1. No customer email was sent.'});
       customer(move?'We received your time change request':'We received your appointment request',
         'We’ll review the requested time below and get back to you. It’s pending approval.'+prior+
-        (r.baseFile&&!r.received?' We have your build sheet. '+source:''));
+        (r.baseFile&&!r.received?' We have your build sheet. '+source:!move&&r.sheet?' We have your build sheet and vehicle checks.':''));
       break;
     }
     case 'offer':
       customer('Another time is available','Can you make the time below? Please respond by '+when(r.holdUntil)+'.'+prior+
-        (r.billingOffer?' No tuning deposit is required. If shop billing changes before acceptance, contact us to verify your booking.':amount&&!r.payment&&!r.booked?' After you accept, you’ll have 24 hours to place your $'+amount+' deposit.'+startupDeposit:''));
+        (r.billingOffer?' No tuning deposit is required. If shop billing changes before acceptance, contact us to verify your booking.':amount&&!r.payment&&!r.booked?' After you accept, your $'+amount+' deposit is due within 24 hours or before the session starts, whichever comes first.'+startupDeposit:''));
       break;
     case 'approve': case 'accept': case 'pay': case 'waive':
       if(r.status==='approved'){
         const vehicle=[r.year,r.make,r.model].map(short).join(' ').trim();
-        const hold='We’ve approved your requested time'+(vehicle?' for your '+vehicle:'')+'. We’ll hold it for 24 hours.';
-        const pay='To confirm your appointment, place a $'+amount+' deposit or enter your waiver code by '+when(r.holdUntil)+'.'+startupDeposit+' We credit the deposit toward your final invoice.';
+        const hold='We’ve approved your requested time'+(vehicle?' for your '+vehicle:'')+'. We’ll hold it for up to 24 hours, until '+when(r.holdUntil)+'.';
+        const pay='To confirm your appointment, place a $'+amount+' deposit or enter your waiver code before the hold expires.'+startupDeposit+' We credit the deposit toward your final invoice.';
         customer('Time approved · $'+amount+' deposit due',hold+'\n\n'+pay);
       }else if(r.status==='confirmed'){
         customer('Your EFItrix appointment is confirmed',
@@ -66,7 +68,7 @@ export function messages(r,action,now){
       }
       break;
     case 'decline': case 'expire':
-      customer(action==='expire'?'Your 24-hour hold expired':'Requested time unavailable',
+      customer(action==='expire'?'Your appointment hold expired':'Requested time unavailable',
         (action==='expire'?'The hold has expired.':'We couldn’t accommodate your requested time.')+
         (r.status==='confirmed'?' Your original booking below is still confirmed.':' Please request a different time.'));
       break;
@@ -163,8 +165,8 @@ function timingExample({day,scenario}){
   }
   // Exercise the actual reminder generator at each deadline, plus the
   // intentionally empty 48-hour window. No sample touches stored records.
-  const slots=[['7 days before',start-168*HOUR],['72 hours before',dueAt(start)],
-    ['48 hours before',start-48*HOUR],['24 hours before',start-24*HOUR],['Appointment day',slotStart(day,7)]];
+  const slots=[['7 days before',start-168*HOUR],['72 hours before',start-72*HOUR],
+    ['48 hours before',dueAt(start)],['24 hours before',start-24*HOUR],['Appointment day',slotStart(day,7)]];
   const items=slots.map(([label,due])=>{
     const row={...visit};
     if(['submitted','waiting','checks','cancelled','moved'].includes(scenario)||
@@ -174,6 +176,8 @@ function timingExample({day,scenario}){
       if(scenario==='moved')row.start=start+2*HOUR;
     }
     const result=evaluateDraft(row,{kind:'reminder',due,body:card(visit)},due);
+    if(due===dueAt(start)&&result.reason&&!row.consultation&&!row.baseFile&&row.status==='confirmed'&&row.start===start)
+      result.reason='Standard build sheet deadline · No additional reminder';
     return {...result,label};
   });
   return {mode:'sample',start,service,items};

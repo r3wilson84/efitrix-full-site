@@ -175,7 +175,7 @@ test('member submits a new pending request against calendar availability without
   const auth=await login(shop);
   const service='Remote tuning';
   const {body:{times,version}}=await post('slots',{service},auth);
-  const day=Object.keys(times)[0];
+  const day=Object.keys(times)[2]; // Regular booking beyond the immediate-sheet window.
   const customer={...car,'shop-name':shop,modifications:'Example setup','power-estimate':'510'};
   const request={service,version,customer,day,hour:times[day][0],policyVersion};
   const saved=await post('request',request,auth);

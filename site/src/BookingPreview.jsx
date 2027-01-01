@@ -10,7 +10,7 @@ import CustomerPortal from './CustomerPortal.jsx';
 import { sampleVisit,tryAction } from './customer-portal.mjs';
 import { tuningOptions } from './site.mjs';
 import { Preference, formatDate } from './Preference.jsx';
-import { firstDay, slots, requestDeposit, depositFor, slotStart, when, dueAt,  reminders, startupStatus } from './booking-preview.mjs';
+import { firstDay, slots, requestDeposit, depositFor, slotStart, when, dueAt, reminders, startupStatus, remotePolicy, needsSheetNow } from './booking-preview.mjs';
 import { timeLabel } from './shop-demo.mjs';
 import { durationFor, sessionLength, startLabel, windowLabel } from './shop-hours.mjs';
 import './booking-preview.css';
@@ -23,7 +23,8 @@ const sample = {
   'power-estimate':'650', 'remote-dyno':'Example Dyno, Eastern time, Sam, HP Tuners'
 };
 
-export function Details({ manual=false, bill=false, billingOption, values, set, back, submit, remote, consultation, dropOff, awd, profile }) {
+export function Details({ manual=false, immediate=false, bill=false, billingOption, values, set, back, submit, remote, consultation, dropOff, awd, profile }) {
+  const collectSheet=values.baseFile || immediate;
   const {shop:shopBooking,label:depositLabel,amount:depositAmount} = requestDeposit(values);
   function toggleShop(enabled) {
     const next = {...values};
@@ -105,15 +106,16 @@ export function Details({ manual=false, bill=false, billingOption, values, set, 
         </div></>}
       </div>
       <div className="bp-price tune-wide" role="status" aria-atomic="true">
-        <div><b>{depositLabel}</b><small>{shopBooking?'We verify the shop contact and invoice the shop directly.':'Due within 24 hours of approval. Credited toward the final invoice.'}</small></div>
+        <div><b>{depositLabel}</b><small>{shopBooking?'We verify the shop contact and invoice the shop directly.':'Due within 24 hours of approval or before tuning, whichever comes first. Credited toward the final invoice.'}</small></div>
         <strong>{shopBooking?'No tuning deposit':'$'+depositAmount+' deposit'}</strong>
       </div></>}
       {field('Additional comments (optional)','comments',{rows:2,required:false},true)}
     </div>
-    {!manual&&!values.baseFile&&<PolicyCheck/>}
-    {!manual&&values.baseFile&&<div className="policy-inline"><a href="/shop-policies#deposits" target="_blank" rel="noreferrer">Deposits &amp; cancellations ↗</a><a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></div>}
+    {immediate&&!values.baseFile&&<p className="bp-instructions">This session is within 48 hours. Complete the build sheet and readiness checks now to continue.</p>}
+    {!manual&&!collectSheet&&<PolicyCheck/>}
+    {!manual&&collectSheet&&<div className="policy-inline"><a href="/shop-policies#deposits" target="_blank" rel="noreferrer">Deposits &amp; cancellations ↗</a><a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></div>}
     <div className="bp-actions"><button type="button" className="tune-text-button" onClick={back}>Change time</button>
-      <button className="tune-submit" type="submit" disabled={manual&&shopBooking&&!consultation&&!bill}>{values.baseFile ? 'Continue to build sheet' : manual ? (bill?'Confirm & bill shop':consultation ? 'Confirm appointment' : 'Approve & hold time') : 'Request appointment'} →</button></div>
+      <button className="tune-submit" type="submit" disabled={manual&&shopBooking&&!consultation&&!bill}>{collectSheet ? 'Continue to build sheet' : manual ? (bill?'Confirm & bill shop':consultation ? 'Confirm appointment' : 'Approve & hold time') : 'Request appointment'} →</button></div>
   </form>;
 }
 
@@ -169,11 +171,12 @@ function Summary({ choosing, customer, start, service, duration, deposit, consul
       {!consultation && <>
         {customer.baseFile && <><dt>Startup base file</dt><dd>{startup}<small>{[customer['ecu-type'],customer.ecu].filter(Boolean).join(' · ') || 'ECU details required'}</small></dd></>}
         <dt>{choosing?'Tuning deposits':'Deposit'}</dt><dd>{deposit || (rate.shop?'No tuning deposit':choosing?'$100 standard · $250 with a startup file':'$'+rate.amount+' · '+rate.label)}
-          {!deposit && <small>{rate.shop?'We’ll verify your shop contact before approval.':choosing?'Verified shops pay no tuning deposit.':'Pay within 24 hours of approval or apply a waiver code. Your deposit goes toward your final invoice.'}</small>}
+          {!deposit && <small>{rate.shop?'We’ll verify your shop contact before approval.':choosing?'Verified shops pay no tuning deposit.':'Pay or apply a waiver code within 24 hours of approval or before tuning, whichever comes first.'}</small>}
         </dd>
-        <dt>Build sheet</dt><dd>{sheet ? 'Submitted' : choosing ? 'Due 72 hours before tuning, or with your request for a startup file' : customer.baseFile ? 'Required with your request' : <>{draft && 'In progress · '}{start ? (alternate ? 'If accepted, due ' : 'Due ')+when(dueAt(start)) : 'Due 72 hours before tuning'}</>}</dd>
+        <dt>Build sheet</dt><dd>{sheet ? 'Submitted' : customer.baseFile || needsSheetNow(service,start) ? 'Required with your request' : <>{draft && 'In progress · '}{start ? (alternate ? 'If accepted, due ' : 'Due ')+when(dueAt(start)) : 'Due 48 hours before tuning. Submit now for a startup file or short-notice booking.'}</>}</dd>
       </>}
     </dl>
+    {service?.startsWith('Remote') && <p className="bp-hint">{remotePolicy}</p>}
     {booked && <Timeline key={booked.start + '-' + !!sheet} start={booked.start} complete={!!sheet} consultation={consultation} startup={startup}/>}
   </aside>;
 }
@@ -284,7 +287,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
     if(privateTest)change('request',{customer,day,hour,service:label,sheet:build,policyVersion});
     else{setSampleSheet(build);setDraft(false);go('pending')}
   }
-  const pick=d=>privateTest?(times[d]||[]):(account?.slots?account.slots(d,label):slots(d,label)).filter(h=>!r||['declined','expired'].includes(r.status)||(slotStart(d,h)!==r.start&&slotStart(d,h)!==r.booked?.start));
+  const pick=d=>privateTest?(times[d]||[]):(account?.slots?account.slots(d,label):slots(d,label)).filter(h=>!r||['declined','expired'].includes(r.status)||(slotStart(d,h)!==r.start&&slotStart(d,h)!==r.booked?.start&&(r.sheet||!needsSheetNow(label,slotStart(d,h)))));
   const button=(title,fn,secondary=false,disabled=false)=><button type="button" disabled={waiting||disabled} className={secondary?'bp-outline':'tune-submit'} onClick={fn}>{title}</button>;
   const view=()=>{setDay(r.day);setHour(r.hour);go(r.status)};
   const openSheet=()=>{setDraft(true);go('build')};
@@ -313,6 +316,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
         {page==='time'&&<>
           <div className="bp-row"><h2>{privateTest?'Shop availability':'Sample availability'}</h2><span>Eastern time</span></div>
           <div className="bp-window"><strong>{sessionLength(duration)} reserved</strong><span>Start times · {windowLabel}</span></div>
+          {!consultation&&<p className="bp-hint">Request a time at least 24 hours ahead. {r&&!sheet?'Submit your sheet before moving a visit into the next 48 hours.':'For tuning within 48 hours, submit your build sheet with the request.'}</p>}
           <Preference key={Object.keys(times)[0]} date={day} available={d=>pick(d).length>0} select={d=>{setDay(d);setHour(null)}}/>
           <p aria-live="polite"><strong>{formatDate(day)}</strong></p>
           <div className="bp-slots">{pick(day).map(h=><button key={h} type="button" aria-pressed={h===hour} onClick={()=>setHour(h)}>{startLabel(h)}</button>)}</div>
@@ -321,8 +325,8 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
           <div className="bp-actions">{button(r?'Request new time':'Continue to details →',()=>r?change('reschedule',{day,hour}):go('details'),false,!pick(day).includes(hour))}
             {r&&button('Go back',view,true)}{privateTest&&button('Refresh times',different,true)}</div>
         </>}
-        {page==='details'&&<Details values={customer} profile={member?.profile} set={setCustomer} remote={label==='Remote dyno tuning'} dropOff={label==='Build drop-off'} consultation={consultation} awd={service===tuningOptions[1]}
-          back={()=>go('time')} submit={version=>customer.baseFile?openSheet():request(version)}/>}
+        {page==='details'&&<Details values={customer} immediate={needsSheetNow(label,start)} profile={member?.profile} set={setCustomer} remote={label==='Remote dyno tuning'} dropOff={label==='Build drop-off'} consultation={consultation} awd={service===tuningOptions[1]}
+          back={()=>go('time')} submit={version=>customer.baseFile||needsSheetNow(label,start)?openSheet():request(version)}/>}
         {page==='pending'&&<>
           <h2>Thanks, {customer.name.split(' ')[0]}.</h2>
           <p>{inPortal?'Check back here for an update.':privateTest?'Your request is awaiting shop approval. Use Return to shop to review it.':'This is a sample request only. No appointment was made.'}</p>
@@ -341,7 +345,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
     </div>}
     </>}
     {draft&&!sheet&&<div hidden={page!=='build'}>
-      <BuildSheet key={revision} demo={demo} customer={customer} service={label} timeframe={when(start)} pause={()=>r?view():go('details')}
+      <BuildSheet key={revision+'-'+!!customer.baseFile} demo={demo} customer={customer} service={label} timeframe={when(start)} pause={()=>r?view():go('details')}
         newRequest={!r} send={(data,version)=>r?change('sheet',{sheet:Object.fromEntries(data)}):request(version,Object.fromEntries(data))}/>
     </div>}
     {r?.status==='confirmed'&&r.delivered&&!r.ready&&<div hidden={page!=='checks'}>

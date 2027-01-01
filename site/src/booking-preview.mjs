@@ -1,6 +1,7 @@
 import { startOptions, isWeekday, noDeposit } from './shop-hours.mjs';
 import { shopDate } from './scheduling.mjs';
 
+export const remotePolicy = 'Each remote session lasts 90 minutes. If EFItrix determines that more time is needed, your tune includes up to three sessions total at no extra charge. Repairs or setup changes that require repeated rescheduling or recalibration may cost extra.';
 export const demoCode = 'DEMO100';
 export const acceptsCode = input => input.trim().toUpperCase() === demoCode;
 export const depositFor = ({baseFile}, consultation = false) => consultation ? 0 : baseFile ? 250 : 100;
@@ -45,10 +46,12 @@ export function when(time) {
   });
 }
 
-export function slots(day, service, now = Date.now()) {
+export function slots(day, service, now = Date.now(), allowShortNotice = false) {
   if (!isWeekday(day)) return [];
-  const after=now+(noDeposit(service) ? 0 : 72*hour);
-  return startOptions(service).filter(h=>slotStart(day,h)>after);
+  return startOptions(service).filter(h=>{
+    const start=slotStart(day,h);
+    return start>now && (allowShortNotice || noDeposit(service) || start>=now+24*hour);
+  });
 }
 
 export function firstDay(service, now = Date.now()) {
@@ -66,20 +69,21 @@ export function startupStatus(sheet, received, delivered, ready) {
   return ready ? 'Readiness submitted' : 'Ready for vehicle checks';
 }
 
-export const dueAt = start => start - 72 * hour;
+export const dueAt = start => start - 48 * hour;
+export const needsSheetNow = (service,start,now=Date.now()) => Number.isFinite(start) && !noDeposit(service) && dueAt(start)<=now;
 // Evaluate submission status at each send time. There is one 72-hour slot,
 // shared by the paperwork notice and appointment reminder. Never catch up
 // on expired slots when a sheet arrives late.
 export function reminders(start, completed, now = Date.now(), consultation = false, startup = '') {
   const date = when(start);
   const confirmation = [
-    { label:'72 hours before', time:dueAt(start), copy:'Thanks for sending your build sheet. Your EFItrix appointment is coming up on '+date+'.' },
+    { label:'72 hours before', time:start-72*hour, copy:'Thanks for sending your build sheet. Your EFItrix appointment is coming up on '+date+'.' },
     { label:'24 hours before', time:start-24*hour, copy:'Your appointment is tomorrow, '+date+'. Please review your preparation instructions.' },
     { label:'Appointment day', time:slotStart(shopDate(new Date(start)),7), copy:'We’ll see you today for your EFItrix appointment at '+date+'.' }
   ];
   const paperwork = [
     { label:'7 days before', time:start-168*hour, copy:'Please submit your build sheet by '+when(dueAt(start))+' so we can review your setup.' },
-    { label:'72 hours before', time:dueAt(start), copy:'Your build sheet is due now. Please submit it or contact us if you need help.' }
+    { label:'72 hours before', time:start-72*hour, copy:'Your build sheet is due by '+when(dueAt(start))+'. Please submit it or contact us if you need help.' }
   ];
   // Keep one email per reminder window. A submitted startup build never
   // triggers another build-sheet request, even while the file is pending.

@@ -2,7 +2,7 @@ import { policyVersion } from '../src/shop-policy.mjs';
 import { specimen,canSimulate,edition,templateHash,pages,setups,uses,setupFor,validInk,matchesSigner,reviewText,consentText } from '../src/waiver.mjs';
 import { randomUUID } from 'node:crypto';
 import { shopDate } from '../src/scheduling.mjs';
-import { slotStart, when } from '../src/booking-preview.mjs';
+import { needsSheetNow, slots, slotStart, when } from '../src/booking-preview.mjs';
 import { singleAddress } from '../src/fuel-request.mjs';
 import { normalizeSavedFiles } from '../src/transfer.mjs';
 import { billingContact, canBook, offsetDay, conflicts } from '../src/shop-demo.mjs';
@@ -71,12 +71,20 @@ export function customerRow(input){
     ecu:c.ecu||'', 'ecu-type':c['ecu-type']||'',hp:c['power-estimate']||'',mods:c.modifications,comments:c.comments||'','remote-dyno':c['remote-dyno']||'',
     baseFile:!!baseFile,sheet,source:'',received:false,delivered:false,notes:'',status:'pending',log:[]};
 }
+function collectDueSheet(r,input,now){
+  // Startup details were collected by customerRow. Vehicle checks must wait
+  // for the startup file. A standard short-notice visit needs both now.
+  if(r.sheet||!needsSheetNow(r.service,r.start,now))return;
+  check(input.sheet,'Complete the build sheet and vehicle checks for this appointment.');
+  r.sheet=build(input.sheet,true);
+  r.ready=true;
+}
 export function getSlot(input,now,service,hours,rows,id,lead=true,duration=durationFor(service,hours)){
   const {day,hour}=input;
   check(validDay(day) && startOptions(service).includes(hour),'Choose an available start from 9 AM through 2 PM Eastern.');
   const start=slotStart(day,hour);
-  check(isWeekday(day) && day<=offsetDay(shopDate(new Date(now)),180) &&
-    start>now+(lead&&!noDeposit(service)?72:0)*HOUR &&
+  check(day<=offsetDay(shopDate(new Date(now)),180) &&
+    slots(day,service,now,!lead).includes(hour) &&
     canBook(start,rows,hours,id,duration),'That time is unavailable. Refresh and choose another time.',409);
   return {day,hour,start,duration};
 }
@@ -86,15 +94,15 @@ export function availability(state,now,service,movingVisit=null){
   // Keep both exact start times off the list, as transition() does on submit.
   const moving=movingVisit?.service===service&&['confirmed','pending','offered'].includes(movingVisit.status)
     ? movingVisit : null;
-  const today=shopDate(new Date(now)), starts=startOptions(service);
-  const after=now+(noDeposit(service)?0:72)*HOUR;
+  const today=shopDate(new Date(now));
   for(let i=0;i<=180;i++){
     const d=offsetDay(today,i);
     if(!isWeekday(d) || state.hours.blocked.includes(d))continue;
     const midnight=slotStart(d,0);
-    for(const h of starts){
+    for(const h of slots(d,service,now)){
       const t=midnight+h*HOUR;
-      if(t>after && t!==moving?.start && t!==moving?.booked?.start &&
+      if(movingVisit?.service===service&&!movingVisit.sheet&&needsSheetNow(service,t,now))continue;
+      if(t!==moving?.start && t!==moving?.booked?.start &&
         canBook(t,state.rows,state.hours,moving?.id||'',duration,d)) (result[d]??=[]).push(h);
     }
   }
@@ -109,8 +117,8 @@ function release(r,status){
 }
 export function expire(state,now){
   return state.rows.filter(r=>{
-    if(!['approved','offered'].includes(r.status)||r.holdUntil>now||r.checkout)return false;
-    release(r,'expired'); log(r,'24-hour hold expired',now);return true;
+    if(!['approved','offered'].includes(r.status)||(r.holdUntil>now&&r.start>now)||r.checkout)return false;
+    release(r,'expired'); log(r,'Appointment hold expired',now);return true;
   });
 }
 export function editBlocks(state,input,now=Date.now()){
@@ -221,6 +229,7 @@ export function transition(state,input,now=Date.now()){
   // length may have changed since then. Only new time choices use today's default.
   const slot=(data,lead=true)=>getSlot(data,now,r.service,state.hours,state.rows,r.id,lead,
     data===r ? r.duration : durationFor(r.service,state.hours));
+  const holdDeadline=()=>Math.min(now+24*HOUR,r.start);
   const confirm=()=>{
     if(r.waiver&&r.booked&&r.booked.start!==r.start){
       log(r,'Paper waiver received for '+when(r.booked.start)+'. A new waiver is needed for the new time.',now);
@@ -250,7 +259,8 @@ export function transition(state,input,now=Date.now()){
   switch(action){
     case 'manual': {
       check(['Phone','Text','In person','Other'].includes(input.channel),'Select how this was booked.');
-      Object.assign(r,slot(input),{channel:input.channel});
+      Object.assign(r,slot(input,false),{channel:input.channel});
+      collectDueSheet(r,input,now);
       state.rows.unshift(r);
       log(r,'Entered by shop · '+input.channel,now);
       // The owner has explicitly approved the time. Keep normal deposit, sync and reminder rules.
@@ -260,6 +270,7 @@ export function transition(state,input,now=Date.now()){
     case 'request':
       check(input.policyVersion===policyVersion,'Please review and agree to the current Shop Policies before requesting an appointment.');
       Object.assign(r,slot(input));
+      collectDueSheet(r,input,now);
       r.policyAcknowledgment={version:policyVersion,acceptedAt:now};
       state.rows.unshift(r);
       description='Request received · Shop Policies acknowledged (revision '+policyVersion+')';
@@ -268,27 +279,30 @@ export function transition(state,input,now=Date.now()){
     case 'offer': {
       if(action==='offer')is('pending','offered','confirmed','approved');
       else is('confirmed','offered','declined','expired','pending');
-      const next=slot(input);
+      const next=slot(input,action!=='offer');
       check((['expired','declined'].includes(r.status)||next.start!==r.start) && next.start!==r.booked?.start,'Pick a different time.');
+      check(r.sheet||!needsSheetNow(r.service,next.start,now),'A saved build sheet is required to move this appointment to that time.',409);
       if(r.status==='confirmed')r.booked={day:r.day,hour:r.hour,start:r.start,duration:r.duration};
       delete r.billingOffer;
       if(bill)r.billingOffer=account.key;
       r.original??=r.start;
       Object.assign(r,next);r.status=action==='offer'?'offered':'pending';
-      r.holdUntil=action==='offer'?now+24*HOUR:null;
+      r.holdUntil=action==='offer'?holdDeadline():null;
       description=(action==='offer'?'Offered ':'Requested ')+when(r.start)+(bill?' · Shop billing offered':'');break;
     }
     case 'accept':
     case 'approve':
       is(action==='accept'?'offered':'pending');
-      slot(r,action==='approve');
+      // Review time can put an existing request inside the paperwork window.
+      // Still recheck the original duration, availability and future start.
+      slot(r,false);
       if(bill || (action==='accept' && eligible && r.billingOffer===account.key)){
         delete r.billingOffer;
         onAccount();break;
       }
       delete r.billingOffer;
       if(r.consultation || r.booked || r.payment){confirm();operation='put';description='Time confirmed'}
-      else {r.status='approved';r.holdUntil=now+24*HOUR;description='Approved · deposit due within 24 hours'}
+      else {r.status='approved';r.holdUntil=holdDeadline();description='Approved · deposit due by '+when(r.holdUntil)}
       break;
     case 'bill-shop':
       is('approved');slot(r,false);onAccount();break;
