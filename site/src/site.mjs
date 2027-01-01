@@ -29,6 +29,7 @@ export const titles = {
   '/equipment': 'Hub Dyno, Mustang MD500 AWD & Flow Bench',
   '/new-products': 'Gen 3 Viper ITBs & CNC Valve Covers in Development',
   '/our-work': 'Dyno Builds, Porting & Engine Gallery',
+  '/faq': 'Shop FAQ | Dyno Tuning, Pricing, Prep & Deposits',
   '/about': 'About Ryan Wilson & EFItrix',
   '/contact': 'Contact the Shop in Germansville, PA',
   '/race-fuels/vp': 'VP Racing Fuels | Blend Selection & Quotes',

@@ -248,6 +248,6 @@ export default function RequestTune() {
         <p className="bp-note">Preview only · Use fictional details. Signed-in tests use the private shop calendar. No charges or customer emails.</p>
       </>}
     </section>
-    <section className="tune-contact tune-shell"><div><p className="tune-kicker">QUESTIONS ABOUT YOUR SETUP?</p><h2>Talk to EFItrix</h2></div><div><a href={emailLink('Build sheet question','tuning')}>{inbox.tuning} ↗</a><a href="tel:+14846331483">484-633-1483</a><p>Germansville, Pennsylvania</p></div></section>
+    <section className="tune-contact tune-shell"><div><p className="tune-kicker">QUESTIONS ABOUT YOUR SETUP?</p><h2>Talk to EFItrix</h2></div><div><a href="/faq">Browse the shop FAQ →</a><a href={emailLink('Build sheet question','tuning')}>{inbox.tuning} ↗</a><a href="tel:+14846331483">484-633-1483</a><p>Germansville, Pennsylvania</p></div></section>
   </div>;
 }

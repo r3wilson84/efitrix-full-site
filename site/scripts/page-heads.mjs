@@ -5,6 +5,7 @@ import { titles } from '../src/site.mjs';
 // Use the stable PR alias, not an individual deploy ID or the live domain.
 const origin = new URL(process.env.DEPLOY_PRIME_URL || 'https://deploy-preview-1--efitrix-recovery-preview.netlify.app').origin;
 const images = {
+  stacks: ['shop/itb-stacks.jpg', 'EFItrix Gen 3 Viper velocity stacks and fuel rail'],
   lineup: ['shop/viper-gt500-c7-z06.jpg', 'An orange Shelby GT500 between a black Viper and a blue Corvette Z06 in the EFItrix composite'],
   corvette: ['shop/c6z-lingenfelter.jpg', 'Lingenfelter Corvette Z06 on the hub dyno at EFItrix'],
   viper: ['shop/viper-special.jpg', 'Black special edition Gen 5 Viper with red pinstripes against an edited backdrop'],
@@ -19,6 +20,7 @@ const pages = {
   '/equipment': ['Compare the hub dyno and Mustang MD500 AWD chassis dyno. See how EFItrix uses a SuperFlow SF-600 flow bench and ASNU injector testing.', 'dyno'],
   '/new-products': ['See the Gen 3 Dodge Viper individual throttle body assembly and CNC valve covers from EFItrix. Both prototypes are awaiting testing in 2027.', 'itb'],
   '/our-work': ['Explore a 9.0-liter Dodge Viper, a 700 whp Corvette Z06 and a 1,070 whp F-150. Compare intake porting photos and look inside an LT4 build.', 'viper'],
+  '/faq': ['Find answers about EFItrix tuning prices, dyno selection, remote sessions, build sheets, deposits, shop billing and race fuel pickup.', 'stacks'],
   '/about': ['Meet Ryan Wilson, owner and lead calibrator at EFItrix. A twin-charged car at 17 helped launch a career in tuning and airflow research.', 'dyno'],
   '/contact': ['Contact EFItrix in Germansville, Pennsylvania about tuning, dyno time, engine builds, porting, injector service or race fuel pricing.', 'lineup'],
   '/race-fuels/vp': ['Ask EFItrix about VP Racing Fuels, compare X85 with pump E85 and request pricing and availability for the blend and quantity you need.', 'fuel'],

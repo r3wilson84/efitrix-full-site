@@ -7,7 +7,7 @@ const nav = [
   ['RACE FUELS', [['Fuel Factory', '/fuel-factory'], ['VP', '/race-fuels/vp']]],
   ['Contact', '/contact'],
   ['Tuning', [['Request a Tune', '/request-tune'], ['Schedule an Appointment', '/schedule'], ['Tuning Prep Checklist', '/tuning-prep'],
-    ['Dyno Waiver', '/dyno'], ['Emissions', '/emissions']]],
+    ['Dyno Waiver', '/dyno'], ['Emissions', '/emissions'], ['Shop FAQ', '/faq']]],
 ];
 const logo = '/assets/efitrix-logo.png';
 
@@ -81,7 +81,7 @@ export function SiteFooter() {
       <a className="footer-brand" href="/" aria-label="EFItrix home"><Photo src={logo} logo sizes="178px" lazy /><small>PROFESSIONAL TUNING & AIRFLOW RESEARCH</small></a>
       <div className="footer-links">
         <a href="/services">Services</a><a href="/new-products">New Products</a><a href="/equipment">Equipment</a>
-        <a href="/request-tune">Request a Tune</a><a href="/tuning-prep">Tuning Prep</a><a href="/contact">Contact</a>
+        <a href="/request-tune">Request a Tune</a><a href="/tuning-prep">Tuning Prep</a><a href="/faq">Shop FAQ</a><a href="/contact">Contact</a>
         <a href="https://www.instagram.com/efitrix_tuning" target="_blank" rel="noreferrer">Instagram <span aria-hidden="true">↗</span></a>
       </div>
     </div>

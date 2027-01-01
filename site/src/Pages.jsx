@@ -482,6 +482,7 @@ export function Contact() {
           <Action href="/schedule?visit=change#visit-panel">Reschedule or cancel</Action>
           <Action href="/tuning-prep">Tuning prep checklist</Action>
           <Action href="/dyno">Dyno waiver &amp; paperwork</Action>
+            <Action href="/faq">Shop FAQ</Action>
         </div>
       </aside>
     </div>

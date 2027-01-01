@@ -75,7 +75,7 @@ test('mail links preserve the inbox, topic and setup prompts', () => {
 });
 
 test('customer links resolve to known paths and named page sections', () => {
-  const pages = ['Home', 'SiteLayout', 'RequestTune', 'Schedule', 'Pages', 'RaceFuels', 'FuelSupport', 'ShopGallery', 'main'];
+  const pages = ['Home', 'Faq', 'SiteLayout', 'RequestTune', 'Schedule', 'Pages', 'RaceFuels', 'FuelSupport', 'ShopGallery', 'main'];
   const sources = pages.map(page => read('src/' + page + '.jsx')).join('\n');
   const targets = new Set([...sources.matchAll(/\bid="([^"]+)"/g)].map(match => match[1]));
   // Rows take their id from the first item in each entry.
@@ -120,4 +120,19 @@ test('gallery has all 49 distinct photos, paired Holley views and working waiver
   assert.match(gallery, /Availability depends on the results/);
   assert.match(read('src/Pages.jsx'), /efitrix-dyno-waiver.pdf" download/);
   assert.match(read('src/Pages.jsx'), /efitrix-dyno-waiver.pdf" target="_blank"/);
+});
+
+import { topics, questions, searchFaq } from '../src/faq.mjs';
+test('FAQ answers link to registered routes and have distinct deep links',()=>{
+  const ids=[...topics,...questions].map(t=>t.id);
+  assert.equal(new Set(ids).size,ids.length);
+  for(const q of questions){
+    assert.ok(q.answer && q.label);
+    assert.ok(Object.hasOwn(titles,new URL(q.href,'https://example.com').pathname),q.href);
+  }
+});
+test('FAQ search covers shop terms, fuel, deposits and prep across topics',()=>{
+  for(const [term,id] of [['PO','po-number'],['deposits','deposit'],['E85','race-e85'],['OE file','startup'],['towing','trailer'],['$250','deposit'],['How much is a tune?','tune-cost']])
+    assert.ok(searchFaq(term).some(q=>q.id===id),term);
+  assert.deepEqual(searchFaq('zzzzzzzz'),[]);
 });
