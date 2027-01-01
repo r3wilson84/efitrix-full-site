@@ -9,7 +9,7 @@ const Arrow = ({ diagonal = false }) => <svg aria-hidden="true" width="19" heigh
 const services = [
   ['Hub dyno tuning','Direct-to-hub testing for street cars and high-power builds.',requestLink(0)],
   ['AWD chassis dyno','Tune all four wheels on our Mustang MD500.',requestLink(1)],
-  ['Remote tuning','Review logs and refine your tune with Ryan from your garage.', requestLink(2)],
+  ['Remote tuning','Work with Ryan from your garage or a local dyno.', requestLink(2)],
   ['Porting & airflow','Cylinder heads, intake manifolds and SuperFlow SF-600 testing.', '/services#airflow'],
   ['Engine builds','Plan the rotating assembly, valvetrain and induction together.', '/services#build'],
   ['ECUs & race car wiring','Standalone ECU setup, wiring and diagnostics.', '/services#ecu'],
@@ -46,11 +46,11 @@ export function ProductsSection({ standalone = true }) {
   if (standalone) return <ProductShowcase>{support}</ProductShowcase>;
   return <section id="new-products" className="hp-products" aria-labelledby="products-title">
     <div className="shell">
-      <div className="hp-product-photo"><ShopPhoto id="itb-throttles"/></div>
+      <div className="hp-product-photo"><ShopPhoto id="itb-parts"/></div>
       <div className="hp-product-copy">
         <p className="eyebrow">04 / In development</p>
         <h2 id="products-title">Gen 3 Viper parts</h2>
-        <p>Follow our V10 projects from the first machined parts through testing.</p>
+        <p>See the machined parts, how they fit together and what we plan to test in 2027.</p>
         <a href="/new-products#viper-itb">Individual throttle bodies <Arrow/></a>
         <a href="/new-products#viper-covers">Billet valve covers <Arrow/></a>
         <a href="/new-products#dry-sump">Dry sump oil systems <small>6-stage NA / 7-stage turbo</small><Arrow/></a>
@@ -97,8 +97,8 @@ export default function Home() {
       <section className="section about-section" id="about" aria-labelledby="about-title">
         <div className="shell about-grid">
           <figure className="shop-scene">
-            <ShopPhoto id="camaro-ls3" />
-            <figcaption>1968 Camaro · EFItrix LS3-based 416 CI street/race engine</figcaption>
+            <ShopPhoto id="ctsv-e85" />
+            <figcaption>Cadillac CTS-V · 850 whp on E85 with the factory bottom end</figcaption>
           </figure>
           <div className="about-copy">
             <p className="eyebrow">03 / Behind the calibration</p>

@@ -35,6 +35,7 @@
 .ps .ps-visit:hover,.ps details>summary:hover,.ps .ps-tasks button:hover{background:#ffffff05;text-decoration:none;color:inherit}
 .ps :is(.ps-visit,summary):hover b,.ps .ps-tasks button:hover b{color:#ff9b62}
 .ps :is(.ps-visit,summary)>svg,.ps-tasks button svg{color:#a1aab1}
+.ps :is(.ps-visit,summary)>svg{max-width:100%;justify-self:end}
 .ps .ps-date{text-align:center;line-height:1;display:block}
 .ps-date b{font:700 29px/1 'Barlow Condensed',sans-serif}
 .ps .ps-date small{font-size:12px;letter-spacing:.075em;color:#ff9654;text-transform:uppercase;font-weight:650}
@@ -134,4 +135,13 @@
  .ps .ps-edit label{width:100%}
  .ps .ps-card{padding:15px}
  .ps .ps-vehicle>.shop-shot{width:61px}
+}
+
+.ps .ps-visit .ps-vehicle>span:not(.shop-shot),.ps .ps-time,.ps .ps-visit .ps-chip{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+@media(max-width:600px){
+ .ps .ps-visit{gap:7px 10px;grid-template-columns:32px minmax(0,1fr) 18px}
+ .ps .ps-visit .ps-time{display:flex;flex-wrap:wrap;gap:2px 9px;font-size:14px}
+ .ps .ps-visit .ps-time small{margin-left:0;font-size:14px}
+ .ps .ps-visit>svg{width:17px}
+ .ps .ps-visit .ps-vehicle{grid-area:1/2}
 }

@@ -43,7 +43,7 @@ function Access({partner}){
       </div>
       <div className="ca-login">
         <Icon id="email"/>
-        <h2 ref={heading} tabIndex="-1">{sent?'Check your inbox':'Get your sign-in link'}</h2>
+        <h2 ref={heading} tabIndex="-1">{sent?'Your sample email':'Get your sign-in link'}</h2>
         {sent?<><p role="status">This is a sample email for <strong>{address}</strong>. Nothing was sent.</p>
           <section className="ca-mail">
             <p className="ca-tag">EFItrix · Email preview</p>
@@ -53,12 +53,12 @@ function Access({partner}){
           </section>
           <button className="ca-text" onClick={()=>toggle(false)}>Use a different email</button>
         </>:<>
-          <p>{partner?'Use the billing contact email approved for your shop.':'Use the email address you booked with.'} We’ll send you a link to open your dashboard without a password.</p>
+          <p>{partner?'Use the billing contact email approved for your shop.':'Use the email address you booked with.'} In this preview, you can try the sign-in link right here.</p>
           <form autoComplete="off" onSubmit={e=>{e.preventDefault();toggle(true)}}>
             <label>Email address<input required autoComplete="off" type="email" value={address} maxLength={180} onChange={e=>setAddress(e.target.value)}/></label>
-            <button className="ca-btn">Email me a sign-in link <Icon id="arrow"/></button>
+            <button className="ca-btn">Preview sign-in email <Icon id="arrow"/></button>
           </form>
-          <p className="ca-fine">Preview only · Use the sample address to see the email here. No email will be sent.</p>
+          <p className="ca-fine">Use the sample address above. This demo sends no email.</p>
           <div className="policy-inline"><a href="/privacy#files" target="_blank" rel="noreferrer">Portal access &amp; privacy ↗</a></div>
           <a className="ca-text" href={dashboard}>{partner?'Explore the partner dashboard':'Explore the sample dashboard'} <Icon id="arrow"/></a>
         </>}

@@ -58,7 +58,7 @@ function DynoStart({ remote }) {
     </div>
     <p className="sc-reserve" aria-live="polite"><Icon name="clock"/>{sessionLength(local?defaults.remote:defaults.dyno)} reserved{!local?' · Typically 4–5 hours':''}</p>
     <StartLink href={href}/>
-    <p className="sc-after">Individuals pay $100 after approval, or $250 with a startup file. Waiver codes are accepted. Shops pay no tuning deposit.</p>
+    <p className="sc-after">Standard tuning requires a <strong>$100 deposit</strong>. With a startup base file, the <strong>total deposit is $250</strong>. Pay within 24 hours of approval or apply a waiver code. Verified shops pay no tuning deposit.</p>
     <details className="sc-help"><summary>When is my build sheet due?</summary>
       <p>Submit it 72 hours before tuning. If you need a startup file, send your build details and existing base or factory file with your request. Finish the readiness checks after startup.</p>
     </details>

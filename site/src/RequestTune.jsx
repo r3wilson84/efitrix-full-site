@@ -7,9 +7,9 @@ import BookingPreview from './BookingPreview.jsx';
 import './request-tune.css';
 
 const options = [
-  { value: tuningOptions[0], number: '01', title: tuningOptions[0], detail: 'IN-SHOP / HUB DYNO', text: 'For high-power cars or traction issues. The dyno connects directly to the driven hubs.' },
+  { value: tuningOptions[0], number: '01', title: tuningOptions[0], detail: 'IN-SHOP / HUB DYNO', text: 'We connect the dyno directly to the driven hubs, so tire grip won’t limit the pull.' },
   { value: tuningOptions[1], number: '02', title: tuningOptions[1], detail: 'IN-SHOP / MUSTANG MD500', text: 'For all-wheel-drive cars. We’ll check your drivetrain and tire sizes for the Mustang MD500.' },
-  { value: tuningOptions[2], number: '03', title: tuningOptions[2], detail: 'YOUR VEHICLE / YOUR LOCATION', text: 'Work with us from your location. We’ll check your ECU and logging software first.' },
+  { value: tuningOptions[2], number: '03', title: tuningOptions[2], detail: 'YOUR VEHICLE / YOUR LOCATION', text: 'Tune from your garage or a local dyno. We’ll check your ECU and logging setup first.' },
   { value: tuningOptions[3], number: '04', title: tuningOptions[3], detail: 'START WITH A CONVERSATION', text: 'Tell us what you drive and what you’d like to change. We’ll recommend a tuning option.' },
 ];
 
@@ -242,7 +242,13 @@ export default function RequestTune() {
       {demo || service || visit ? <BookingPreview demo={demo} visit={visit} service={service||''} dyno={dyno} BuildSheet={BuildSheet}/> : <>
         <p className="tune-kicker">EFItrix / Tuning inquiries</p>
         <h1>Request <span>a tune.</span></h1>
-        <p className="tune-lede">Choose a service and request a time. Individual customers pay $100 after approval, or $250 with a startup file. We accept waiver codes. Shops pay no tuning deposit. Standard build sheets are due 72 hours before tuning. For a startup file, send your build details with your request and complete readiness checks later.</p>
+        <p className="tune-lede">Pick a session and request a time. If you’re unsure which dyno fits your car, start with a 15-minute consultation.</p>
+        <dl className="tune-rates" aria-label="Tuning deposits after approval">
+          <div><dt>Standard tuning</dt><dd>$100 deposit</dd></div>
+          <div><dt>Tuning with a startup base file</dt><dd>$250 total deposit</dd></div>
+          <div><dt>Verified shops &amp; consultations</dt><dd>No tuning deposit</dd></div>
+        </dl>
+        <p className="tune-terms">After approval, you have 24 hours to pay or apply a waiver code. We credit your deposit toward your final invoice.</p>
         <div className="tune-options" id="tune-choices">{options.map((option,i)=>
           <a className="tune-option" key={option.value} href={requestLink(i)}>
             <span className="tune-option-top">{option.detail}</span>
@@ -250,6 +256,7 @@ export default function RequestTune() {
             <span className="tune-option-bottom">{i===3 ? 'Request a consultation' : 'Schedule now'} <span aria-hidden="true">→</span></span>
           </a>
         )}</div>
+        <p className="tune-terms">Submit your build sheet at least <strong>72 hours before tuning</strong>. Need a startup file? Complete it with your request, then finish the readiness checks after startup.</p>
         <div className="policy-inline"><a href="/shop-policies#deposits" target="_blank" rel="noreferrer">Deposits &amp; cancellations ↗</a><a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></div>
         <p className="bp-note">Preview only · Use fictional details. Signed-in tests use the private shop calendar. No charges or customer emails.</p>
       </>}

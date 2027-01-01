@@ -7,7 +7,7 @@ const cars = [
   ['viper-special', 'Special edition Gen 5 Viper', 'Black Viper with red pinstripes, a front splitter and a high rear wing', 'Special edition Gen 5 Viper with a high rear wing and red pinstripes. The background was replaced for this image.'],
   ['c6z-lingenfelter', '2008 Lingenfelter Corvette Z06', 'Black C6 Z06 on the hub dyno with its hood and rear hatch open', '700 whp on motor alone. A dedicated fuel system supplies FNOS for the 200-shot nitrous setup.'],
   ['viper-9l', '9.0 L Gen 5 Viper', 'Black Viper connected to the red hub dyno with the hatch raised', 'Built by EFItrix and tuned on the hub dyno with a MoTeC M150.'],
-  ['camaro-ls3', '1968 Camaro', 'Burgundy Camaro with the hood up and the dyno coupled to the rear hub', 'LS3-based stroker on the hub dyno. Retouched shop photo.'],
+  ['camaro-ls3', '1968 Camaro', 'Burgundy Camaro with the hood up and the dyno coupled to the rear hub', 'EFItrix built the LS3-based 416 CI street/race engine in this Camaro. Retouched shop photo.'],
   ['f150-whipple', '2021 Ford F-150', 'White regular-cab F-150 on the hub dyno', '1,070 whp on the stock engine with a Gen 6 Whipple 3.0 L supercharger.'],
   ['viper-hub', 'Gen 5 Viper', 'Gray Viper with a dyno unit in place of the rear wheel', 'A direct connection to the rear hubs lets us test without relying on tire grip.'],
   ['chevy-ss', 'Chevrolet SS', 'Supercharged Chevy SS engine bay with a green drive belt', 'Under the hood of a 1,200 whp Chevy SS.'],
@@ -216,7 +216,7 @@ function WorkLead({ trigger }) {
         <div className="work-intro">
           <p className="work-label">Inside EFItrix</p>
           <h1>Our <em>work</em></h1>
-          <p>From a 9.0-liter Viper on the hub dyno to the final pass inside an LS3 intake, take a closer look at what we do in the shop.</p>
+          <p>See the cars on our hub dyno, compare intake ports before and after machining, and look inside our engine builds.</p>
         </div>
         <div className="work-film" role="group" aria-label="Choose a featured photo">
           {highlights.map((item, i) => <button key={item[0]} type="button"
@@ -439,7 +439,7 @@ export function ProductShowcase({ children }) {
         <div className="parts-head">
           <p className="work-label">EFItrix development</p>
           <h1>New <em>products</em></h1>
-          <p>A throttle for every cylinder. A coil for every plug. And two dry sump systems built around how you make power.</p>
+          <p>Individual throttles, billet valve covers and dry sump systems for naturally aspirated and turbocharged Gen 3 Vipers.</p>
           <div className="parts-status"><i aria-hidden="true"/>Testing planned for 2027</div>
           <small>Availability depends on test results.</small>
         </div>

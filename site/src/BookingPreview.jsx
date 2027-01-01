@@ -9,7 +9,7 @@ import CustomerPortal from './CustomerPortal.jsx';
 import { sampleVisit,tryAction } from './customer-portal.mjs';
 import { tuningOptions, inbox } from './site.mjs';
 import { Preference, formatDate } from './Preference.jsx';
-import { firstDay, slots,  depositFor, slotStart, when, dueAt,  reminders, startupStatus } from './booking-preview.mjs';
+import { firstDay, slots, requestDeposit, depositFor, slotStart, when, dueAt,  reminders, startupStatus } from './booking-preview.mjs';
 import { timeLabel } from './shop-demo.mjs';
 import { durationFor, sessionLength, startLabel, windowLabel } from './shop-hours.mjs';
 import './booking-preview.css';
@@ -23,7 +23,7 @@ const sample = {
 };
 
 export function Details({ manual=false, bill=false, billingOption, values, set, back, submit, remote, consultation, dropOff, awd }) {
-  const shopBooking = Object.hasOwn(values, 'shop-name');
+  const {shop:shopBooking,label:depositLabel,amount:depositAmount} = requestDeposit(values);
   function toggleShop(enabled) {
     const next = {...values};
     if (enabled) next['shop-name'] = '';
@@ -80,17 +80,17 @@ export function Details({ manual=false, bill=false, billingOption, values, set, 
       {!consultation && field('Estimated horsepower','power-estimate',{type:'number',min:1,step:'any'},true)}
       {field(dropOff ? 'Planned work and drop-off arrangements' : consultation ? 'What would you like to discuss?' : 'Briefly describe your modifications','modifications',{rows:2},true)}
       {remote && field('Dyno location, time zone, operator & logging software','remote-dyno',{rows:2},true)}
-      {!consultation && <div className="bp-base tune-wide">
+      {!consultation && <><div className="bp-base tune-wide">
         <label className="build-check">
           <input type="checkbox" checked={!!values.baseFile} onChange={e=>set({
             ...values,baseFile:e.target.checked,ecu:'','ecu-type':''
           })}/>
-          <span>{manual ? 'Customer needs a startup base file.' : 'I need a base file for startup and testing before my tuning session.'}
-            <small>{shopBooking?'Startup files are included in deposit-free shop billing.':'The standard deposit increases from $100 to $250 and goes toward your final invoice.'}</small>
+          <span>{manual ? 'Customer needs a startup base file.' : 'I need a startup base file for testing before my tune.'}
+            <small>{shopBooking?'Verified shops pay no tuning deposit, including for startup files.':'With a startup file, one $250 deposit covers the file and tuning session.'}</small>
           </span>
         </label>
         {values.baseFile && <>
-          <p className="bp-instructions">Complete your build sheet now and send your current base or OE file. We’ll ask for readiness checks after you receive the startup file.</p>
+          <p className="bp-instructions">Complete the build sheet with your request and send us your current tune or original factory file. Finish the readiness checks after startup.</p>
           <div className="bp-ecu">
           <label className="tune-field">
             <span>ECU type</span>
@@ -102,8 +102,11 @@ export function Details({ manual=false, bill=false, billingOption, values, set, 
           </label>
           {field('ECU make & model','ecu',{placeholder:'GM E92, MoTeC M150, Holley Dominator'})}
         </div></>}
-        <div className="bp-price" aria-live="polite">{shopBooking?'Shop billing':'Deposit after approval'} <strong>{shopBooking?'No tuning deposit':'$'+depositFor(values)}</strong></div>
-      </div>}
+      </div>
+      <div className="bp-price tune-wide" role="status" aria-atomic="true">
+        <div><b>{depositLabel}</b><small>{shopBooking?'We verify the shop contact and invoice the shop directly.':'Due within 24 hours of approval. Credited toward the final invoice.'}</small></div>
+        <strong>{shopBooking?'No tuning deposit':'$'+depositAmount+' deposit'}</strong>
+      </div></>}
       {field('Additional comments (optional)','comments',{rows:2,required:false},true)}
     </div>
     {!manual&&!values.baseFile&&<PolicyCheck/>}
@@ -145,13 +148,14 @@ function Timeline({ start, complete, consultation, startup }) {
   </details>;
 }
 
-function Summary({ customer, start, service, duration, deposit, consultation, sheet, draft, review, booked, alternate, startup }) {
+function Summary({ choosing, customer, start, service, duration, deposit, consultation, sheet, draft, review, booked, alternate, startup }) {
+  const rate=requestDeposit(customer);
   return <aside className="bp-summary">
-    <p className="tune-kicker">GOOGLE CALENDAR / PREVIEW</p>
+    <p className="tune-kicker">APPOINTMENT SUMMARY</p>
     <h2>{service}</h2>
     <dl>
       <dt>{alternate ? 'Proposed time' : 'Appointment'}</dt><dd>{start ? when(start) : 'Select a start time'}</dd>
-      <dt>Time reserved</dt><dd>{sessionLength(duration)}{start && <small>Ends at {timeLabel(start+duration*3600000)} Eastern</small>}</dd>
+      <dt>Session length</dt><dd>{sessionLength(duration)}{start && <small>Ends at {timeLabel(start+duration*3600000)} Eastern</small>}</dd>
       {customer.name && <>
         <dt>Customer</dt><dd>{customer.name}<small>{customer.email}<br/>{customer.phone}</small></dd>
         {customer['shop-name'] && <><dt>Shop</dt><dd>{customer['shop-name']}</dd></>}
@@ -165,8 +169,10 @@ function Summary({ customer, start, service, duration, deposit, consultation, sh
       </>}
       {!consultation && <>
         {customer.baseFile && <><dt>Startup base file</dt><dd>{startup}<small>{[customer['ecu-type'],customer.ecu].filter(Boolean).join(' · ') || 'ECU details required'}</small></dd></>}
-        <dt>Deposit</dt><dd>{deposit || (customer['shop-name']?'No tuning deposit':'$'+depositFor(customer)+' after approval')}{!deposit && <small>{customer['shop-name']?'We’ll verify your shop contact before approval.':'Applied to your final invoice. 24-hour hold · Waiver codes accepted.'}</small>}</dd>
-        <dt>Build sheet</dt><dd>{sheet ? 'Submitted' : customer.baseFile ? 'Required with your request' : <>{draft && 'In progress · '}{start ? (alternate ? 'If accepted, due ' : 'Due ')+when(dueAt(start)) : 'Due 72 hours before tuning'}</>}</dd>
+        <dt>{choosing?'Tuning deposits':'Deposit'}</dt><dd>{deposit || (rate.shop?'No tuning deposit':choosing?'$100 standard · $250 with a startup file':'$'+rate.amount+' · '+rate.label)}
+          {!deposit && <small>{rate.shop?'We’ll verify your shop contact before approval.':choosing?'Verified shops pay no tuning deposit.':'Pay within 24 hours of approval or apply a waiver code. Your deposit goes toward your final invoice.'}</small>}
+        </dd>
+        <dt>Build sheet</dt><dd>{sheet ? 'Submitted' : choosing ? 'Due 72 hours before tuning, or with your request for a startup file' : customer.baseFile ? 'Required with your request' : <>{draft && 'In progress · '}{start ? (alternate ? 'If accepted, due ' : 'Due ')+when(dueAt(start)) : 'Due 72 hours before tuning'}</>}</dd>
       </>}
     </dl>
     {booked && <Timeline key={booked.start + '-' + !!sheet} start={booked.start} complete={!!sheet} consultation={consultation} startup={startup}/>}
@@ -310,7 +316,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
           <div className="policy-inline"><a href="/shop-policies#changes" target="_blank" rel="noreferrer">Review the cancellation policy ↗</a></div>
           <div className="bp-actions">{button('Keep appointment',view)}{button('Confirm cancellation',()=>change('cancel'),true)}</div></>}
       </div>
-      <Summary duration={duration} customer={customer} start={start} service={label} deposit={r?.payment||(r?.billingOffer?'Shop billing offered':r?.status==='approved'?'$'+depositFor(customer)+' due':undefined)} consultation={consultation}
+      <Summary choosing={page==='time'&&!r&&!Object.keys(customer).length} duration={duration} customer={customer} start={start} service={label} deposit={r?.payment||(r?.billingOffer?'Shop billing offered':r?.status==='approved'?'$'+depositFor(customer)+' due':undefined)} consultation={consultation}
         sheet={sheet} draft={draft} booked={page==='confirmed'?r:null} alternate={page==='offered'} startup={startup} review={!!r}/>
     </div>}
     {demo&&formPage&&<div className="cp-fast">

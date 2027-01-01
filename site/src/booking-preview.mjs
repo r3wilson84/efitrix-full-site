@@ -5,6 +5,13 @@ export const demoCode = 'DEMO100';
 export const acceptsCode = input => input.trim().toUpperCase() === demoCode;
 export const depositFor = ({baseFile}, consultation = false) => consultation ? 0 : baseFile ? 250 : 100;
 
+// A blank shop name means the customer just checked the shop option.
+// This is display-only. Approval and billing eligibility stay on the server.
+export function requestDeposit(customer) {
+  if (Object.hasOwn(customer,'shop-name')) return {shop:true,label:'Shop billing',amount:0};
+  return {shop:false,label:customer.baseFile?'Tuning with startup file':'Standard tuning',amount:depositFor(customer)};
+}
+
 // An offer must be available and distinct from both the request and any
 // existing confirmed appointment. All three use Eastern shop time.
 export function availableSlots(day, service, booked, requested, now = Date.now()) {

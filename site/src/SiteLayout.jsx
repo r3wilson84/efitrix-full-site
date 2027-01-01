@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { quoteLink } from './site.mjs';
 import Photo from './Photo.jsx';
 
 const nav = [
@@ -81,12 +82,30 @@ export function SiteHeader({ path }) {
 export function SiteFooter() {
   return <footer className="site-footer">
     <div className="shell footer-main">
-      <a className="footer-brand" href="/" aria-label="EFItrix home"><Photo src={logo} logo sizes="178px" lazy /><small>PROFESSIONAL TUNING & AIRFLOW RESEARCH</small></a>
-      <div className="footer-links">
-        <a href="/services">Services</a><a href="/new-products">New Products</a><a href="/equipment">Equipment</a>
-        <a href="/request-tune">Request a Tune</a><a href="/tuning-prep">Tuning Prep</a><a href="/customer-portal">Customer Portal</a><a href="/faq">Shop FAQ</a><a href="/contact">Contact</a>
+      <div className="foot-identity">
+        <a className="footer-brand" href="/" aria-label="EFItrix home"><Photo src={logo} logo sizes="178px" lazy /></a>
+        <p>Germansville, Pennsylvania</p>
+        <a className="foot-phone" href="tel:+14846331483">484-633-1483</a>
         <a href="https://www.instagram.com/efitrix_tuning" target="_blank" rel="noreferrer">Instagram <span aria-hidden="true">↗</span></a>
       </div>
+      <nav aria-label="Explore the shop">
+        <h2>Explore</h2>
+        <a href="/services">Services</a><a href="/our-work">Our Work</a><a href="/equipment">Equipment</a>
+        <a href="/new-products">New Products</a><a href="/about">About EFItrix</a>
+      </nav>
+      <nav aria-label="Plan an appointment">
+        <h2>Appointments</h2>
+        <a href="/request-tune">Request a Tune</a><a href={quoteLink()}>Request a Quote</a><a href="/schedule">Schedule a Visit</a>
+        <a href="/customer-portal">Customer Portal</a><a href="/contact">Contact</a>
+      </nav>
+      <nav aria-label="Shop resources">
+        <h2>Resources</h2>
+        <a href="/tuning-prep">Tuning Prep</a><a href="/dyno">Dyno Waiver</a><a href="/emissions">Emissions</a>
+        <a href="/faq">Shop FAQ</a><a href="/contact#fuels" onClick={()=>{
+          const panel=document.querySelector('.reach details#fuels');
+          if(panel) panel.open=true;
+        }}>Race Fuel Availability</a>
+      </nav>
     </div>
     <div className="shell footer-bottom"><span>© {new Date().getFullYear()} EFItrix. All rights reserved.</span><nav className="policy-links" aria-label="Policies"><a href="/shop-policies">Shop Policies</a><a href="/privacy">Privacy Policy</a></nav><span>PRECISION / DATA / PERFORMANCE</span></div>
   </footer>;

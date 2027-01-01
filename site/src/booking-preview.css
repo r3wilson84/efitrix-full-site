@@ -72,8 +72,11 @@
 .bp-base .build-check { border:0; font-weight:500 }
 .bp-base .build-check small { font-size:14px; margin-top:6px }
 .bp-ecu { display:grid; grid-template-columns: minmax(0,2fr) minmax(0,3fr); gap:14px; padding:6px 14px 18px }
-.bp-price { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:10px 14px; background:#252c30 }
-.bp-price strong { color:#ffa16a; font-size:19px }
+.bp-price { display:flex; justify-content:space-between; align-items:center; gap:8px 16px; padding:16px; background:#20272b; border-left:3px solid var(--orange); flex-wrap:wrap }
+.bp-price>div { flex:1 1 218px }
+.bp-price small { display:block; color:#c6cfd3; line-height:1.45; font:400 14px/1.45 Barlow,Arial,sans-serif; margin-top:4px }
+.bp-price strong { color:#ffa16a; font-size:19px; white-space:normal }
+.bp-price b { color:#f7f8f9; font-weight:600 }
 @media(max-width:640px) { .bp-ecu { grid-template-columns:minmax(0,1fr) } }
 
 .bp .bp-base .bp-instructions { font-size:15px; padding:0 14px; color:#f4d4bc; margin:0 0 12px }

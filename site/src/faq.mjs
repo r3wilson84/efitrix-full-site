@@ -48,7 +48,7 @@ export const topics=[
       'For a standard tune, use your appointment link to submit the build sheet at least 72 hours before your session. Include your engine, ECU, injectors, fuel system, power adders and goals. If you need a startup file, submit the sheet with your initial request.',
       'See the prep checklist','/tuning-prep','paperwork deadline'),
     item('startup','My car won’t start on the current tune. Can I get a base file?',
-      'Select the startup file option when you request a tune. Identify the ECU, complete the build sheet right away and send us the current base or original factory file through your appointment link. Finish the remaining readiness checks after you receive the startup file.',
+      'Select the startup file option when you request a tune. One $250 deposit covers both the file and session for individual customers. Verified shops pay no tuning deposit. Identify the ECU, complete the build sheet right away and send us the current base or original factory file through your appointment link. Finish the remaining readiness checks after you receive the startup file.',
       'Start a tuning request','/request-tune','oe oem start up startup basemap new build startup file'),
     item('ready','What should I check before tuning day?',
       'Check for leaks and fault codes, verify your fuel pressure and note your spark plug part number and measured gap. For a boosted car, check for boost leaks too. The checklist adapts to your session, including flex fuel and startup files.',

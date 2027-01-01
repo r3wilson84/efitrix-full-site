@@ -134,7 +134,7 @@ export function Services() {
         <div className="sv-intro">
           <p className="work-label">EFItrix / Germansville, PA</p>
           <h1>Performance <em>services</em></h1>
-          <p>From cylinder head porting to the final dyno pull, we build and tune around the way you drive.</p>
+          <p>Book dyno time, plan an engine build or get a quote for porting, race car wiring and ECU setup.</p>
           <div className="page-links">
             <Action primary href={quoteLink()}>Request a quote</Action>
             <a className="text-link" href="#platforms">Plan your build <span aria-hidden="true">↓</span></a>
@@ -191,7 +191,7 @@ export function Services() {
         ['build', 'Engine builds & race car development', 'The gearing, fuel and way you use the car all influence where the engine needs to make torque. We plan around that RPM range, from component selection and rotating assembly balancing through assembly and calibration.', 'Email us about a build', shopInquiry('Engine build', 'Current parts', 'Intended use and timeframe')],
         ['track', 'Track & competition support', 'If the car falls flat coming out of the same corner every lap, tell us which corner and which gear. We can line up the driver’s notes with the logs, compare sessions and plan a change for the next outing.', 'Email us about track support', shopInquiry('Track support', 'Event and date', 'ECU and logging equipment')],
       ]} />
-      <Next title="Ready to plan the next step?"><Action primary href={quoteLink()}>Request a quote</Action><Action href="/schedule">Schedule an appointment</Action></Next>
+      <Next title="Have a build in mind?"><Action primary href={quoteLink()}>Request a quote</Action><Action href="/schedule">Schedule an appointment</Action></Next>
     </section>
   </div>;
 }
@@ -417,11 +417,11 @@ export function Contact() {
   return <div className="reach">
     <section className="reach-hero">
       <div className="shell">
-        <div className="reach-photo"><ShopPhoto id="c6z-lingenfelter" first /></div>
+        <div className="reach-photo"><ShopPhoto id="gen4-nitrous" first /></div>
         <div className="reach-copy">
           <p className="work-label">Germansville, Pennsylvania</p>
           <h1>Contact <em>EFItrix</em></h1>
-          <p>Tell us what you drive, what’s under the hood and what you want the car to do. We’ll help you figure out the next step.</p>
+          <p>For a build or tuning question, include the year, make, model and what you want the car to do. For race fuel, send the blend, quantity and pickup date.</p>
           <div className="reach-direct">
             <a className="button primary" href="tel:+14846331483"><ContactIcon type="phone" />484-633-1483</a>
             <a className="button" href={emailLink('General inquiry')}><ContactIcon type="email" />{inbox.general}</a>
@@ -450,7 +450,7 @@ export function Contact() {
           </div>
         </ContactTopic>
         <ContactTopic id="shop" title="Builds, parts & shop services">
-          <p>For a quote, include your vehicle, current parts, goals and timeline. For a technical question, email us the details and any photos that help explain the job.</p>
+          <p>For an estimate, include your current parts, goals and timeline. For a technical question, email us the details and any photos that help explain the job.</p>
           <div className="reach-routes">
             <Action href={quoteLink()}>Request a quote</Action>
             <Action href={shopInquiry('Shop services', 'Parts or services needed', 'Timing')}>Email the shop</Action>
@@ -476,9 +476,10 @@ export function Contact() {
       <aside aria-labelledby="contact-visit">
         <p className="work-label">Appointments</p>
         <h2 id="contact-visit">Plan your visit</h2>
-        <p>Request a time for a consultation, dyno session or build drop-off. We’ll review your request and confirm by email before you head to the shop.</p>
+        <p>Wait for confirmation before heading to the shop. If you’re bringing a trailer, contact us first so we can plan where to unload.</p>
         <Action href="/schedule" primary>Schedule an appointment</Action>
         <div className="reach-visit">
+          <Action href="/customer-portal">Open customer portal</Action>
           <Action href="/schedule?visit=change#visit-panel">Reschedule or cancel</Action>
           <Action href="/tuning-prep">Tuning prep checklist</Action>
           <Action href="/dyno">Dyno waiver &amp; paperwork</Action>
@@ -581,9 +582,9 @@ export function About() {
 
 const guides = {
   prep: { path: '/tuning-prep', label: 'Tuning prep', icon: 'shop', title: 'Tuning prep', accent: 'checklist',
-    intro: 'Choose your session and setup for a checklist you can use on your phone or print for the garage.' },
+    intro: 'Select your session and engine setup to tailor the checklist. Check items off on your phone or print a copy for the garage.' },
   waiver: { path: '/dyno', label: 'Dyno waiver', icon: 'tuning', title: 'Dyno', accent: 'waiver', art: 'dyno-waiver',
-    intro: 'One waiver covers both the hub dyno and the Mustang MD500 AWD chassis dyno.' },
+    intro: 'Use the same waiver for a hub dyno or Mustang MD500 AWD session. Choose the dyno that matches your appointment.' },
   emissions: { path: '/emissions', label: 'Emissions', icon: 'fuels', title: 'Emissions &', accent: 'compliance', art: 'emissions',
     intro: 'Before you order parts or book a tune, tell us where you drive, what’s on the car and what you want to change.' },
 };
@@ -621,7 +622,7 @@ export function Waiver() {
     <section className="waiver-download" id="waiver">
       <div>
         <p className="work-label">Hub &amp; AWD chassis dynos</p>
-        <h2>One form for either dyno</h2>
+        <h2>Review the waiver</h2>
         <p>See how the waiver fits into your build sheet. Try a sample signature, then view the copy attached to a fictional appointment.</p>
         <small>Review draft only. No real signatures or bookings.</small>
       </div>

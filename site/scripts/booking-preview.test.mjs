@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { firstDay, slots, slotStart, dueAt, reminders, acceptsCode, startupStatus, depositFor, availableSlots } from '../src/booking-preview.mjs';
+import { firstDay, slots, slotStart, dueAt, reminders, acceptsCode, startupStatus, depositFor, requestDeposit, availableSlots } from '../src/booking-preview.mjs';
 
 test('appointment clock stays Eastern and deadlines are 72 elapsed hours across DST',()=>{
   const spring = slotStart('2027-03-15',9);
@@ -74,4 +74,17 @@ test('startup messages use existing windows without requesting a completed build
   assert.match(schedule(true,true,false)[0].copy,/finish your readiness/);
   assert.doesNotMatch(schedule(true,true,true)[0].copy,/finish your readiness/);
   assert.deepEqual(schedule(true,true,false).map(item=>item.label),['72 hours before','24 hours before','Appointment day','After the session']);
+});
+
+test('both booking summaries show shop terms immediately, even before the shop name is typed',()=>{
+  for (const baseFile of [true,false]){
+    const customer={baseFile};
+    assert.equal(requestDeposit(customer).amount,baseFile?250:100);
+    for(const name of ['', 'Example Garage', '']){
+      customer['shop-name']=name;
+      assert.deepEqual(requestDeposit(customer),{shop:true,label:'Shop billing',amount:0});
+    }
+    delete customer['shop-name'];
+    assert.equal(requestDeposit(customer).amount,baseFile?250:100);
+  }
 });

@@ -190,7 +190,7 @@ export function WaiverDemo({shop}){
     setDoc(null);move('sign');
   }
   return <div className="ew ew-demo" ref={top}>
-    <div className="ew-strip"><div><span className="ew-small">EFItrix / waiver demo</span>
+    <div className="ew-strip"><div><h1 className="ew-small">EFItrix / Dyno waiver preview</h1>
       <p>Fictional appointment. No legal signature, emails or calendar changes.</p></div>
       <div className="ew-row">
         <button aria-pressed={tab!=='shop'} onClick={()=>move(doc?'done':'sign')}>Customer</button>
