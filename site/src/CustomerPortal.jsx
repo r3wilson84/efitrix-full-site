@@ -41,7 +41,7 @@ function Sheet({sheet}){
     <div key={k}><dt>{k.replaceAll('-',' ')}</dt><dd>{String(v)}</dd></div>)}</dl>;
 }
 
-export default function CustomerPortal({r,example,returnHome,reset,go,openSheet,change,refresh,move,busy,error,stripe,reminder}){
+export default function CustomerPortal({r,example,member,returnHome,reset,go,openSheet,change,refresh,move,busy,error,stripe,reminder}){
   const step=nextStep(r),rows=checklist(r),done=rows.filter(t=>t.done).length;
   const demo=!!example,active=['pending','approved','offered','confirmed'].includes(r.status);
   const [code,setCode]=useState('');
@@ -50,6 +50,7 @@ export default function CustomerPortal({r,example,returnHome,reset,go,openSheet,
   const actions={build:openSheet,checks:()=>go('checks'),waiver:()=>go('waiver'),move,accept:()=>change('accept'),
     files:()=>reveal(files),copy:()=>reveal(copy),sheet:()=>reveal(sheet)};
   const links={prep:'/tuning-prep',contact:'/contact',new:'/request-tune'};
+  if(member){delete links.new;actions.new=returnHome}
   const link=links[step.action];
   const amount=depositFor(r);
   const canMove=['confirmed','offered'].includes(r.status);
@@ -59,7 +60,7 @@ export default function CustomerPortal({r,example,returnHome,reset,go,openSheet,
   return <div className="cp">
     <div className="cp-bar">
       <p className="work-label">Customer portal</p>
-      {returnHome?<div className="cp-tools"><button onClick={returnHome}>← Back to dashboard</button></div>:demo?<div className="cp-tools">
+      {returnHome?<div className="cp-tools">{member&&<button disabled={busy} onClick={refresh}>Refresh status</button>}<button disabled={busy} onClick={returnHome}>← Back to dashboard</button></div>:demo?<div className="cp-tools">
         <label>Sample visit<select value={example} onChange={e=>reset(e.target.value)}>
           {Object.entries(samples).map(([id,label])=><option key={id} value={id}>{label}</option>)}
         </select></label>
@@ -111,9 +112,9 @@ export default function CustomerPortal({r,example,returnHome,reset,go,openSheet,
         {r.sheet&&<details ref={sheet} className="cp-fold"><summary><Icon name="file"/>Submitted build sheet<Icon name="down"/></summary><Sheet sheet={r.sheet}/></details>}
         {!r.consultation&&(active||r.status==='completed')&&<details ref={files} className="cp-fold">
           <summary><Icon name="folder"/>Files &amp; logs<Icon name="down"/></summary>
-          {demo?<DemoFiles r={r} change={change}/>:<FilePanel r={r} change={change} saving={busy}/>}
+          {demo?<DemoFiles r={r} change={change}/>:<FilePanel r={r} member={member} change={change} saving={busy}/>}
         </details>}
-        {needsDynoWaiver(r.service)&&(r.waiverDemo||r.waiver||r.previousDemos?.length>0)&&<details ref={copy} className="cp-fold">
+        {needsDynoWaiver(r.service)&&(r.signedWaiver||r.waiverHistory?.length||r.waiverDemo||r.waiver||r.previousDemos?.length>0)&&<details ref={copy} className="cp-fold">
           <summary><Icon name="file"/>Waiver copies<Icon name="down"/></summary>
           <WaiverStatus r={r} review={()=>go('waiver')}/>
         </details>}

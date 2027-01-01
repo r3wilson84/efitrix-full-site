@@ -31,7 +31,7 @@ export function verifyEvent(text,header,secret,now=Date.now()){
 }
 export async function checkout(r,api,portal,now){
   check(r.status==='approved'&&!r.payment&&r.holdUntil>now&&!r.consultation,'This deposit hold is no longer open.');
-  const back=origin+'/request-tune?'+(portal?'portal':'visit')+'='+r.id;
+  const back=origin+(portal==='account'?'/customer-portal?visit=':'/request-tune?'+(portal?'portal':'visit')+'=')+r.id;
   const end=Math.min(r.holdUntil,r.start);
   check(r.checkout||end-now>1810000,'Less than 31 minutes remain. Contact EFItrix to arrange the deposit.');
   const session=r.checkout?await api('checkout/sessions/'+r.checkout):await api('checkout/sessions',{
@@ -40,7 +40,7 @@ export async function checkout(r,api,portal,now){
     expires_at:Math.floor(end/1000),'line_items[0][quantity]':'1','line_items[0][price_data][currency]':'usd',
     'line_items[0][price_data][unit_amount]':cents(r),
     'line_items[0][price_data][product_data][name]':'EFItrix test deposit · '+r.service+(r.baseFile?' with startup file':'')
-  },'efi-'+r.id+'-'+r.holdUntil+'-'+(r.checkoutNumber||0)+'-'+(portal?'portal':'shop'));
+  },'efi-'+r.id+'-'+r.holdUntil+'-'+(r.checkoutNumber||0)+'-'+(portal==='account'?'account':portal?'portal':'shop'));
   check(session.livemode===false&&session.status==='open'&&session.id?.startsWith('cs_test_')&&
     session.client_reference_id===r.id&&session.amount_total===cents(r)&&session.currency==='usd'&&
     new URL(session.url).origin==='https://checkout.stripe.com','Refresh to check the current deposit status.',409);

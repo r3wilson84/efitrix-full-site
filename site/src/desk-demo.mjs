@@ -3,6 +3,17 @@ import {demoCode,slotStart} from './booking-preview.mjs';
 import {durationFor,isWeekday,noDeposit} from './shop-hours.mjs';
 import {initialHours,seeded,canBook,billingContact,decision,statuses} from './shop-demo.mjs';
 
+// Only suggest an appointment to review when both the address and original
+// Eastern start time agree. The owner must still verify the request.
+export function inquiryMatch(item,rows){
+  if(item?.visit)return rows.find(r=>r.id===item.visit);
+  if(item?.type!=='Change'||!item.original)return;
+  const matches=rows.filter(r=>r.email.toLowerCase()===item.email.toLowerCase() &&
+    [r.booked,r].some(slot=>slot && slot.day+'T'+String(Math.floor(slot.hour)).padStart(2,'0')+
+      ':'+String((slot.hour%1)*60).padStart(2,'0')===item.original));
+  if(matches.length===1)return matches[0];
+}
+
 export function sampleDesk(now=Date.now()){
   const today=shopDate(new Date(now));
   const rows=seeded(null,today).map(r=>({...r,files:[],duration:durationFor(r.service),holdUntil:['approved','offered'].includes(r.status)?now+86400000:null}));

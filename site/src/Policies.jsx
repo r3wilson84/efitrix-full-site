@@ -58,11 +58,14 @@ const privacy = [
       <div><dt>Vehicle &amp; tuning</dt><dd>Year, make, model, ECU, modifications, build sheets, readiness checks, waiver records and files you provide for the appointment.</dd></div>
       <div><dt>Shop &amp; billing</dt><dd>Business name, booking contact, PO number, billing approval and deposit status. Keep card numbers and passwords out of forms and uploads.</dd></div>
     </dl>
-    <aside className="pl-callout"><h3>While this site is in preview</h3><p>Use fictional details and sample files. Quote, schedule-change and fuel forms can reach the shop. Private tests can save records. The sample dashboards reset on reload. The payment demo takes no money, and waiver PDFs show a sample mark.</p></aside>
+    <aside className="pl-callout"><h3>While this site is in preview</h3><p>Use fictional details, test signatures and sample files. Quote, schedule-change and fuel forms can reach the shop. Private dashboards save records. Sample dashboards reset on reload. The payment demo takes no money. Signed test waivers are marked for review only.</p></aside>
+    <p>The shop dashboard can also save a copy of new quote, appointment change and fuel requests, their status and private reply drafts.</p>
+    <p>For a signed test waiver, we save the typed or drawn signature, signing location, vehicle, notes, date, time and terms with the appointment. Previous signed versions stay with the visit when you sign again after a time change.</p>
   </>],
   ['files', 'Private links & tuning files',<>
     <p>We use build details, logs and calibration files to review your setup, prepare the requested work and exchange relevant files with you. Send only what’s needed for that vehicle. Shops should have permission to share customer details and files.</p>
     <p>Anyone with a valid private appointment link may be able to see the visit and download its files. Preview links expire after seven days. Use <strong>Close private visit</strong> on shared devices. If a link reaches the wrong person, <a href="#contact">contact EFItrix</a> so we can revoke it.</p>
+    <p>Dashboard links open once within 15 minutes. An individual dashboard shows personal visits for that booking email. A partner dashboard shows visits for the approved shop name and email. Keep these links private. Sign out before leaving a shared device.</p>
     <p>The preview does not scan uploaded files for malware. Use sample files only. Never send a real calibration through a public quote or contact form.</p>
   </>],
   ['providers', 'Hosting, calendar & email',<>
@@ -72,7 +75,7 @@ const privacy = [
     <p>The owner can revoke these connections in their Google account. For questions about stored connection data, <a href="#contact">contact the shop</a>. See <a href="https://www.netlify.com/privacy/" rel="noreferrer" target="_blank">Netlify’s privacy policy ↗</a> and <a href="https://policies.google.com/privacy" rel="noreferrer" target="_blank">Google’s privacy policy ↗</a>.</p>
   </>],
   ['browser', 'Cookies & browser storage',<>
-    <p>The shop dashboard uses cookies to verify the owner’s sign-in and keep the session open. Your tab can remember checklist progress, a sample waiver and private visit access. Closing a visit clears its access key from that tab.</p>
+    <p>We use separate cookies for the shop owner and portal sessions. A dashboard session lasts up to one hour. Your tab remembers which dashboard is open and can remember checklist progress, a sample waiver and private visit access. Closing a visit clears its access key from that tab.</p>
     <p>Your browser requests fonts from Google. If you follow a link to Instagram or another site, that service handles your visit under its own privacy policy.</p>
   </>],
   ['retention', 'Record retention & requests',<>

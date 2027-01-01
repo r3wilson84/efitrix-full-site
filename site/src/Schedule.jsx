@@ -129,6 +129,14 @@ export default function Schedule() {
     setStatus('sending');
     try {
       await submitTuneRequest(data);
+      // A dashboard copy is secondary. Never retry a successful form notification.
+      if (!data.get('bot-field')) {
+        fetch('/.netlify/functions/inquiries', {
+          method:'POST',keepalive:true,credentials:'omit',
+          headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(data))
+        }).then(res=>{if(!res.ok)console.warn('Preview inbox copy unavailable.');})
+          .catch(()=>console.warn('Preview inbox copy unavailable.'));
+      }
       setStatus('done');
     } catch {
       setStatus('failed');

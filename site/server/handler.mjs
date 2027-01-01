@@ -1,13 +1,16 @@
 import { portalLink,validatePortal,publicVisit,storeFile,getFile } from './portal.mjs';
 import { testKey,stripeClient,verifyEvent,checkout,closeCheckout,readPayment,refund,markPaid } from './payments.mjs';
-import { recordMail,dispatch,outbox,testApproval,sampleTest } from './mail.mjs';
+import { recordMail,dispatch,outbox,testApproval,sampleTest,sendApproval } from './mail.mjs';
 import { origin,config,random,digest,begin,finish,calendar,calendarClient } from './google.mjs';
 import { Problem,check,manageBilling,settings,editBlocks,expire,transition,availability,services } from './appointments.mjs';
 import { defaults, durationFor } from '../src/shop-hours.mjs';
+import { accountTTL,issueAccount,revokeAccount,accountMail,redeem,logout,memberSession,accountData,validateMemberAction,editPo } from './accounts.mjs';
+import { manageInbox } from './inquiries.mjs';
 
 const headers={'Cache-Control':'private, no-store','Netlify-CDN-Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'};
 const json=(obj,status=200)=>Response.json(obj,{status,headers});
 const sid='__Host-efi-session',flow='__Host-efi-login';
+const memberCookie='__Host-efi-member';
 const cookie=(key,val,seconds)=>key+'='+val+'; Max-Age='+seconds+'; Path=/; Secure; HttpOnly; SameSite=Lax';
 function redirect(url,...cookies){
   const h=new Headers({...headers,Location:url});
@@ -44,12 +47,14 @@ async function sync(db,client){
     await db.query('DELETE FROM shop_sync WHERE id=$1',[item.id]);
   }
 }
-async function schedule(db,owner,input,cfg,portal,api){
+async function schedule(db,owner,input,cfg,portal,api,member){
   const action=input.action;
   // Carry blocked dates forward from the former one-length schedule.
   const hours={blocked:owner.hours.blocked,blocks:owner.hours.blocks||[], durations:owner.hours.durations??defaults};
   const state={hours,billing:owner.hours.billing||[],codes:owner.codes,rows:(await db.query('SELECT record FROM shop_appointments ORDER BY updated_at DESC')).rows.map(x=>x.record)};
   const now=Date.now(),row=state.rows.find(r=>r.id===input.id);
+  const scoped=!!(portal||member);
+  if(member)validateMemberAction(member,row,input);
   if(portal)validatePortal(portal,row,input,cfg,now);
   if(action==='download')return json(await getFile(db,row,input,cfg));
   if(action==='portal-link'){
@@ -66,14 +71,14 @@ async function schedule(db,owner,input,cfg,portal,api){
       flush=true;
       await db.query('INSERT INTO shop_sync(id,operation) VALUES ($1,$2) ON CONFLICT(id) DO UPDATE SET operation=excluded.operation',[r.id,result.operation]);
     }
-    if(['checkout','revoke','payment-update','upload'].includes(event))return;
+    if(['checkout','revoke','payment-update','upload','edit-po'].includes(event))return;
     return recordMail(db,r,event,now,owner.version);
   };
   let client,busy=[],error='';
   const linked=!!owner.calendar_id;
-  const write=!['read','slots','retry','retry-mail','test-approval','stripe-event'].includes(action);
-  if(write)check(input.version===(portal?(row.revision||0):owner.version),'This schedule has changed. Refresh before continuing.',409);
-  if(linked && (!portal||['slots','reschedule','accept','pay','waive','checkout','read'].includes(action))){
+  const write=!['read','account-read','slots','retry','retry-mail','test-approval','stripe-event'].includes(action);
+  if(write)check(input.version===(scoped&&row?(row.revision||0):owner.version),'This schedule has changed. Refresh before continuing.',409);
+  if(linked && (!scoped||['slots','request','reschedule','accept','pay','waive','checkout','read'].includes(action))){
     try{
       client=await calendarClient(owner,cfg);
       await sync(db,client);
@@ -82,7 +87,7 @@ async function schedule(db,owner,input,cfg,portal,api){
   }
   const effective={...state,hours:{...state.hours,busy}};
   if(!write&&api){
-    for(const r of state.rows.filter(r=>(!portal||row===r)&&(r.checkout||r.refundStatus==='pending')&&
+    for(const r of state.rows.filter(r=>(!scoped||row===r)&&(r.checkout||r.refundStatus==='pending')&&
       (action!=='stripe-event'||r.checkout===input.reference||r.refundId===input.reference)).slice(0,6)){
       try{
         if(r.checkout){
@@ -130,13 +135,17 @@ async function schedule(db,owner,input,cfg,portal,api){
       if(action==='pay')check(!api&&!row.checkout,'Use Stripe test checkout.',403);
       if(action==='checkout'){
         check(api,'Stripe test checkout is not connected.');
-        checkoutUrl=await checkout(row,api,!!portal,now);
+        checkoutUrl=await checkout(row,api,member?'account':!!portal,now);
         result={r:row,description:'Stripe test checkout opened'};
       }else if(action==='revoke'){
         row.generation=(row.generation||0)+1;
         row.log.unshift('Private appointment links revoked');
         result={r:row,description:'Previous private links revoked'};
-      }else if(action==='upload')result=await storeFile(db,row,input,cfg,portal,now);
+      }else if(action==='edit-po'){
+        check(member,'Partner portal access required.',403);
+        result=editPo(row,input,now);
+      }
+      else if(action==='upload')result=await storeFile(db,row,input,cfg,scoped,now);
       else if(action==='refund'){
         check(['cancelled','completed','payment-review'].includes(row.status),'Cancel the appointment or complete the session before refunding.');
         result=await refund(row,api,now);
@@ -155,8 +164,9 @@ async function schedule(db,owner,input,cfg,portal,api){
   if(input.action==='slots'){
     check(services.includes(input.service));
     const times=availability({...state,hours:{...state.hours,busy}},now,input.service);
-    return json({times,version:portal?row.revision||0:version,duration:durationFor(input.service,state.hours)});
+    return json({times,version:scoped&&row?row.revision||0:version,duration:durationFor(input.service,state.hours)});
   }
+  if(member&&['account-read','edit-po'].includes(action))return json(accountData(member,state));
   return {state,alert,version,linked,busy,error,changed:result?.r?.id,description:result?.description,flush,checkoutUrl};
 }
 
@@ -202,12 +212,15 @@ export async function handler(req,ctx,getPool,raw,stripe={}){
       });
     }
     const hook=q.get('action')==='stripe-event',portal=req.headers.get('x-visit-key');
+    const memberRoute=q.get('action')==='account';
+    check(!memberRoute||!portal,'Choose a single sign-in method.',403);
     const api=testKey(stripe.key)?stripeClient(stripe.key):null;
     check(req.method==='POST'&&(hook||req.headers.get('origin')===origin&&req.headers.get('content-type')==='application/json'),'Invalid request.',403);
-    if(!portal&&!hook)check(cookies[sid],'Sign in again.',401);
+    const admin=!portal&&!hook&&!memberRoute;
+    if(admin)check(cookies[sid],'Sign in again.',401);
     if(hook)check(api&&stripe.webhook&&!portal,'Unavailable.',404);
     const pool=getPool();
-    if(!portal&&!hook)check(await session(pool,hash),'Sign in again.',401);
+    if(admin)check(await session(pool,hash),'Sign in again.',401);
     const body=await req.text();check(body.length<4300000,'Submission too large.',413);
     if(hook)check(verifyEvent(body,req.headers.get('stripe-signature'),stripe.webhook),'Invalid event.',403);
     let input=JSON.parse(body);
@@ -217,6 +230,43 @@ export async function handler(req,ctx,getPool,raw,stripe={}){
     }
     if(portal)check(typeof input.id==='string'&&!['logout','connect','connect-mail'].includes(input.action),'Invalid request.',403);
     if(input.action!=='upload')check(body.length<65536,'Submission too large.',413);
+    check(input.action!=='waiver-demo','Use the signing form for saved visits.',403);
+    if(admin&&['inbox','edit-inquiry'].includes(input.action))return json(await manageInbox(pool,input));
+    if(admin&&['issue-account','email-account','revoke-account'].includes(input.action)){
+      const link=await transaction(pool,async(db,owner)=>{
+        check(await session(db,hash),'Sign in again.',401);
+        if(input.action==='revoke-account'){
+          const {rows:[item]}=await db.query('SELECT record FROM shop_appointments WHERE id=$1',[input.id]);
+          await revokeAccount(db,item?.record);
+          return {};
+        }
+        const issued=await issueAccount(db,owner.hours.billing,input);
+        if(input.action==='email-account'){
+          check(owner.gmail_refresh,'Connect owner Gmail first.',409);
+          return {...issued,gmail:owner.gmail_refresh};
+        }
+        return issued;
+      });
+      if(input.action!=='email-account')return json(link);
+      const sent=await sendApproval(accountMail(link.url),link.gmail,cfg);
+      check(sent==='accepted',sent==='unknown'?'Check the owner inbox before trying again.':'Gmail could not send the test link.',503);
+      return json({sent:true});
+    }
+    const memberToken=cookies[memberCookie];
+    if(memberRoute&&input.action==='exchange'){
+      const result=await transaction(pool,async(db,owner)=>{
+        const {token,binding,account}=await redeem(db,owner.hours.billing,input.key,memberToken);
+        const response=await schedule(db,owner,{action:'account-read'},cfg,null,null,account);
+        return {response,token,binding};
+      });
+      const response=json({...await result.response.json(),binding:result.binding});
+      response.headers.set('Set-Cookie',cookie(memberCookie,result.token,accountTTL));
+      return response;
+    }
+    if(memberRoute){
+      check(memberToken,'Open your dashboard sign-in link.',401);
+      check(!['connect','connect-mail','logout','retry-mail','test-approval'].includes(input.action),'Unavailable.',403);
+    }
     if(input.action==='logout'){
       await pool.query('DELETE FROM shop_access WHERE sid_hash=$1',[hash]);
       return new Response(null,{status:204,headers:{...headers,'Set-Cookie':cookie(sid,'',0)}});
@@ -226,8 +276,13 @@ export async function handler(req,ctx,getPool,raw,stripe={}){
       return new Response(JSON.stringify({url:start.url}),{headers:{...headers,'Content-Type':'application/json','Set-Cookie':cookie(flow,start.cookie,600)}});
     }
     const result=await transaction(pool,async(db,owner)=>{
-      if(!portal&&!hook)check(await session(db,hash),'Sign in again.',401);
-      return schedule(db,owner,input,cfg,portal,api);
+      if(admin)check(await session(db,hash),'Sign in again.',401);
+      const member=memberRoute?await memberSession(db,owner.hours.billing,memberToken,req.headers.get('x-account-tab')):null;
+      if(member&&input.action==='account-logout'){
+        await logout(db,memberToken);
+        return new Response(null,{status:204,headers:{...headers,'Set-Cookie':cookie(memberCookie,'',0)}});
+      }
+      return schedule(db,owner,input,cfg,portal,api,member);
     });
     if(result instanceof Response)return result;
     if(input.action==='test-approval'){
@@ -251,8 +306,9 @@ export async function handler(req,ctx,getPool,raw,stripe={}){
       }catch{result.error='Saved in Preview #1. Calendar update pending. Retry sync.'}
     }
     if(hook)return json({ok:true});
-    if(portal){
-      const row=result.state.rows.find(r=>r.id===input.id);
+    if(portal||memberRoute){
+      const id=input.action==='request'?result.changed:input.id;
+      const row=result.state.rows.find(r=>r.id===id);
       return json({rows:[publicVisit(row,result.state.billing)],version:row.revision||0,changed:row.id,stripe:!!api,checkoutUrl:result.checkoutUrl,
         error:result.error?'The shop is checking the schedule. Refresh before continuing.':''});
     }

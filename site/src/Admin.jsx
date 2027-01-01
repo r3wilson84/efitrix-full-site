@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { currentDemo } from './waiver.mjs';
+import { currentDemo, currentSigned } from './waiver.mjs';
 import { needsDynoWaiver, firstStart, lastStart, sessionTypes, sessionLength, windowLabel } from './shop-hours.mjs';
 import { shopDate, monthCells } from './scheduling.mjs';
 import { when, dueAt, slotStart } from './booking-preview.mjs';
@@ -11,7 +11,7 @@ import Record from './ShopRecord.jsx';
 import CalendarTools, { BlockList, QuickActions } from './CalendarTools.jsx';
 import { applies, billingContact } from './shop-demo.mjs';
 import './admin.css';
-import Desk,{Inbox} from './Desk.jsx';
+import Desk,{Inbox,useInbox} from './Desk.jsx';
 import {sampleDesk,editSample} from './desk-demo.mjs';
 
 const paths={
@@ -91,9 +91,9 @@ function List({rows,open,page}) {
         <span><strong>{r.name}{r.id==='Current' && ' · Current'}</strong><small>{vehicle(r)}</small>
           {r['shop-name']&&<small className="sd-warm">{r['shop-name']}{r['po-number']&&' · PO # '+r['po-number']}</small>}
         </span></span>
-      <span>{r.service}<small className={r.baseFile?'sd-warm':''}>{r.baseFile?'Startup file':r.consultation?'Consultation':'Standard'}</small>
-        {r.status==='confirmed'&&needsDynoWaiver(r.service)&&<small className={r.waiver||currentDemo(r)?'':'sd-warm'}>
-          {currentDemo(r)?'Waiver · simulated':r.waiver?'Paper waiver':'Waiver not signed'}
+      <span>{r.service}<small className={r.baseFile?'sd-warm':''}>{r.baseFile?'Startup file':r.consultation?'No tuning deposit':'Standard'}</small>
+        {['confirmed','completed'].includes(r.status)&&needsDynoWaiver(r.service)&&<small className={r.waiver||currentSigned(r)||currentDemo(r)?'':'sd-warm'}>
+          {currentSigned(r)?'Signed electronically · test':r.waiver?'Paper waiver':currentDemo(r)?'Waiver · simulated':'Waiver not signed'}
         </small>}</span>
       <span>{dateLabel(r.start)}<small>{timeLabel(r.start)}</small></span>
       <span>{home||page==='Payments'?paymentLabel(r):
@@ -149,7 +149,7 @@ function ShopBilling({accounts,rows,run,saving,open}) {
     </section>
     <section className="sd-panel sd-pad">
       <header><h2>Billing contacts</h2><span>{accounts.filter(a=>a.active).length} active</span></header>
-      <p>Pause billing to require deposits on new bookings and unaccepted offers. Confirmed visits keep their original terms.</p>
+      <p>Pausing billing stops new approvals and unaccepted offers for this contact. Confirmed visits keep their original terms.</p>
       {!!accounts.length&&<input aria-label="Find billing contact" type="search" placeholder="Search by shop or email" value={query} onChange={e=>setQuery(e.target.value)}/>}
       {!visible.length&&<p>{accounts.length?'No matching contacts.':'No shops approved yet. Add a contact above or approve one from a shop request.'}</p>}
       {visible.map(a=>{
@@ -169,7 +169,8 @@ function ShopBilling({accounts,rows,run,saving,open}) {
   </div>;
 }
 
-const adminPath=page=>'/admin'+({'Shop billing':'#billing','Email outbox':'#emails',Calendar:'#calendar'}[page]||'');
+const pageHash={'Shop billing':'#billing','Email outbox':'#emails',Calendar:'#calendar',Inquiries:'#inquiries'};
+const adminPath=page=>'/admin'+(pageHash[page]||'');
 function Codes({codes,save}) {
   const [value,setValue]=useState('');
   const taken=codes.some(c=>c.code===value);
@@ -188,11 +189,12 @@ export default function Admin({initial,sample=false}) {
   const [data,setData]=useState(()=>sample?sampleDesk():initial);
   const [inquiry,selectInquiry]=useState('');
   const pathFor=tab=>sample?'/admin?demo=desk':adminPath(tab);
-  const sections=sample?[...nav.slice(0,3),'Inquiries',...nav.slice(3).filter(t=>t!=='Email outbox')]:nav;
-  const openMail=data.inquiries?.filter(i=>i.status!=='Closed').length;
+  const sections=[...nav.slice(0,3),'Inquiries',...nav.slice(3).filter(t=>!sample||t!=='Email outbox')];
+  const inbox=useInbox(sample?data.inquiries:null);
+  const openMail=inbox.items.filter(i=>i.status!=='Closed').length;
   const {rows,codes,billing=[]}=data;
   const hours={...data.hours,busy:data.busy};
-  const [page,setPage]=useState(sample?'Overview':location.hash==='#billing'?'Shop billing':location.hash==='#calendar'?'Calendar':location.hash==='#emails'?'Email outbox':'Overview');
+  const [page,setPage]=useState(()=>sample?'Overview':Object.keys(pageHash).find(t=>pageHash[t]===location.hash)||'Overview');
   const [filter,setFilter]=useState('All appointments');
   const [query,setQuery]=useState('');
   const [menu,setMenu]=useState(false);
@@ -220,6 +222,7 @@ export default function Admin({initial,sample=false}) {
     if(lock.current)return false;
     lock.current=true;setSaving(true);setFailure('');setFlash('');
     try{
+      if(action==='read')inbox.refresh();
       const next=await shopCall(action,{...params,version:data.version});
       if(next.checkoutUrl){location.assign(next.checkoutUrl);return}
       if(action==='logout'){location.replace('/admin');return}
@@ -244,6 +247,7 @@ export default function Admin({initial,sample=false}) {
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
   },[data,page,selected,failure,tool]);
   function visit(tab,scope='All appointments') {
+    if(tab==='Inquiries')inbox.refresh();
     history.replaceState(null,'',pathFor(tab));
     setPage(tab);setFilter(scope);setQuery('');setMenu(false);setFlash('');
     window.scrollTo({top:0,behavior:'instant'});
@@ -261,7 +265,6 @@ export default function Admin({initial,sample=false}) {
     selectInquiry(id);visit('Inquiries');
     if(matchMedia('(max-width: 900px)').matches)requestAnimationFrame(()=>document.getElementById('dk-message')?.focus());
   };
-  const updateInquiry=(id,patch)=>setData(d=>({...d,inquiries:d.inquiries.map(i=>i.id===id?{...i,...patch}:i)}));
   const change=(action,params={},close=false)=>run(action,{...params,id:record.id},close);
   const decide=(action,offer)=>change(action,offer,true);
   return <div className="sd">
@@ -301,8 +304,9 @@ export default function Admin({initial,sample=false}) {
         {flash && <div className="sd-message" role="status">{flash}<button onClick={()=>setFlash('')}>Dismiss</button></div>}
         {page!=='Email outbox' && data.mail?.items.some(x=>x.kind!=='approval-copy'&&['unknown','failed','queued'].includes(x.status))&&<div className="sd-message" role="alert">Check the status of your approval alerts.<button onClick={()=>visit('Email outbox')}>Email outbox →</button></div>}
         {page==='Appointments'&&<QuickActions launch={launch} saving={saving}/>}
-        {home?<Desk {...{ordered,pending,upcoming,open,visit,launch,saving,message,Icon}} inquiries={sample?data.inquiries:undefined}/>:
-        sample&&page==='Inquiries'?<Inbox items={data.inquiries} update={updateInquiry} selected={inquiry} select={selectInquiry} open={open} rows={rows}/>:
+        {inbox.failed&&(home||page==='Inquiries')&&<div className="sd-message" role="alert">Couldn’t refresh inquiries. Existing messages may be out of date.<button onClick={inbox.refresh}>Retry inbox</button></div>}
+        {home?<Desk {...{ordered,pending,upcoming,open,visit,launch,saving,message,Icon,inbox}}/>:
+        page==='Inquiries'?<Inbox inbox={inbox} selected={inquiry} select={selectInquiry} open={open} rows={rows}/>:
         page==='Calendar'?<Calendar launch={launch} saving={saving} remove={remove} rows={rows} hours={hours} open={open}/>:
         page==='Email outbox'?<EmailOutbox mail={data.mail} rows={rows} open={open} run={run} saving={saving}/>:
         page==='Settings'?<Settings launch={launch} saving={saving} remove={remove} hours={hours} save={value=>run('hours',{value})}/>:

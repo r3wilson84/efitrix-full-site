@@ -138,6 +138,20 @@
 }
 
 .ps .ps-visit .ps-vehicle>span:not(.shop-shot),.ps .ps-time,.ps .ps-visit .ps-chip{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.ca-member fieldset{border:0;padding:0;min-width:0;margin:0}
+.ca-member .ps-hero>div:not(.ps-photo){min-width:0}
+.ca-member .ps-hero .ca-btn{flex:none}
+.ca-member .ps-hero .ps-parts,.ca-member .ps-hero h1{text-shadow:0 2px 8px #000}
+.ca-member .ps-search input{padding-left:12px}
+.ca-member .ps-body .ps-link{display:block}
+.ca-member .ps-bar button{min-height:44px}
+.ca-member .ps-tasks button span,.ca-member .ps-edit label{min-width:0}
+.ca-member .ps-tasks h2{line-height:1.05}
+.ca-member .ps-title+.ps-visit{margin-top:15px}
+.ca-member .ca-select{max-width:675px;margin-inline:auto}
+.ca-member .ca-select h1{margin:24px 0 12px}
+.ca-member .ca-select form{grid-template-columns:minmax(0,1fr)}
+.ca-member .ps-empty[role="alert"]{color:#ffb995}
 @media(max-width:600px){
  .ps .ps-visit{gap:7px 10px;grid-template-columns:32px minmax(0,1fr) 18px}
  .ps .ps-visit .ps-time{display:flex;flex-wrap:wrap;gap:2px 9px;font-size:14px}

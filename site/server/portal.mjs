@@ -5,7 +5,7 @@ import { billingContact } from '../src/shop-demo.mjs';
 import { when } from '../src/booking-preview.mjs';
 
 const week=7*24*3600000;
-const publicActions=['read','slots','accept','decline','reschedule','cancel','sheet','checks','waiver-demo','waive','pay','upload','download','checkout'];
+const publicActions=['read','slots','accept','decline','reschedule','cancel','sheet','checks','waiver-demo','sign-waiver','waive','pay','upload','download','checkout'];
 export function portalLink(row,cfg,now=Date.now()){
   const expires=now+week;
   const token=seal(JSON.stringify({id:row.id,generation:row.generation||0,expires}),'visit:'+cfg.client_secret);
@@ -16,16 +16,23 @@ export function validatePortal(token,row,input,cfg,now=Date.now()){
   try{proof=JSON.parse(unseal(token,'visit:'+cfg.client_secret))}catch{}
   check(row && proof?.id===row.id && input.id===row.id && proof.generation===(row.generation||0) && proof.expires>now,
     'This private link is invalid or expired. Ask EFItrix for a new link.',403);
-  check(publicActions.includes(input.action),'That action is available only to the shop.',403);
+  validateVisitAction(row,input);
+}
+export function validateVisitAction(row,input){
+  check(row && row.id===input.id && publicActions.includes(input.action),'That action is available only to the shop.',403);
   if(input.action==='decline')check(row.status==='offered','Only an alternate time can be declined.',409);
   if(input.action==='slots')check(input.service===row.service,'Wrong service.',403);
   if(input.action==='reschedule')check(['confirmed','offered','expired','declined'].includes(row.status),'Choose a new time from your appointment.',409);
 }
 
 const allowed=['id','name','shop-name','po-number','email','phone','year','make','model','service','consultation','ecu','ecu-type','hp','mods','remote-dyno',
-  'baseFile','sheet','received','delivered','ready','status','day','hour','start','duration','booked','payment','holdUntil','waiver','waiverDemo','previousDemos'];
+  'baseFile','sheet','received','delivered','ready','status','day','hour','start','duration','booked','payment','holdUntil','waiver','waiverDemo','previousDemos','signedWaiver','waiverHistory'];
 export function publicVisit(row,billing=[]){
   const r=Object.fromEntries(allowed.filter(k=>Object.hasOwn(row,k)).map(k=>[k,row[k]]));
+  if(row.revision && r.waiverDemo){
+    r.previousDemos=[...(r.previousDemos||[]),r.waiverDemo];
+    delete r.waiverDemo;
+  }
   if(row.status==='offered'&&row.billingOffer){
     const contact=billingContact(billing,row);
     if(contact?.active&&contact.key===row.billingOffer)r.billingOffer=true;

@@ -3,7 +3,7 @@ import { FilePanel,LinkTools } from './VisitTools.jsx';
 import { WaiverStatus } from './WaiverPreview.jsx';
 import { startOptions, sessionLength, windowLabel } from './shop-hours.mjs';
 import { shopDate } from './scheduling.mjs';
-import { dueAt, when, reminders } from './booking-preview.mjs';
+import { dueAt, when, reminders, startupStatus } from './booking-preview.mjs';
 import { alternatives, canBook, vehicle, statuses, paymentLabel, amount, active, timeLabel } from './shop-demo.mjs';
 
 const tabs=['Summary','Build sheet','Files & payment','Notes & history'];
@@ -13,7 +13,7 @@ function Data({items}) {
     .map(([k,v])=><div key={k}><dt>{labels[k]||k.replaceAll('-',' ')}</dt><dd>{v}</dd></div>)}</dl>;
 }
 function Sheet({r,change,sample}) {
-  if (r.consultation) return <p>Consultations don’t require a build sheet.</p>;
+  if (r.consultation) return <p>Consultations and drop-offs don’t require a build sheet.</p>;
   if (!r.sheet) return <>
     <h3>Build sheet pending</h3>
     <p>{r.status==='confirmed'?'Due '+when(dueAt(r.start)):active(r)?'Standard builds are collected after booking. This request includes the details below.':'No sheet was submitted for this appointment.'}</p>
@@ -116,7 +116,7 @@ export default function Record({sample=false,account,stripe,r,rows,hours,page,cl
           <a href={'/request-tune?visit='+r.id+'#tune-details'}>View as test customer →</a>
           <LinkTools r={r} change={change} saving={saving}/>
           </>}
-          <h3>{r.consultation?'Consultation':'Vehicle & request'}</h3>
+          <h3>{r.consultation?r.service:'Vehicle & request'}</h3>
           <p>{r.mods}</p>
           <Data items={{'estimated hp':r.hp,ecu:r.ecu,'remote dyno':r['remote-dyno'],comments:r.comments,deposit:paymentLabel(r),
             'build sheet':r.consultation?'Not required':r.sheet?'Submitted':r.status==='confirmed'?'Due '+when(dueAt(r.start)):'After confirmation',
@@ -126,10 +126,12 @@ export default function Record({sample=false,account,stripe,r,rows,hours,page,cl
             {!r.consultation&&<button onClick={()=>showTab(1)}>{r.sheet?'Review build sheet':'Build sheet status'} →</button>}
             {r.baseFile&&<button onClick={()=>showTab(2)}>Manage files →</button>}
           </div>
-          {current && <p>Deciding this request returns you to the customer preview. Other demo edits in this window will reset.</p>}
+          {r.policyAcknowledgment&&<small>Shop policies · {r.policyAcknowledgment.version} · Accepted {when(r.policyAcknowledgment.acceptedAt)}</small>}
           <WaiverStatus r={r} shop manual={r.status==='confirmed'&&<label className="sd-check"><input type="checkbox" checked={!!r.waiver} onChange={e=>update('waiver',e.target.checked?'Paper copy received':'Paper copy pending',{value:e.target.checked})}/>Paper waiver received separately</label>}/>
           {r.status==='confirmed' && <>
-            <details><summary>Reminder schedule</summary>{reminders(r.start,!!r.sheet,Date.now(),r.consultation).map(item=><p key={item.label}>{item.label} {item.time?'· '+when(item.time):'· Thank-you email'}</p>)}</details>
+            <details><summary>Reminder schedule</summary>{reminders(r.start,!!r.sheet,Date.now(),r.consultation,
+              r.baseFile?startupStatus(r.sheet,r.received,r.delivered,r.ready):'').map(item=><p key={item.label}>
+                <strong>{item.label} {item.time?'· '+when(item.time):'· Thank-you email'}</strong><br/>{item.copy}</p>)}</details>
           </>}
         </>}
         {tab===1 && <><WaiverStatus r={r} shop/><Sheet r={r} change={update} sample={sample}/></>}

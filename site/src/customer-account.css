@@ -39,6 +39,11 @@
 .ca .ca-text{font-size:16px;font-weight:600;color:#ff975b;gap:8px;width:fit-content;margin-top:22px}
 .ca :is(.ca-text,.ca-line a,.ca-support a,summary,.ca-row):hover{color:#ffa471;text-decoration:underline;text-underline-offset:4px}
 .ca .ca-mail{padding:22px;background:#101316;margin-top:20px}
+.ca .ca-private h2{margin-top:10px}
+.ca .ca-private form .ca-text{margin:0;min-height:40px}
+.ca .ca-private [role="alert"]{color:#ffb995}
+.ca .ca-private input,.ca .ca-private form,.ca-login{min-width:0}
+.ca :is(button,input):disabled{opacity:.6;cursor:wait}
 .ca-mail h3{margin-top:10px}
 .ca-mail .ca-btn{margin-top:18px}
 .ca :is(.ca-line,.ca-support,.ca-intro,.ca-row,.ca-queued){justify-content:space-between;flex-wrap:wrap}

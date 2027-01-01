@@ -9,6 +9,7 @@ import {dateLabel,timeLabel} from './shop-demo.mjs';
 import {startLabel,sessionLength,durationFor} from './shop-hours.mjs';
 import {formatDate} from './Preference.jsx';
 import {when,slotStart} from './booking-preview.mjs';
+import {canIssue,issueAccount,sendAccount,openAccount,closeAccount} from './account-api.mjs';
 import './customer-account.css';
 
 const line={
@@ -25,7 +26,51 @@ function Icon({id}){
   return <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={line[id]}/></svg>;
 }
 const PartnerShop=React.lazy(()=>import('./PartnerShop.jsx'));
-function Access({partner}){
+const MemberDashboard=React.lazy(()=>import('./MemberDashboard.jsx'));
+function PrivateAccess({partner}){
+  const [working,setWorking]=useState(false),[error,setError]=useState(''),[result,setResult]=useState(null);
+  async function submit(event){
+    event.preventDefault();
+    if(working)return;
+    const fields=new FormData(event.currentTarget);
+    const email=fields.get('email').trim(),shop=partner?fields.get('shop').trim():'';
+    const mail=event.nativeEvent.submitter?.value==='mail';
+    setWorking(true);setError('');
+    try{
+      if(mail){
+        await sendAccount(email,shop);
+        setResult({mail:true});
+      }else{
+        const link=await issueAccount(email,shop);
+        setResult(link);
+      }
+    }catch(e){setError(e.message)}
+    finally{setWorking(false)}
+  }
+  return <div className="ca-private">
+    <p className="ca-tag">Owner access · Preview #1</p>
+    <h2>{result?'Your test link':'Open a private portal'}</h2>
+    {result?<section className="ca-mail" role="status">
+      {result.mail?<p>Check the EFItrix inbox for your one-time sign-in link. It expires in 15 minutes.</p>:<>
+        <p>This private link works once and expires {when(result.expires)}. Keep it in your test account.</p>
+        <a href={result.url} className="ca-btn" rel="noreferrer" target="_blank">Open {partner?'shop':'customer'} portal ↗</a>
+      </>}
+      <button className="ca-text" onClick={()=>setResult(null)}>Create another link</button>
+    </section>:<>
+      <p>{partner?'Use the shop name and email you approved for billing.':'Use the email from a saved test visit or start with a fictional address.'}</p>
+      <form onSubmit={submit} autoComplete="off">
+        {partner&&<label>Approved shop name<input name="shop" required pattern=".*\S.*" maxLength={120}/></label>}
+        <label>Booking email<input name="email" type="email" maxLength={180} required placeholder={partner?'shop@example.com':'alex@example.com'}/></label>
+        <button className="ca-btn" disabled={working}>Create private link <Icon id="arrow"/></button>
+        <button className="ca-text" value="mail" disabled={working}><Icon id="email"/> Email test link to EFItrix</button>
+        {working&&<p role="status">Preparing your link…</p>}
+        {error&&<p role="alert">{error}</p>}
+      </form>
+      <p className="ca-fine">One use · 15 minutes. Test email goes only to the EFItrix inbox.</p>
+    </>}
+  </div>;
+}
+function Access({partner,owner=false}){
   const dashboard=partner?'/customer-portal?demo=partner':'/customer-portal?demo=dashboard';
   const [sent,setSent]=useState(false),[address,setAddress]=useState(partner?'shop@example.com':'alex@example.com');
   const heading=useRef();
@@ -38,12 +83,13 @@ function Access({partner}){
       <div className="ca-cover">
         <img className="ca-pair" src="/shop/shelby-viper-portal.jpg" alt="White Shelby GT500 and Dodge Viper staged together outside EFItrix in an edited photo" width="1586" height="992" fetchPriority="high"/>
         <div><p className="work-label">{partner?'Partner shop portal':'Customer portal'}</p><h1>Welcome <em>back.</em></h1>
-          <p>{partner?'Schedule customer vehicles, track purchase orders and review open invoices for your shop.':'Manage your appointments, pick up a tune file or book another session with a saved vehicle.'}</p>
+          <p>{partner?'Schedule customer vehicles, track purchase orders and review your shop’s appointments.':'Manage your appointments, pick up a tune file or book another session with a saved vehicle.'}</p>
         </div>
       </div>
       <div className="ca-login">
+        {owner?<PrivateAccess partner={partner}/>:<>
         <Icon id="email"/>
-        <h2 ref={heading} tabIndex="-1">{sent?'Your sample email':'Get your sign-in link'}</h2>
+        <h2 ref={heading} tabIndex="-1">{sent?'Your sample email':'Try a sample sign-in'}</h2>
         {sent?<><p role="status">This is a sample email for <strong>{address}</strong>. Nothing was sent.</p>
           <section className="ca-mail">
             <p className="ca-tag">EFItrix · Email preview</p>
@@ -53,15 +99,16 @@ function Access({partner}){
           </section>
           <button className="ca-text" onClick={()=>toggle(false)}>Use a different email</button>
         </>:<>
-          <p>{partner?'Use the billing contact email approved for your shop.':'Use the email address you booked with.'} In this preview, you can try the sign-in link right here.</p>
+          <p>Explore the {partner?'partner':'customer'} dashboard with fictional records. For a saved appointment, open the private link from EFItrix.</p>
           <form autoComplete="off" onSubmit={e=>{e.preventDefault();toggle(true)}}>
             <label>Email address<input required autoComplete="off" type="email" value={address} maxLength={180} onChange={e=>setAddress(e.target.value)}/></label>
             <button className="ca-btn">Preview sign-in email <Icon id="arrow"/></button>
           </form>
           <p className="ca-fine">Use the sample address above. This demo sends no email.</p>
-          <div className="policy-inline"><a href="/privacy#files" target="_blank" rel="noreferrer">Portal access &amp; privacy ↗</a></div>
-          <a className="ca-text" href={dashboard}>{partner?'Explore the partner dashboard':'Explore the sample dashboard'} <Icon id="arrow"/></a>
         </>}
+        </>}
+        <div className="policy-inline"><a href="/privacy#files" target="_blank" rel="noreferrer">Portal access &amp; privacy ↗</a></div>
+        <a className="ca-text" href={dashboard}>Explore the sample {partner?'shop ':''}dashboard <Icon id="arrow"/></a>
       </div>
     </section>
     <div className="ca-support"><span>{partner?'Personal vehicle?':'Booking for a shop?'} <a href={partner?'/customer-portal':'/customer-portal?shop=1'}>{partner?'Customer access':'Partner shop access'} →</a></span>
@@ -182,8 +229,49 @@ function Dashboard(){
     </section>}
   </div>;
 }
+function PortalEntry({partner}){
+  const [account,setAccount]=useState(null),[owner,setOwner]=useState(false);
+  const [opening,setOpening]=useState(true),[error,setError]=useState('');
+  useEffect(()=>{
+    let mounted=true;
+    const restore=event=>{if(event.persisted)location.reload()};
+    window.addEventListener('pageshow',restore);
+    async function load(){
+      try{
+        const saved=await openAccount();
+        if(!mounted)return;
+        if(saved)setAccount(saved);
+        else{
+          const allowed=await canIssue().catch(()=>false);
+          if(mounted)setOwner(allowed);
+        }
+      }catch(e){if(mounted)setError(e.message)}
+      finally{if(mounted)setOpening(false)}
+    }
+    load();
+    return ()=>{mounted=false;window.removeEventListener('pageshow',restore)};
+  },[]);
+  async function signOut(){
+    const shop=account?.shop||partner;
+    setOpening(true);setAccount(null);setError('');
+    try{
+      await closeAccount();
+      location.replace('/customer-portal'+(shop?'?shop=1':''));
+    }catch(e){setOpening(false);setError(e.message)}
+  }
+  if(opening)return <div className="ca shell"><p role="status">Checking portal access…</p></div>;
+  if(error)return <div className="ca shell"><section className="ca-panel">
+    <h1>Private portal</h1><p role="alert">{error}</p>
+    <p>For a new sign-in link, <a className="inline-action" href="/contact">contact EFItrix</a>.</p>
+    <button className="ca-text" onClick={signOut}>Close private session</button>
+  </section></div>;
+  if(account)return <React.Suspense fallback={<div className="ca shell" role="status">Loading appointments…</div>}>
+    <MemberDashboard profile={account} setProfile={setAccount} signOut={signOut} onError={setError} Icon={Icon}/>
+  </React.Suspense>;
+  return <Access partner={partner} owner={owner}/>;
+}
 export default function CustomerAccount(){
   const params=new URLSearchParams(location.search);
   if(params.get('demo')==='partner')return <React.Suspense fallback={<p role="status">Loading sample shop…</p>}><PartnerShop/></React.Suspense>;
-  return params.get('demo')==='dashboard'?<Dashboard/>:<Access partner={params.get('shop')==='1'}/>;
+  return params.get('demo')==='dashboard'?<Dashboard/>:<PortalEntry partner={params.get('shop')==='1'}/>;
 }

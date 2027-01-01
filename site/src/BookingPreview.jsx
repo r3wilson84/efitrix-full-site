@@ -4,7 +4,8 @@ import PolicyCheck from './PolicyCheck.jsx';
 import { WaiverReview } from './WaiverPreview.jsx';
 import { canSimulate } from './waiver.mjs';
 import { access } from './shop-api.mjs';
-import { visitCall as shopCall,inPortal,closeVisit } from './visit.mjs';
+import { visitCall,inPortal,closeVisit } from './visit.mjs';
+import { accountCall } from './account-api.mjs';
 import CustomerPortal from './CustomerPortal.jsx';
 import { sampleVisit,tryAction } from './customer-portal.mjs';
 import { tuningOptions, inbox } from './site.mjs';
@@ -22,7 +23,7 @@ const sample = {
   'power-estimate':'650', 'remote-dyno':'Example Dyno, Eastern time, Sam, HP Tuners'
 };
 
-export function Details({ manual=false, bill=false, billingOption, values, set, back, submit, remote, consultation, dropOff, awd }) {
+export function Details({ manual=false, bill=false, billingOption, values, set, back, submit, remote, consultation, dropOff, awd, profile }) {
   const {shop:shopBooking,label:depositLabel,amount:depositAmount} = requestDeposit(values);
   function toggleShop(enabled) {
     const next = {...values};
@@ -52,31 +53,31 @@ export function Details({ manual=false, bill=false, billingOption, values, set, 
       <button type="button" className="tune-text-button" onClick={e=>{
         for (const input of e.target.form.elements) input.setCustomValidity?.('');
         const vehicle = awd ? {...sample, year:'2019', make:'Nissan', model:'GT-R'} : sample;
-        set({...values,...vehicle,'remote-dyno':remote ? vehicle['remote-dyno'] : ''});
+        set({...values,...vehicle,email:profile?.email||vehicle.email,'remote-dyno':remote ? vehicle['remote-dyno'] : ''});
       }}>Use sample details</button>
     </div>
     <div className="tune-fields">
       {field('Name','name',{pattern:'.*\\S.*'})}
-      {field('Email address','email',{type:'email'})}
+      {field('Email address','email',{type:'email',readOnly:!!profile})}
       {field('Phone','phone',{type:'tel',pattern:'(?=(?:[^0-9]*[0-9]){7,}).*',title:'Include your area code.'})}
       {field('Vehicle year','year',{type:'number',min:1900,max:new Date().getFullYear()+2})}
       {field('Make','make')}
       {field('Model & trim','model')}
-      <div className="bp-base bp-shop tune-wide">
-        <label className="build-check">
+      {(!profile||profile.shop)&&<div className="bp-base bp-shop tune-wide">
+        {!profile&&<label className="build-check">
           <input type="checkbox" checked={shopBooking} onChange={e=>toggleShop(e.target.checked)}/>
           <span>Booking for a shop?
             <small>Add a shop name and purchase order (PO) number.</small>
           </span>
-        </label>
+        </label>}
         {shopBooking && <>
           <div className="bp-ecu">
-            {field('Shop name','shop-name',{autoComplete:'organization',placeholder:'Shop or business name',pattern:'.*\\S.*'})}
+            {field('Shop name','shop-name',{readOnly:!!profile,autoComplete:'organization',placeholder:'Shop or business name',pattern:'.*\\S.*'})}
             {field('PO number (optional)','po-number',{required:false,maxLength:60,placeholder:'e.g. PO-0042/A',spellCheck:false,autoCapitalize:'none'})}
           </div>
           {billingOption || <p className="bp-instructions">{consultation?'The PO is for your records.':'Shops pay no tuning deposit. We verify your shop name and booking email before approval. Custom parts still require a separate deposit.'}</p>}
         </>}
-      </div>
+      </div>}
       {!consultation && field('Estimated horsepower','power-estimate',{type:'number',min:1,step:'any'},true)}
       {field(dropOff ? 'Planned work and drop-off arrangements' : consultation ? 'What would you like to discuss?' : 'Briefly describe your modifications','modifications',{rows:2},true)}
       {remote && field('Dyno location, time zone, operator & logging software','remote-dyno',{rows:2},true)}
@@ -181,7 +182,14 @@ function Summary({ choosing, customer, start, service, duration, deposit, consul
 
 const titles={'payment-review':'Payment under review',loading:'Checking schedule',time:'Pick a time',details:'Your vehicle',pending:'Request pending',offered:'Alternate time',approved:'Approved',confirmed:'Confirmed',build:'Build sheet',checks:'Readiness checks',cancelled:'Cancelled',cancel:'Cancel appointment',expired:'Hold expired',declined:'Time declined',completed:'Completed',error:'Schedule unavailable'};
 
-export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false,account}) {
+function initialCustomer(member){
+  const p=member?.profile,r=member?.previous;
+  if(!p)return {};
+  return {name:r?.name||p.name||'',email:p.email,phone:r?.phone||p.rows[0]?.phone||'',
+    ...(p.shop?{'shop-name':p.shop}:{}),
+    ...(r?{year:r.year,make:r.make,model:r.model,modifications:r.mods||'','power-estimate':r.hp||''}:{})};
+}
+export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false,account,member}) {
   const [example,setExample]=useState(demo?'build':'');
   const [revision,setRevision]=useState(0);
   function reset(type){
@@ -191,13 +199,14 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
   }
   const [page,setPage]=useState('loading'),[privateTest,setPrivate]=useState(false);
   const [r,setRecord]=useState(null),[times,setTimes]=useState({}),[version,setVersion]=useState(null);
-  const [customer,setCustomer]=useState({}),[day,setDay]=useState(''),[hour,setHour]=useState(null);
+  const [customer,setCustomer]=useState(()=>initialCustomer(member)),[day,setDay]=useState(''),[hour,setHour]=useState(null);
   const [problem,setProblem]=useState(''),[waiting,setWaiting]=useState(false);
   const [stripe,setStripe]=useState(false);
   const [sampleSheet,setSampleSheet]=useState(null);
   const [draft,setDraft]=useState(false);
   const lock=useRef(false),top=useRef(null);
-  const consultation=r?.consultation??(service==='Build drop-off'||(service===tuningOptions[3]&&!dyno));
+  const shopCall=member?(action,params)=>accountCall(action,{id:r?.id||visit,...params}):visitCall;
+  const consultation=r?.consultation??(service==='Tuning consultation'||service==='Build drop-off'||(service===tuningOptions[3]&&!dyno));
   const remote=r?r.service.startsWith('Remote'):service===tuningOptions[2];
   const label=r?.service || (service==='Build drop-off'?service:consultation?'Tuning consultation':remote&&dyno?'Remote dyno tuning':
     service===tuningOptions[3]?'In-shop dyno · Help me choose':service);
@@ -236,6 +245,12 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
     run(async()=>{
       if(account){show({rows:[account.record]},account.record.id);return}
       if(demo){reset('build');return}
+      if(member){
+        setPrivate(true);
+        if(visit)show(await shopCall('read'),visit);
+        else await choose();
+        return;
+      }
       if(inPortal){setPrivate(true);show(await shopCall('read'),visit);return}
       const auth=await access();
       if(!auth.authenticated){
@@ -254,7 +269,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
     return run(async()=>{
       const data=demo?{rows:[tryAction(r,action,params)],changed:r.id}:await shopCall(action,{...params,id:r?.id,version});
       if(data.checkoutUrl){location.assign(data.checkoutUrl);return}
-      if(!r)history.replaceState(null,'','/request-tune?visit='+data.changed+'#tune-details');
+      if(!r&&!member)history.replaceState(null,'','/request-tune?visit='+data.changed+'#tune-details');
       if(account)account.update(data.rows[0]);
       show(data,data.changed);
       if(['sheet','checks'].includes(action)){
@@ -277,19 +292,19 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
   const different=()=>run(choose);
   const refresh=()=>account?show({rows:[account.record]},account.record.id):demo?reset(example):run(async()=>show(await shopCall('read'),r.id));
   if(page==='waiver'&&r)return <div ref={top} style={{scrollMarginTop:125}}>
-    <WaiverReview r={r} busy={waiting} error={problem} close={view} onSave={input=>change('waiver-demo',input)}/>
+    <WaiverReview r={r} signing={!demo} busy={waiting} error={problem} close={view} onSave={input=>change(demo?'waiver-demo':'sign-waiver',input)}/>
   </div>;
   return <div className={portal?'cp-root':'bp'} ref={top}>
-    {portal?<CustomerPortal key={revision} r={r} example={example} returnHome={account?.back} reset={reset} go={go} openSheet={openSheet}
+    {portal?<CustomerPortal key={revision} r={r} example={example} member={member} returnHome={member?.back||account?.back} reset={reset} go={go} openSheet={openSheet}
       change={change} move={different} refresh={refresh} busy={waiting} error={problem} stripe={stripe}
       reminder={r.status==='confirmed'&&<Timeline start={r.start} complete={!!sheet} consultation={consultation} startup={startup}/>}/>:<>
 
     <div className="bp-row"><p className="tune-kicker">EFITRIX / {label.toUpperCase()}</p>
-      {demo?<button className="tune-text-button" onClick={view}>Return to portal</button>:inPortal?<button className="tune-text-button" onClick={closeVisit}>Close private visit</button>:privateTest?<a className="tune-text-button" href={'/admin'+(r?'#'+r.id:'')}>Return to shop →</a>:<a className="tune-text-button" href="/request-tune">Change service</a>}
+      {member?<button className="tune-text-button" disabled={waiting} onClick={member.back}>Back to dashboard</button>:demo?<button className="tune-text-button" onClick={view}>Return to portal</button>:inPortal?<button className="tune-text-button" onClick={closeVisit}>Close private visit</button>:privateTest?<a className="tune-text-button" href={'/admin'+(r?'#'+r.id:'')}>Return to shop →</a>:<a className="tune-text-button" href="/request-tune">Change service</a>}
     </div>
     <h1>{r&&page==='time'?'Reschedule':titles[page]}<span>.</span></h1>
     {page!=='loading'&&page!=='error'&&<p className="bp-note">{demo?'Sample visit · No changes are saved.':inPortal?'Private appointment · Preview #1. Use fictional details and sample files only.':privateTest?'Private test · Fictional details and sample files only. New requests and time changes can email the shop owner. Confirming a time updates your test calendar.':'Customer demo · Sample times only. Nothing is saved or booked.'} No customer emails or real charges.</p>}
-    {page==='error'&&!inPortal&&<p><a className="inline-action" href="/admin">Shop sign-in →</a></p>}
+    {page==='error'&&!inPortal&&!member&&<p><a className="inline-action" href="/admin">Shop sign-in →</a></p>}
     {problem&&<p role="alert" className="bp-error">{problem} {r?button('Refresh appointment',refresh,true):privateTest?button('Refresh times',different,true):button('Try again',()=>location.reload(),true)}</p>}
     {waiting&&<p role="status">Please wait…</p>}
     {!formPage&&!['loading','error'].includes(page)&&<div className="bp-grid">
@@ -305,7 +320,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
           <div className="bp-actions">{button(r?'Request new time':'Continue to details →',()=>r?change('reschedule',{day,hour}):go('details'),false,!pick(day).includes(hour))}
             {r&&button('Go back',view,true)}{privateTest&&button('Refresh times',different,true)}</div>
         </>}
-        {page==='details'&&<Details values={customer} set={setCustomer} remote={label==='Remote dyno tuning'} dropOff={label==='Build drop-off'} consultation={consultation} awd={service===tuningOptions[1]}
+        {page==='details'&&<Details values={customer} profile={member?.profile} set={setCustomer} remote={label==='Remote dyno tuning'} dropOff={label==='Build drop-off'} consultation={consultation} awd={service===tuningOptions[1]}
           back={()=>go('time')} submit={version=>customer.baseFile?openSheet():request(version)}/>}
         {page==='pending'&&<>
           <h2>Thanks, {customer.name.split(' ')[0]}.</h2>

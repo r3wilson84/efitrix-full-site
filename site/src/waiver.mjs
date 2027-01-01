@@ -142,17 +142,49 @@ export const pages = [
 ];
 export const uses = ['Street use (including track days)', 'Competition only'];
 export const setups = ['Hub dyno','AWD chassis dyno'];
+export const reviewText = 'I reviewed all three pages and the vehicle information for this fictional appointment.';
+export const consentText = 'I agree to sign electronically and save my test signature with this appointment. This preview has no legal effect.';
+export const maxInkPoints = 1600;
+export const maxInkStrokes = 48;
+export function currentSigned(r) {
+  const doc=r.signedWaiver;
+  if(!doc || doc.id!==r.id || doc.start!==(r.booked?.start??r.start) ||
+    doc.service!==r.service || doc.edition!==edition || doc.templateHash!==templateHash ||
+    doc.name!==r.name || doc.year!==r.year || doc.make!==r.make || doc.model!==r.model) return null;
+  return doc;
+}
+export function validInk(strokes) {
+  if(!Array.isArray(strokes)||!strokes.length||strokes.length>maxInkStrokes)return false;
+  let count=0,length=0;
+  for(const stroke of strokes){
+    if(!Array.isArray(stroke)||stroke.length<2||(count+=stroke.length)>maxInkPoints)return false;
+    let prev;
+    for(const pt of stroke){
+      if(!Array.isArray(pt)||pt.length!==2||!pt.every(Number.isInteger)||
+        pt[0]<0||pt[0]>800||pt[1]<0||pt[1]>180)return false;
+      if(prev)length+=Math.hypot(pt[0]-prev[0],pt[1]-prev[1]);
+      prev=pt;
+    }
+  }
+  return length>20;
+}
+const canonical=value=>value.trim().replace(/\s+/g,' ').toLowerCase();
+export function matchesSigner(name,signer) {
+  return typeof signer==='string' && signer.trim().length>1 && signer.length<=120 &&
+    !/[\x00-\x1f\x7f]/.test(signer) && canonical(name)===canonical(signer);
+}
 export function setupFor(service) {
   if (service.startsWith('Hub')) return setups[0];
   if (service.startsWith('AWD')) return setups[1];
   return '';
 }
 export function currentDemo(r) {
-  return r.waiverDemo?.edition===edition && r.waiverDemo.start===(r.booked?.start??r.start) ? r.waiverDemo : null;
+  // Old simulated copies are history only once an appointment has been saved.
+  return !r.revision && !r.signedWaiver && r.waiverDemo?.edition===edition && r.waiverDemo.start===(r.booked?.start??r.start) ? r.waiverDemo : null;
 }
 export function canSimulate(r) {
   return r.status==='confirmed' && needsDynoWaiver(r.service) && !r.consultation &&
-    !!r.sheet && !!r.ready && (!r.baseFile || !!r.delivered) && !r.waiver && !currentDemo(r);
+    !!r.sheet && !!r.ready && (!r.baseFile || !!r.delivered) && !r.waiver && !currentDemo(r) && !currentSigned(r);
 }
 // Only accept fixed choices. No customer ink, signature image or user-supplied identity.
 export function specimen(r,input,at) {

@@ -1,11 +1,29 @@
 import React,{useState} from 'react';
 import {visitCall} from './visit.mjs';
 import {shopCall} from './shop-api.mjs';
+import {issueAccount,sendAccount,accountCall} from './account-api.mjs';
 import {when} from './booking-preview.mjs';
 import './visit.css';
 
 export function LinkTools({r,change,saving}){
   const [link,set]=useState(null),[message,tell]=useState('');
+  const [working,setWorking]=useState(false),[dashboard,setDashboard]=useState(null);
+  async function accountAction(action){
+    if(working)return;
+    setWorking(true);tell('');
+    try{
+      if(action==='revoke'){
+        await shopCall('revoke-account',{id:r.id});
+        setDashboard(null);
+        tell('Dashboard links and sessions revoked. Single-visit links are separate.');
+      }else if(action==='email'){
+        await sendAccount(r.email,r['shop-name']||'');
+        tell('Test link sent to the EFItrix inbox only.');
+      }else{
+        setDashboard(await issueAccount(r.email,r['shop-name']||''));
+      }
+    }catch(e){tell(e.message)}finally{setWorking(false)}
+  }
   async function issue(){
     try{set(await shopCall('portal-link',{id:r.id}));tell('')}
     catch(e){tell(e.message)}
@@ -21,6 +39,18 @@ export function LinkTools({r,change,saving}){
       <button onClick={async()=>{try{await navigator.clipboard.writeText(link.url);tell('Copied private link.')}catch{tell('Right-click Open portal to copy the private link.')}}}>Copy link</button>
       <a href={link.url} rel="noreferrer" target="_blank">Open portal ↗</a>
     </div></>}
+    <hr/>
+    <strong>{r['shop-name']?'Partner shop':'Returning customer'} dashboard</strong>
+    <p>All visits for {r['shop-name']&&r['shop-name']+' · '}{r.email}. The link opens once within 15 minutes. Test with fictional records only.</p>
+    <div className="vt-actions">
+      <button disabled={saving||working} onClick={()=>accountAction('issue')}>Create dashboard link</button>
+      <button disabled={saving||working} onClick={()=>accountAction('email')}>Email test to EFItrix</button>
+      <button disabled={saving||working} onClick={()=>accountAction('revoke')}>Revoke dashboard access</button>
+    </div>
+    {dashboard&&<div className="vt-actions">
+      <a href={dashboard.url} rel="noreferrer" target="_blank">Open dashboard ↗</a>
+      <small>Use by {when(dashboard.expires)}</small>
+    </div>}
     {message&&<p role="status">{message}</p>}
   </section>;
 }
@@ -30,7 +60,7 @@ const read=file=>new Promise((resolve,reject)=>{
   reader.onerror=()=>reject(Error('Could not read this file.'));
   reader.readAsDataURL(file);
 });
-export function FilePanel({r,shop=false,change,saving}){
+export function FilePanel({r,shop=false,member,change,saving}){
   const [message,tell]=useState(''),[busy,setBusy]=useState(false);
   const [kind,select]=useState(shop?'shop':r.baseFile&&!r.received?'source':'log');
   const [chosen,setFile]=useState(null);
@@ -48,7 +78,7 @@ export function FilePanel({r,shop=false,change,saving}){
   async function download(file){
     setBusy(true);tell('');
     try{
-      const data=await (shop?shopCall:visitCall)('download',{id:r.id,file:file.id});
+      const data=await (shop?shopCall:member?accountCall:visitCall)('download',{id:r.id,file:file.id});
       const blob=new Blob([Uint8Array.from(atob(data.data),c=>c.charCodeAt(0))],{type:'application/octet-stream'});
       const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=data.name;a.click();
       setTimeout(()=>URL.revokeObjectURL(a.href),30000);

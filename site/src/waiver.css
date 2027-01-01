@@ -57,6 +57,14 @@
 .ew-pad span.ew-script,.ew-stamp {font:italic bold 32px Georgia,serif;color:#1b4562}
 .ew-stamp {border-top:1px dashed #abb8bf;padding:10px 0 18px;color:var(--mint)}
 .ew-fields .ew-stamp {color:#163e5a}
+.ew.ew .ew-concerns label,.ew.ew .ew-signing label {display:grid;gap:8px;margin:14px 0;min-width:0;color:inherit;font-weight:600;cursor:text}
+.ew.ew .ew-concerns textarea,.ew.ew .ew-signing input {width:100%;min-width:0;box-sizing:border-box;padding:12px;background:#fff;color:#152633;border:1px solid #8a9ba6;border-radius:5px;font:16px/1.4 Arial,sans-serif;resize:vertical}
+.ew.ew .ew-concerns textarea:focus,.ew.ew .ew-signing input:focus {outline:3px solid #2398e2;outline-offset:2px}
+.ew-place {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:0 14px}
+.ew.ew .ew-signing {margin:12px 0;padding:0;border:none}
+.ew.ew .ew-typed {padding:18px 16px;font:italic bold 27px Georgia,serif;color:#163e5a;margin:14px 0;background:white;border-radius:5px}
+.ew.ew .ew-fields svg,.ew.ew .ew-pad svg {width:100%;height:auto;display:block}
+.ew.ew .ew-pad svg {min-height:110px;touch-action:none;cursor:crosshair;user-select:none}
 .ew-foot {margin-top:18px}
 .ew-foot .ew-btn {margin-left:auto}
 .ew-example {max-width:830px;margin:0 auto;padding:clamp(18px,3vw,38px)}

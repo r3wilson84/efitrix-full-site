@@ -2,6 +2,7 @@ import { inPreview } from './handler.mjs';
 import { origin, config } from './google.mjs';
 import { sendApproval } from './mail.mjs';
 import { fuelError, fuelSummary } from '../src/fuel-request.mjs';
+import { fileInquiry, fuelInquiry } from './inquiries.mjs';
 
 const reply = (status, error) => Response.json(error ? { error } : { sent: true }, {
   status, headers: { 'Cache-Control': 'private, no-store' },
@@ -41,7 +42,12 @@ export async function fuelRequest(req, ctx, pool, raw, deliver = sendApproval) {
   };
   try {
     const result = await deliver(message, encrypted, cfg);
-    if (result === 'accepted') return reply(200);
+    if (result === 'accepted') {
+      // An inbox outage must never invite a duplicate Gmail notification.
+      try { await fileInquiry(pool(), fuelInquiry(input)); }
+      catch { console.warn('Could not copy an accepted fuel inquiry to the preview inbox.'); }
+      return reply(200);
+    }
     if (result === 'failed') return unavailable();
   } catch { /* The delivery may already have been accepted. */ }
   return reply(502, 'We couldn’t confirm delivery. Please contact EFItrix before sending another request.');

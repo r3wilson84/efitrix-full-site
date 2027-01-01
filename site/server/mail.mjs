@@ -152,7 +152,7 @@ export function envelope(message){
   const copy=message.kind==='approval-copy';
   const fuel=message.kind==='fuel-availability';
   if(fuel&&!singleAddress(message.replyTo))throw Error('Invalid reply address');
-  if(message.audience!=='owner'||(!copy&&!fuel&&!['request','reschedule'].includes(message.kind)))throw Error('Only owner messages can leave Preview #1');
+  if(message.audience!=='owner'||(!copy&&!fuel&&!['request','reschedule','account-access'].includes(message.kind)))throw Error('Only owner messages can leave Preview #1');
   const lines=(s,n)=>Buffer.from(s).toString('base64').match(new RegExp('.{1,'+n+'}','g'));
   const subject=message.subject.match(/.{1,24}/gu).map(s=>'=?UTF-8?B?'+Buffer.from(s).toString('base64')+'?=').join('\r\n ');
   const raw=['From: EFItrix Shop <'+inbox+'>','To: '+inbox,'Subject: '+subject,

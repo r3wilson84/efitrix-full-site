@@ -1,5 +1,5 @@
 import { depositFor, dueAt, firstDay, slotStart, when, acceptsCode } from './booking-preview.mjs';
-import { currentDemo, canSimulate, specimen, edition, setups, uses } from './waiver.mjs';
+import { currentSigned, currentDemo, canSimulate, specimen, edition, setups, uses } from './waiver.mjs';
 import { needsDynoWaiver } from './shop-hours.mjs';
 
 export const sampleShop='Copper Ridge';
@@ -25,7 +25,7 @@ export function nextStep(r,now=Date.now()){
   if(r.baseFile&&!r.received)return source();
   if(r.baseFile&&!r.delivered)return step('We’re preparing your startup file','Your source file is in. Return here for the calibration and finish the vehicle checks after testing.','View files','files');
   if(!r.ready)return r.delivered?step('Finish your readiness checks','Review the startup file under Files & logs. Complete the remaining checks after startup testing.','Complete checks','checks'):step('Check your vehicle details','Ask EFItrix to review the remaining checks.','Contact EFItrix','contact');
-  if(canSimulate(r))return step('Review your dyno waiver','Your build sheet and vehicle checks are in. Review all three pages and try the sample signing step.','Review & sign demo','waiver');
+  if(canSimulate(r))return step('Review your dyno waiver','Your build sheet and vehicle checks are in. Review all three pages and sign with fictional details.','Review & sign','waiver');
   return step('You’re all set',needsDynoWaiver(r.service)?'Your paperwork is complete. Review the prep checklist before heading to the shop.':'Your vehicle details are in. Review the checklist before your session.','View prep checklist','prep');
 }
 
@@ -44,8 +44,8 @@ export function checklist(r){
   }
   add('Vehicle checks',!!r.ready,r.ready?'Complete':r.baseFile?(r.delivered?'Ready to complete':'After startup'):'In build sheet',r.delivered&&!r.ready&&confirmed?'checks':null);
   if(needsDynoWaiver(r.service)){
-    const signed=!!(r.waiver||currentDemo(r));
-    add('Dyno waiver',signed,currentDemo(r)?'Signed in demo':r.waiver?'Paper copy':canSimulate(r)?'Ready to sign':'After checks',signed?'copy':canSimulate(r)?'waiver':null);
+    const signed=!!(r.waiver||currentSigned(r)||currentDemo(r));
+    add('Dyno waiver',signed,currentSigned(r)?'Signed · preview':currentDemo(r)?'Signed in demo':r.waiver?'Paper copy':canSimulate(r)?'Ready to sign':'After checks',signed?'copy':canSimulate(r)?'waiver':null);
   }
   return rows;
 }

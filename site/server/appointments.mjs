@@ -1,5 +1,5 @@
 import { policyVersion } from '../src/shop-policy.mjs';
-import { specimen } from '../src/waiver.mjs';
+import { specimen,canSimulate,edition,templateHash,pages,setups,uses,setupFor,validInk,matchesSigner,reviewText,consentText } from '../src/waiver.mjs';
 import { randomUUID } from 'node:crypto';
 import { shopDate } from '../src/scheduling.mjs';
 import { slotStart, when } from '../src/booking-preview.mjs';
@@ -172,7 +172,35 @@ export function settings(state,input){
     });
   }
 }
-// All actions here are restricted to an authenticated test owner, including customer simulations.
+function signWaiver(r,input,now) {
+  check(canSimulate(r) && input.start===r.start && input.edition===edition && input.templateHash===templateHash,
+    'Refresh this visit and check the waiver version, session time and readiness.',409);
+  check(input.reviewed===true && input.consent===true && input.previewOnly===true &&
+    setups.includes(input.setup) && (!setupFor(r.service)||input.setup===setupFor(r.service)) && uses.includes(input.use),
+    'Review the waiver, dyno, vehicle use and both acknowledgments.');
+  check(matchesSigner(r.name,input.signer),'Enter the fictional name shown on the appointment.');
+  for(const key of ['county','region']){
+    const text=input[key];
+    check(typeof text==='string' && text.trim() && text.length<=60 && !/[\x00-\x1f\x7f]/.test(text),
+      'Enter a fictional signing county and state.');
+  }
+  check(typeof input.concerns==='string' && input.concerns.trim() && input.concerns.length<=4000 &&
+    !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(input.concerns),'Enter any concerns or write None.');
+  const drawn=input.method==='draw';
+  check(drawn?validInk(input.ink):input.method==='type' && input.ink===undefined,
+    'Type the test signature or draw it again.');
+  // Store an independent copy of the terms and session as presented. No client-supplied
+  // timestamps, PDF contents, appointment details, HTML or signature images are accepted.
+  const {id,start,service,name,year,make,model}=r;
+  const record={id,start,service,name,year,make,model,edition,templateHash,pages:structuredClone(pages),
+    reviewed:true,reviewText,consent:true,consentText,previewOnly:true,at:now,
+    setup:input.setup,use:input.use,concerns:input.concerns.trim(),county:input.county.trim(),region:input.region.trim(),
+    signer:input.signer.trim(),method:input.method,...(drawn?{ink:structuredClone(input.ink)}:{})};
+  if(r.signedWaiver)r.waiverHistory=[...(r.waiverHistory||[]),r.signedWaiver];
+  r.signedWaiver=record;
+  return record;
+}
+
 export function transition(state,input,now=Date.now()){
   const {action,id}=input;
   const r=['request','manual'].includes(action)?customerRow(input):state.rows.find(row=>row.id===id);
@@ -275,6 +303,11 @@ export function transition(state,input,now=Date.now()){
       check(r.baseFile&&!r.received);r.received=true;r.source='OE file · sample';description='Source received';break;
     case 'deliver':
       is('confirmed');check(r.baseFile&&r.received);r.delivered=true;description='Startup file delivered · simulated';break;
+    case 'sign-waiver': {
+      const copy=signWaiver(r,input,now);
+      description='Electronic test waiver signed · '+copy.edition+' · '+copy.setup+' · '+copy.use;
+      break;
+    }
     case 'waiver-demo': {
       is('confirmed');
       const copy=specimen(r,input,now);
@@ -291,6 +324,6 @@ export function transition(state,input,now=Date.now()){
     default:throw new Problem('Unknown action.',400);
   }
   log(r,description,now);
-  // Both paper and sample waiver events leave appointment mail and reminders unchanged.
-  return {r,operation,description,...(action==='waiver-demo'?{event:'waiver'}:action==='bill-shop'?{event:'approve'}:{})};
+  // Waiver records leave appointment mail and reminders unchanged.
+  return {r,operation,description,...(['waiver-demo','sign-waiver'].includes(action)?{event:'waiver'}:action==='bill-shop'?{event:'approve'}:{})};
 }
