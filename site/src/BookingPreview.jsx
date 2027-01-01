@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import PolicyCheck from './PolicyCheck.jsx';
 
 import { WaiverReview } from './WaiverPreview.jsx';
 import { canSimulate } from './waiver.mjs';
@@ -45,7 +46,7 @@ export function Details({ manual=false, bill=false, billingOption, values, set, 
   }
   return <form method="post" autoComplete="off" onSubmit={e=>{
     e.preventDefault();
-    submit();
+    submit(new FormData(e.currentTarget).get('policyVersion'));
   }}>
     <div className="bp-row"><h2>Contact &amp; vehicle</h2>
       <button type="button" className="tune-text-button" onClick={e=>{
@@ -105,7 +106,8 @@ export function Details({ manual=false, bill=false, billingOption, values, set, 
       </div>}
       {field('Additional comments (optional)','comments',{rows:2,required:false},true)}
     </div>
-    {!manual&&<div className="policy-inline"><a href="/shop-policies#deposits" target="_blank" rel="noreferrer">Deposits &amp; cancellations ↗</a><a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></div>}
+    {!manual&&!values.baseFile&&<PolicyCheck/>}
+    {!manual&&values.baseFile&&<div className="policy-inline"><a href="/shop-policies#deposits" target="_blank" rel="noreferrer">Deposits &amp; cancellations ↗</a><a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></div>}
     <div className="bp-actions"><button type="button" className="tune-text-button" onClick={back}>Change time</button>
       <button className="tune-submit" type="submit" disabled={manual&&shopBooking&&!consultation&&!bill}>{values.baseFile ? 'Continue to build sheet' : manual ? (bill?'Confirm & bill shop':consultation ? 'Confirm appointment' : 'Approve & hold time') : 'Request appointment'} →</button></div>
   </form>;
@@ -255,8 +257,9 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
       }
     });
   }
-  function request(build){
-    if(privateTest)change('request',{customer,day,hour,service:label,sheet:build});
+  function request(policyVersion,build){
+    if(!policyVersion){setProblem('Please review and agree to the Shop Policies.');return}
+    if(privateTest)change('request',{customer,day,hour,service:label,sheet:build,policyVersion});
     else{setSampleSheet(build);setDraft(false);go('pending')}
   }
   const pick=d=>privateTest?(times[d]||[]):(account?.slots?account.slots(d,label):slots(d,label)).filter(h=>!r||['declined','expired'].includes(r.status)||(slotStart(d,h)!==r.start&&slotStart(d,h)!==r.booked?.start));
@@ -297,7 +300,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
             {r&&button('Go back',view,true)}{privateTest&&button('Refresh times',different,true)}</div>
         </>}
         {page==='details'&&<Details values={customer} set={setCustomer} remote={label==='Remote dyno tuning'} dropOff={label==='Build drop-off'} consultation={consultation} awd={service===tuningOptions[1]}
-          back={()=>go('time')} submit={()=>customer.baseFile?openSheet():request()}/>}
+          back={()=>go('time')} submit={version=>customer.baseFile?openSheet():request(version)}/>}
         {page==='pending'&&<>
           <h2>Thanks, {customer.name.split(' ')[0]}.</h2>
           <p>{inPortal?'Check back here for an update.':privateTest?'Your request is awaiting shop approval. Use Return to shop to review it.':'This is a sample request only. No appointment was made.'}</p>
@@ -317,7 +320,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
     </>}
     {draft&&!sheet&&<div hidden={page!=='build'}>
       <BuildSheet key={revision} demo={demo} customer={customer} service={label} timeframe={when(start)} pause={()=>r?view():go('details')}
-        send={data=>r?change('sheet',{sheet:Object.fromEntries(data)}):request(Object.fromEntries(data))}/>
+        newRequest={!r} send={(data,version)=>r?change('sheet',{sheet:Object.fromEntries(data)}):request(version,Object.fromEntries(data))}/>
     </div>}
     {r?.status==='confirmed'&&r.delivered&&!r.ready&&<div hidden={page!=='checks'}>
       <BuildSheet key={revision} demo={demo} customer={customer} service={label} readinessFor={sheet} timeframe={when(start)} pause={view}

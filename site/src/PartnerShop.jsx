@@ -1,4 +1,5 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
+import PolicyCheck from './PolicyCheck.jsx';
 import {ShopPhoto} from './ShopGallery.jsx';
 import {BuildSheet} from './RequestTune.jsx';
 import BookingPreview from './BookingPreview.jsx';
@@ -54,6 +55,7 @@ function Slots({rows,car,submit,close}){
     e.preventDefault();
     const fields=Object.fromEntries(new FormData(e.currentTarget));
     const vehicle={...saved,...fields};
+    delete vehicle.policyVersion;
     if(!['owner','year','make','model'].every(k=>vehicle[k]?.trim()))return report('Enter the customer, year, make and model.');
     try{submit(requestRow(rows,vehicle,service,day.day,Number(hour),fields.po))}
     catch(err){report(err.message)}
@@ -85,7 +87,7 @@ function Slots({rows,car,submit,close}){
         <p>{sessionLength(durationFor(service))} · Sample availability. EFItrix reviews each request before confirming a time.</p>
         <ShopTerms/>
         {error&&<p role="alert">{error}</p>}
-        <div className="policy-inline"><a href="/shop-policies#billing" target="_blank" rel="noreferrer">Shop billing &amp; policies ↗</a><a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></div>
+        <PolicyCheck/>
         <button className="ca-btn">Create sample request <Icon name="right"/></button>
       </fieldset>
     </form>

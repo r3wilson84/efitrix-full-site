@@ -54,7 +54,7 @@ const privacy = [
   ['information', 'Information you share',<>
     <p>When you ask EFItrix for a quote, request fuel or schedule work, we use the details you provide to answer you and plan the job. What we collect depends on the request.</p>
     <dl className="pl-data">
-      <div><dt>Contact &amp; scheduling</dt><dd>Name, email, phone number, requested dates, service and messages. Fuel inquiries include the blend, quantity and pickup needs.</dd></div>
+      <div><dt>Contact &amp; scheduling</dt><dd>Name, email, phone number, requested dates, service, messages and the date and version of the Shop Policies you acknowledged. Fuel inquiries include the blend, quantity and pickup needs.</dd></div>
       <div><dt>Vehicle &amp; tuning</dt><dd>Year, make, model, ECU, modifications, build sheets, readiness checks, waiver records and files you provide for the appointment.</dd></div>
       <div><dt>Shop &amp; billing</dt><dd>Business name, booking contact, PO number, billing approval and deposit status. Keep card numbers and passwords out of forms and uploads.</dd></div>
     </dl>

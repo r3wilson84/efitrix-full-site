@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import PolicyCheck from './PolicyCheck.jsx';
 import { needsDynoWaiver } from './shop-hours.mjs';
 import { TUNE_FORM_NAME } from './tune-form.mjs';
 import { emailLink, inbox, tuningOptions, requestLink } from './site.mjs';
@@ -45,7 +46,7 @@ function Hardware({ id, label }) {
   </>;
 }
 
-export function BuildSheet({ demo=false, manual=false, bill=false, service, customer, timeframe, send, pause, readinessFor }) {
+export function BuildSheet({ newRequest=false, demo=false, manual=false, bill=false, service, customer, timeframe, send, pause, readinessFor }) {
   const startup = customer.baseFile && !readinessFor;
   const first = readinessFor ? 3 : startup ? 1 : 0;
   const steps = startup ? ['Engine & fuel','Power adders','Base or OE file'] : standardSteps.slice(first);
@@ -88,7 +89,9 @@ export function BuildSheet({ demo=false, manual=false, bill=false, service, cust
     }
     if (!last) { jump(step + 1); return; }
     const data = new FormData(form);
-    send(data);
+    const version=data.get('policyVersion');
+    data.delete('policyVersion');
+    send(data,version);
   }
 
   return <form method="post" onSubmit={advance} noValidate>
@@ -172,6 +175,7 @@ export function BuildSheet({ demo=false, manual=false, bill=false, service, cust
             ]} hint="Use a sample calibration only. Uploads open after you save your test request."/>
           </div>
           <p className="tune-helper">Once you receive the startup file, return to your appointment to finish the vehicle checks.</p>
+          {newRequest&&!manual&&<PolicyCheck/>}
         </fieldset> : <fieldset data-step="3" hidden={!last}>
           <legend>Vehicle readiness</legend>
           <p className="tune-helper">Confirm only what you’ve verified. If something needs attention, <a className="inline-action" href="/contact" target="_blank" rel="noopener">contact EFItrix</a> before your session.</p>

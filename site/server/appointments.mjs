@@ -1,3 +1,4 @@
+import { policyVersion } from '../src/shop-policy.mjs';
 import { specimen } from '../src/waiver.mjs';
 import { randomUUID } from 'node:crypto';
 import { shopDate } from '../src/scheduling.mjs';
@@ -213,7 +214,12 @@ export function transition(state,input,now=Date.now()){
       return {...result,event:'approve'};
     }
     case 'request':
-      Object.assign(r,slot(input));state.rows.unshift(r);description='Request received';break;
+      check(input.policyVersion===policyVersion,'Please review and agree to the current Shop Policies before requesting an appointment.');
+      Object.assign(r,slot(input));
+      r.policyAcknowledgment={version:policyVersion,acceptedAt:now};
+      state.rows.unshift(r);
+      description='Request received · Shop Policies acknowledged (revision '+policyVersion+')';
+      break;
     case 'reschedule':
     case 'offer': {
       if(action==='offer')is('pending','offered','confirmed','approved');

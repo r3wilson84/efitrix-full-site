@@ -1,3 +1,4 @@
+import { policyVersion } from '../src/shop-policy.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { availability, editBlocks, settings, transition, HOUR } from '../server/appointments.mjs';
@@ -44,7 +45,7 @@ test('a partial block excludes crossing sessions on each day, allowing exact bou
   }
 });
 test('pending requests survive blocks but cannot be approved over them',()=>{
-  const s=fresh(),{r}=transition(s,{...manual,action:'request'},now);
+  const s=fresh(),{r}=transition(s,{...manual,action:'request',policyVersion},now);
   editBlocks(s,block,now);
   assert.throws(()=>transition(s,{action:'approve',id:r.id},now),/unavailable/);
   assert.equal(r.status,'pending');

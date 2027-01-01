@@ -1,3 +1,4 @@
+import { policyVersion } from '../src/shop-policy.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { publicVisit } from '../server/portal.mjs';
@@ -15,9 +16,19 @@ const fixture=JSON.stringify({web:{client_id:'sample.apps.googleusercontent.com'
 const day='2027-01-13',now=Date.parse('2027-01-04T12:00:00Z');
 const customer={name:'Sample',email:'driver@example.com',phone:'4845550100',make:'Dodge',model:'Viper',year:'2014',modifications:'Test','power-estimate':'900'};
 const fresh=()=>({rows:[],codes:[{code:'TEST',active:true,uses:0}],hours:{durations:{...defaults},blocked:[],busy:[]}});
-const request=(state,fields={})=>transition(state,{action:'request',day,hour:10,service:'Hub dyno tuning',customer,...fields},now).r;
+const request=(state,fields={})=>transition(state,{action:'request',policyVersion,day,hour:10,service:'Hub dyno tuning',customer,...fields},now).r;
 const act=(s,r,action,extra={},at=now)=>transition(s,{action,id:r.id,...extra},at);
 
+test('online requests need the current Shop Policies and record the server time',()=>{
+  const state=fresh();
+  for(const value of [undefined,null,false,true,'','old', [policyVersion]]){
+    assert.throws(()=>request(state,{policyVersion:value}),e=>e.status===400 && /Shop Policies/.test(e.message));
+    assert.equal(state.rows.length,0);
+  }
+  const r=request(state,{policyAcknowledgment:{acceptedAt:1,version:'old'}});
+  assert.deepEqual(r.policyAcknowledgment,{version:policyVersion,acceptedAt:now});
+  assert.ok(r.log.some(line=>line.includes('Shop Policies acknowledged')&&line.includes(policyVersion)));
+});
 test('private endpoints reject other deploys, missing sessions and cross-origin calls before DB use',async()=>{
   const fail=()=>assert.fail('DB opened');
   const post=(root=origin,from=root)=>new Request(root+'/.netlify/functions/shop',{method:'POST',headers:{origin:from,'content-type':'application/json'},body:'{"action":"read"}'});

@@ -16,7 +16,7 @@ test('policy references match tuning deposits and the combined dyno waiver',()=>
   }
 });
 test('policy links preserve customer form state and point at existing topics',()=>{
-  for(const name of ['Schedule','BookingPreview','RequestTune','CustomerAccount','FuelAvailability']){
+  for(const name of ['PolicyCheck','Schedule','BookingPreview','RequestTune','CustomerAccount','FuelAvailability']){
     const links=[...read(name).matchAll(/<a href="\/(privacy|shop-policies)(?:#([\w-]+))?"[^>]+>/g)];
     assert.ok(links.length,name);
     for(const [tag,,id] of links){
@@ -25,4 +25,14 @@ test('policy links preserve customer form state and point at existing topics',()
     }
   }
   for(const page of ['/privacy','/shop-policies'])assert.ok(read('SiteLayout').includes('href="'+page+'"'));
+});
+
+test('new requests acknowledge policies once, including the final startup file step',()=>{
+  const control=read('PolicyCheck');
+  assert.match(control,/type="checkbox" required name="policyVersion" value=\{policyVersion\}/);
+  assert.doesNotMatch(control,/defaultChecked|checked=/);
+  assert.match(control,/href="\/shop-policies" target="_blank" rel="noreferrer"/);
+  for(const name of ['PartnerShop','CustomerAccount'])assert.match(read(name),/<PolicyCheck\/>/);
+  assert.ok(read('BookingPreview').includes('!manual&&!values.baseFile&&<PolicyCheck/>'));
+  assert.match(read('RequestTune'),/startup \? <fieldset data-step="3"[^]*?newRequest&&!manual&&<PolicyCheck\/>[^]*?<\/fieldset> :/);
 });

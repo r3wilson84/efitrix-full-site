@@ -4,6 +4,15 @@
 .policy-inline{font:500 14px/1.5 Barlow,Arial,sans-serif;margin:12px 0 15px}
 .policy-inline a{color:#ffa267;text-decoration:underline;text-decoration-color:#b76231;text-underline-offset:4px}
 .policy-inline a:hover{color:#fff}
+.policy-check{margin:18px 0;padding:15px 16px;background:#191f23;border:1px solid #444b50;border-radius:3px;grid-column:1/-1}
+.policy-check label.policy-check-label{display:flex;gap:12px;align-items:flex-start;color:#f5f5f4;font:600 16px/1.45 Barlow,Arial,sans-serif;cursor:pointer;text-transform:none;letter-spacing:normal}
+.policy-check .policy-check-label input[type=checkbox]{appearance:auto;display:block;flex:0 0 21px;width:21px;height:21px;min-height:0;margin:1px 0 0;padding:0;cursor:pointer;accent-color:#ff792e}
+.policy-check .policy-check-label input:focus-visible,.policy-check a:focus-visible{outline:2px solid #ff984e;outline-offset:4px}
+.policy-check .policy-check-label small{display:inline;color:#ffab75;font:600 12px/1.5 Barlow,Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;margin-left:4px}
+.policy-check .policy-inline{margin:8px 0 0 33px;gap:8px 20px}
+.policy-check .policy-inline a{color:#ffad78;font:500 14px/1.5 Barlow,Arial,sans-serif}
+.policy-check .policy-inline a:hover{color:#fff}
+@media(max-width:540px){.policy-check{padding:13px}.policy-check .policy-inline{margin-left:0;gap:8px 16px}}
 .pl{--fire:#ff8a48;--rule:#33393d;--stone:#bfc7cc;background:#101315;color:#f5f5f3}
 .pl-hero{isolation:isolate;overflow:hidden;background:#090c0e}
 .pl-hero .shell{position:relative;padding-block:clamp(41px,4.5vw,72px)}

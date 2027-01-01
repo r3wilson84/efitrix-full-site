@@ -17,7 +17,8 @@ test('homepage shortcuts and parts guide target real routes and sections',()=>{
 });
 test('customer and partner booking screens include both policy links',()=>{
   for(const name of ['CustomerAccount','PartnerShop','BookingPreview','Schedule']){
-    const page=read(name+'.jsx');
+    const source=read(name+'.jsx');
+    const page=source.includes('<PolicyCheck/>')?read('PolicyCheck.jsx'):source;
     for(const path of ['/privacy','/shop-policies'])assert.ok(page.includes('href="'+path),name+' '+path);
   }
 });
