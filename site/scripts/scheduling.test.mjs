@@ -49,3 +49,18 @@ test('consultation and drop-off use the picker, change requests respect weekday 
   for(const t of ['08:59','14:01','15:30'])assert.equal(validPreference('2027-01-04',t),false);
   assert.equal(validPreference('2027-01-03','12:15'),false);
 });
+
+test('a parts quote carries the shop, PO and project into registered fields without a booking', async () => {
+  const fields = new FormData();
+  for(const [k,v] of Object.entries({work:'Custom parts',vehicle:'2004 Dodge Viper',platform:'Dodge Viper',timeline:'Spring',shop:'Copper Ridge',po:'CR-23/A',details:'One front cover',date:'2027-01-04'}))fields.set(k,v);
+  const data=appointmentPayload(fields,appointmentTypes.find(t=>t.id==='quote'));
+  await submitTuneRequest(data, async (url,options)=>{
+    const body=new URLSearchParams(options.body);
+    assert.equal(body.get('goals'),'Vehicle: 2004 Dodge Viper\nWork requested: Custom parts\nBuild category: Dodge Viper\nTarget timeline: Spring\nShop: Copper Ridge\nPurchase order: CR-23/A\nOne front cover');
+    assert.equal(body.get('timeframe'),'');
+    return {ok:true};
+  });
+  fields.set('action','Cancel');
+  const change=appointmentPayload(fields,appointmentTypes.find(t=>t.id==='change'));
+  assert.doesNotMatch(change.get('goals'),/Copper Ridge|CR-23|Custom parts/);
+});

@@ -7,6 +7,15 @@ export const appointmentTypes = [
   { id: 'change', label: 'Change an appointment', detail: 'Ask to reschedule or cancel an existing visit.', prompt: 'What needs to change?', note: 'Use the email from your original request. Your current appointment stands until we confirm the change.' },
 ];
 
+export const quoteTypes = [
+  ['Tuning', 'Dyno or remote calibration', 'Tell us about your ECU, modifications, fuel and power goals.'],
+  ['Engine build', 'Assembly or a complete build', 'What engine are you starting with? Include parts on hand and how you’ll use the vehicle.'],
+  ['Porting', 'Cylinder heads or manifold', 'Include the casting or part number if known, the engine size and your airflow goals.'],
+  ['Custom parts', 'Made to order', 'Describe the part, quantity, fitment and any dimensions you already know.'],
+  ['Wiring & electronics', 'Race car wiring or ECU setup', 'Tell us about the ECU, harness, sensors and accessories you need wired.'],
+  ['Other project', 'More than one service or unsure', 'Tell us what you’re building, what’s already done and where you need help.'],
+];
+
 import { isWeekday } from './shop-hours.mjs';
 export const bookingPages = {
   consultation:'/request-tune?service=Help%20me%20choose#tune-details',
@@ -48,7 +57,13 @@ export function appointmentPayload(form, type) {
   request.set('service', service);
   request.set('subject', 'EFItrix request — ' + service);
   request.set('source', 'EFItrix scheduling preview');
-  request.set('goals', ['Vehicle: ' + field('vehicle'), action && 'Original appointment: ' + field('original') + ' ET', field('details')].filter(Boolean).join('\n'));
+  const quote = type.id === 'quote';
+  const extra = quote ? [
+    ['Work requested', 'work'], ['Build category', 'platform'], ['Target timeline', 'timeline'],
+    ['Shop', 'shop'], ['Purchase order', 'po']
+  ].filter(([,key])=>field(key)).map(([label,key])=>label+': '+field(key)) : [];
+  request.set('goals', ['Vehicle: ' + field('vehicle'), ...extra,
+    action && 'Original appointment: ' + field('original') + ' ET', field('details')].filter(Boolean).join('\n'));
   if (wantsDate(type.id, action)) {
     if(!validPreference(field('date'),field('time')))throw Error('Choose a weekday start between 9 AM and 2 PM Eastern.');
     request.set('timeframe', 'Requested: ' + field('date') + ' · ' + (field('time') || 'Flexible') + ' ET');
