@@ -1,7 +1,7 @@
 import { policyVersion } from '../src/shop-policy.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { publicVisit } from '../server/portal.mjs';
+import { publicVisit,storeFile } from '../server/portal.mjs';
 import { handler } from '../server/handler.mjs';
 import { HOUR,transition,availability,expire,settings } from '../server/appointments.mjs';
 import { begin,calendar,ownerCheck,origin,callback,config,unseal } from '../server/google.mjs';
@@ -18,6 +18,16 @@ const customer={name:'Sample',email:'driver@example.com',phone:'4845550100',make
 const fresh=()=>({rows:[],codes:[{code:'TEST',active:true,uses:0}],hours:{durations:{...defaults},blocked:[],busy:[]}});
 const request=(state,fields={})=>transition(state,{action:'request',policyVersion,day,hour:10,service:'Hub dyno tuning',customer,...fields},now).r;
 const act=(s,r,action,extra={},at=now)=>transition(s,{action,id:r.id,...extra},at);
+const attach=(r,kind)=>storeFile({query:async()=>({})},r,{name:kind+'.hpt',kind,
+  data:Buffer.from('sample '+kind).toString('base64')},config(fixture),kind==='source',now);
+
+test('appointment names and email addresses can be used for signing and private links',()=>{
+  for(const name of ['A','A'.repeat(121),'Driver\nTest'])
+    assert.throws(()=>request(fresh(),{customer:{...customer,name}}),/name/);
+  for(const email of ['a@example.com,b@example.com','a..b@example.com',''])
+    assert.throws(()=>request(fresh(),{customer:{...customer,email}}),/email/);
+  assert.equal(request(fresh(),{customer:{...customer,email:'TEST+shop@example.com'}}).email,'test+shop@example.com');
+});
 
 test('online requests need the current Shop Policies and record the server time',()=>{
   const state=fresh();
@@ -106,17 +116,21 @@ test('consultation and drop-off confirm without collecting a tuning deposit',()=
     const s=fresh(),r=request(s,{service});assert.equal(act(s,r,'approve').operation,'put');assert.equal(r.status,'confirmed');
   }
 });
-test('startup requires ECU and build, readiness waits for delivery',()=>{
+test('startup requires ECU and build, readiness waits for delivery',async()=>{
   const s=fresh(),details={...customer,baseFile:true,ecu:'M150','ecu-type':'Standalone'};
   const sheet=Object.fromEntries('engine engine-build transmission injectors fuel fuel-system pressure-type induction goals power-basis nitrous source-file'.split(' ').map(k=>[k,'Test']));
   assert.throws(()=>request(s,{customer:details}));
   assert.throws(()=>request(s,{customer:{...details,ecu:''},sheet}));
-  const r=request(s,{customer:details,sheet});act(s,r,'approve');act(s,r,'pay');
+  const r=request(s,{customer:details,sheet:{...sheet,'source-file':'Attach a sample calibration'}});
+  assert.equal(r.received,false);assert.equal(r.source,'');
+  act(s,r,'approve');act(s,r,'pay');
   assert.throws(()=>act(s,r,'checks',{sheet:{}}));
   assert.equal(amount(r),250);
   assert.equal(needsFile(r),true);assert.equal(needsChecks(r),false);
   assert.throws(()=>act(s,r,'deliver'));
-  act(s,r,'receive');act(s,r,'deliver');assert.throws(()=>act(s,r,'checks',{sheet:{}}));
+  assert.throws(()=>act(s,r,'receive'));await attach(r,'source');
+  assert.throws(()=>act(s,r,'deliver'));await attach(r,'shop');
+  assert.throws(()=>act(s,r,'checks',{sheet:{}}));
   assert.equal(needsFile(r),false);assert.equal(needsChecks(r),true);
   const checks=Object.fromEntries('engine-healthy leak-free fresh-plugs oe-sensors pressure-verified boost-leak-free'.split(' ').map(k=>[k,'Yes']));
   act(s,r,'checks',{sheet:{...checks,'plug-number':'Test','plug-gap':'0.028','pressure-psi':'58'}});
@@ -197,14 +211,16 @@ test('a partial Google outage stops availability even when six other windows suc
   await assert.rejects(cal.busy(now),/Personal availability failed/);
   assert.equal(count,7);
 });
-test('an emailed source file keeps startup delivery locked until receipt',()=>{
+test('a shop can attach an emailed source file before approval but only deliver after confirmation',async()=>{
   const s=fresh();
   const sheet=Object.fromEntries('engine engine-build transmission injectors fuel fuel-system pressure-type induction goals power-basis nitrous'.split(' ').map(k=>[k,'Test']));
   const r=request(s,{customer:{...customer,baseFile:true,ecu:'M150','ecu-type':'Standalone'},sheet:{...sheet,'source-file':'Email it separately'}});
-  act(s,r,'approve');act(s,r,'waive',{code:'TEST'});
   assert.equal(r.received,false);
   assert.throws(()=>act(s,r,'deliver'));
-  act(s,r,'receive');act(s,r,'deliver');
+  await attach(r,'shop-source');assert.equal(r.received,true);
+  await assert.rejects(attach(r,'shop'),/Confirm/);
+  act(s,r,'approve');act(s,r,'waive',{code:'TEST'});
+  await attach(r,'shop');
   assert.equal(needsChecks(r),true);
   act(s,r,'cancel');
   assert.equal(needsChecks(r),false);

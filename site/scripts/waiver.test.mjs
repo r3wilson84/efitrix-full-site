@@ -13,6 +13,10 @@ const mark={edition,start,reviewed:true,consent:true,mark:'SAMPLE',use:uses[0],s
 const act=(r,params={},action='waiver-demo')=>transition({rows:[r]},{id:r.id,action,...params},now);
 const checks=Object.fromEntries('engine-healthy leak-free fresh-plugs oe-sensors pressure-verified boost-leak-free'.split(' ').map(k=>[k,'Yes']));
 const sheet={...checks,'plug-number':'Test','plug-gap':'0.028','pressure-psi':'58'};
+const files=[
+  {id:'shop',name:'startup.hpt',size:42,shop:true,kind:'shop'},
+  {id:'customer',name:'oe.hpt',size:51,shop:false,kind:'source'}
+];
 
 test('sample edition is pinned to the reviewed three-page template',()=>{
   assert.equal(pages.length,3);
@@ -33,7 +37,8 @@ test('a submitted in-shop sheet opens the demo, using server details and time, n
 test('AWD startup file waits for delivery and final checks',()=>{
   const r=row({service:'AWD chassis dyno tuning',baseFile:true,ready:false,received:true});
   const input={...mark,setup:setups[1],use:uses[1]};
-  assert.throws(()=>act(r,input));act(r,{},'deliver');assert.throws(()=>act(r,input));
+  assert.throws(()=>act(r,input));assert.throws(()=>act(r,{},'deliver'));
+  r.files=files;assert.throws(()=>act(r,input));
   act(r,{sheet},'checks');assert.throws(()=>act(r,mark));act(r,input);
   assert.equal(currentDemo(r).setup,setups[1]);
 });
@@ -88,7 +93,7 @@ test('new time requires another signature and keeps the prior signed copy',()=>{
   const ink=[[[0,120],[200,15],[799,170]],[[7,12],[99,154]]];
   const data={method:'draw',ink,setup:setups[1],use:uses[1]};
   assert.throws(()=>sign(r,data));
-  r.delivered=true;sign(r,data);
+  r.files=files;act(r,{sheet},'checks');sign(r,data);
   const original=currentSigned(r);
   ink[0][0][0]=98;
   assert.equal(original.ink[0][0][0],0);

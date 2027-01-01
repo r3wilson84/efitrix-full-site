@@ -75,7 +75,8 @@ const privacy = [
     <p>The owner can revoke these connections in their Google account. For questions about stored connection data, <a href="#contact">contact the shop</a>. See <a href="https://www.netlify.com/privacy/" rel="noreferrer" target="_blank">Netlify’s privacy policy ↗</a> and <a href="https://policies.google.com/privacy" rel="noreferrer" target="_blank">Google’s privacy policy ↗</a>.</p>
   </>],
   ['browser', 'Cookies & browser storage',<>
-    <p>We use separate cookies for the shop owner and portal sessions. A dashboard session lasts up to one hour. Your tab remembers which dashboard is open and can remember checklist progress, a sample waiver and private visit access. Closing a visit clears its access key from that tab.</p>
+    <p>We use separate cookies for the shop owner and portal sessions. A customer or shop partner dashboard session lasts up to one hour. Your tab remembers which dashboard is open and can remember checklist progress, a sample waiver and private visit access. Closing a visit clears its access key from that tab.</p>
+    <p>If EFItrix gives you a booking test link, the tab holds its key while you choose a time. The link allows one fictional request and expires in one hour. Keep it private.</p>
     <p>Your browser requests fonts from Google. If you follow a link to Instagram or another site, that service handles your visit under its own privacy policy.</p>
   </>],
   ['retention', 'Record retention & requests',<>

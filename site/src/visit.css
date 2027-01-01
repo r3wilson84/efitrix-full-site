@@ -11,6 +11,11 @@
 .vt-box button:disabled{opacity:.5;cursor:default}
 .vt-box form button:not(:disabled){background:#ff852f;color:#101519;border-color:#ff852f}
 .vt-file{border-top:1px solid #39434b;padding-top:10px}
+.vt-box .vt-formats{min-width:0;padding:0;border:0}
+.vt-box .vt-formats summary{cursor:pointer;font-size:14px;color:#d3dbe2}
+.vt-box .vt-formats small{display:block;margin-top:5px;overflow-wrap:anywhere}
+.vt-box .vt-file button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.vt-box form p[role=alert]{color:#ffbd92}
 .sd-mail .vt-box{margin:14px 18px}
 @media(max-width:600px){.vt-box{padding:12px}.vt-actions>*{flex:auto}.sd .sd-record-body{overflow-wrap:anywhere}.sd .sd-record-body .sd-flex{flex-wrap:wrap}.sd .sd-dialog footer{flex-wrap:wrap}.sd .sd-dialog button{white-space:normal}.sd .sd-record-head h2{overflow-wrap:anywhere}.sd-mail-body{overflow-wrap:anywhere}.bp .vt-box input{padding:8px}}
 

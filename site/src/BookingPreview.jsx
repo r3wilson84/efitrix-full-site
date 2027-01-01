@@ -4,11 +4,11 @@ import PolicyCheck from './PolicyCheck.jsx';
 import { WaiverReview } from './WaiverPreview.jsx';
 import { canSimulate } from './waiver.mjs';
 import { access } from './shop-api.mjs';
-import { visitCall,inPortal,closeVisit } from './visit.mjs';
+import { visitCall,inPortal,closeVisit,inTrial,trialCall } from './visit.mjs';
 import { accountCall } from './account-api.mjs';
 import CustomerPortal from './CustomerPortal.jsx';
 import { sampleVisit,tryAction } from './customer-portal.mjs';
-import { tuningOptions, inbox } from './site.mjs';
+import { tuningOptions } from './site.mjs';
 import { Preference, formatDate } from './Preference.jsx';
 import { firstDay, slots, requestDeposit, depositFor, slotStart, when, dueAt,  reminders, startupStatus } from './booking-preview.mjs';
 import { timeLabel } from './shop-demo.mjs';
@@ -57,8 +57,8 @@ export function Details({ manual=false, bill=false, billingOption, values, set, 
       }}>Use sample details</button>
     </div>
     <div className="tune-fields">
-      {field('Name','name',{pattern:'.*\\S.*'})}
-      {field('Email address','email',{type:'email',readOnly:!!profile})}
+      {field('Name','name',{minLength:2,pattern:'.*\\S.*\\S.*',title:'Enter your full name as you’ll sign it.'})}
+      {field('Email address','email',{type:'email',readOnly:!!profile,...(inTrial&&!manual?{pattern:'[^@]+@example[.](com|net|org)',title:'Use a sample address like alex@example.com',placeholder:'alex@example.com'}:{})})}
       {field('Phone','phone',{type:'tel',pattern:'(?=(?:[^0-9]*[0-9]){7,}).*',title:'Include your area code.'})}
       {field('Vehicle year','year',{type:'number',min:1900,max:new Date().getFullYear()+2})}
       {field('Make','make')}
@@ -120,10 +120,8 @@ export function Details({ manual=false, bill=false, billingOption, values, set, 
 function SourceRequest({ customer }) {
   return <div className="bp-event">
     <strong>Send your base or OE file</strong>
-    <span>In the live workflow, reply to your appointment request email with the calibration for your {customer.ecu} attached. Include your name and vehicle so we can match it to this build.</span>
-    <small>To · {inbox.tuning}</small>
-    <small>Subject · {customer.name} / {customer.year} {customer.make} {customer.model} / {customer.ecu}</small>
-    <small>Preview only · Please don’t send a real file yet.</small>
+    <span>For a saved appointment, open the private visit and upload the current calibration for your {customer.ecu} in the file section.</span>
+    <small>This example cannot receive files. Please don’t send a real calibration.</small>
   </div>;
 }
 
@@ -205,7 +203,8 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
   const [sampleSheet,setSampleSheet]=useState(null);
   const [draft,setDraft]=useState(false);
   const lock=useRef(false),top=useRef(null);
-  const shopCall=member?(action,params)=>accountCall(action,{id:r?.id||visit,...params}):visitCall;
+  const trial=inTrial&&!member&&!account&&!demo&&!visit;
+  const shopCall=member?(action,params)=>accountCall(action,{id:r?.id||visit,...params}):trial?trialCall:visitCall;
   const consultation=r?.consultation??(service==='Tuning consultation'||service==='Build drop-off'||(service===tuningOptions[3]&&!dyno));
   const remote=r?r.service.startsWith('Remote'):service===tuningOptions[2];
   const label=r?.service || (service==='Build drop-off'?service:consultation?'Tuning consultation':remote&&dyno?'Remote dyno tuning':
@@ -252,6 +251,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
         return;
       }
       if(inPortal){setPrivate(true);show(await shopCall('read'),visit);return}
+      if(trial){setPrivate(true);await choose();return}
       const auth=await access();
       if(!auth.authenticated){
         if(visit)throw Error('Sign in to review this private test appointment.');
@@ -269,6 +269,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
     return run(async()=>{
       const data=demo?{rows:[tryAction(r,action,params)],changed:r.id}:await shopCall(action,{...params,id:r?.id,version});
       if(data.checkoutUrl){location.assign(data.checkoutUrl);return}
+      if(trial&&data.url){location.replace(data.url);return}
       if(!r&&!member)history.replaceState(null,'','/request-tune?visit='+data.changed+'#tune-details');
       if(account)account.update(data.rows[0]);
       show(data,data.changed);
@@ -300,11 +301,11 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
       reminder={r.status==='confirmed'&&<Timeline start={r.start} complete={!!sheet} consultation={consultation} startup={startup}/>}/>:<>
 
     <div className="bp-row"><p className="tune-kicker">EFITRIX / {label.toUpperCase()}</p>
-      {member?<button className="tune-text-button" disabled={waiting} onClick={member.back}>Back to dashboard</button>:demo?<button className="tune-text-button" onClick={view}>Return to portal</button>:inPortal?<button className="tune-text-button" onClick={closeVisit}>Close private visit</button>:privateTest?<a className="tune-text-button" href={'/admin'+(r?'#'+r.id:'')}>Return to shop →</a>:<a className="tune-text-button" href="/request-tune">Change service</a>}
+      {member?<button className="tune-text-button" disabled={waiting} onClick={member.back}>Back to dashboard</button>:demo?<button className="tune-text-button" onClick={view}>Return to portal</button>:inPortal?<button className="tune-text-button" onClick={closeVisit}>Close private visit</button>:trial?<a className="tune-text-button" href="/request-tune?trial=1">Change service</a>:privateTest?<a className="tune-text-button" href={'/admin'+(r?'#'+r.id:'')}>Return to shop →</a>:<a className="tune-text-button" href="/request-tune">Change service</a>}
     </div>
     <h1>{r&&page==='time'?'Reschedule':titles[page]}<span>.</span></h1>
-    {page!=='loading'&&page!=='error'&&<p className="bp-note">{demo?'Sample visit · No changes are saved.':inPortal?'Private appointment · Preview #1. Use fictional details and sample files only.':privateTest?'Private test · Fictional details and sample files only. New requests and time changes can email the shop owner. Confirming a time updates your test calendar.':'Customer demo · Sample times only. Nothing is saved or booked.'} No customer emails or real charges.</p>}
-    {page==='error'&&!inPortal&&!member&&<p><a className="inline-action" href="/admin">Shop sign-in →</a></p>}
+    {page!=='loading'&&page!=='error'&&<p className="bp-note">{demo?'Sample visit · No changes are saved.':inPortal?'Private appointment · Preview #1. Use fictional details and sample files only.':trial?'Booking test · Saves one request for shop review. Use sample details and an address like alex@example.com. Alerts stay in the outbox.':privateTest?'Private test · Fictional details and sample files only. New requests and time changes can email the shop owner. Confirming a time updates your test calendar.':'Customer demo · Sample times only. Nothing is saved or booked.'} No customer emails or real charges.</p>}
+    {page==='error'&&!inPortal&&!member&&!trial&&<p><a className="inline-action" href="/admin">Shop sign-in →</a></p>}
     {problem&&<p role="alert" className="bp-error">{problem} {r?button('Refresh appointment',refresh,true):privateTest?button('Refresh times',different,true):button('Try again',()=>location.reload(),true)}</p>}
     {waiting&&<p role="status">Please wait…</p>}
     {!formPage&&!['loading','error'].includes(page)&&<div className="bp-grid">

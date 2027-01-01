@@ -1,8 +1,9 @@
 import { singleAddress } from '../src/fuel-request.mjs';
 import { portalLink } from './portal.mjs';
 import { origin, gmailToken } from './google.mjs';
-import { depositFor, dueAt, reminders, startupStatus, when } from '../src/booking-preview.mjs';
-import { sessionLength } from '../src/shop-hours.mjs';
+import { depositFor, dueAt, reminders, slotStart, startupStatus, when } from '../src/booking-preview.mjs';
+import { durationFor, isWeekday, noDeposit, sessionLength } from '../src/shop-hours.mjs';
+import { check, HOUR } from './appointments.mjs';
 
 const inbox='efitrix@gmail.com';
 const short=s=>String(s||'').replace(/[\x00-\x1f\x7f\s]+/g,' ').trim().slice(0,80);
@@ -87,7 +88,10 @@ export function messages(r,action,now){
     case 'cancel': customer('Appointment cancelled','Your appointment request and any associated booking have been cancelled.');break;
     case 'complete': customer('How did your visit go?','Thanks for choosing EFItrix. How did the car feel on your first drive? Reply with your feedback or a review of your experience.');break;
   }
-  const booked=r.status==='confirmed'?r:r.booked;
+  // A change request leaves the original time confirmed. Its slot stores
+  // date and duration only, so carry the service into the reminder card.
+  const booked=r.status==='confirmed'?r:
+    (['pending','offered'].includes(r.status)&&r.booked?{...r,...r.booked}:null);
   if(booked){
     const startup=r.baseFile?startupStatus(r.sheet,r.received,r.delivered,r.ready):'';
     for(const item of reminders(booked.start,!!r.sheet,now,r.consultation,startup)){
@@ -115,6 +119,84 @@ export async function recordMail(db,r,action,now,version){
     if(added.rowCount&&m.audience==='owner')alert=key;
   }
   return alert;
+}
+
+// No transport here. The preview evaluates the same deadlines as the outbox
+// but only shows a report to the owner. A slot is identified by time, not by
+// the type of notice: the sheet can arrive just as the 72-hour job becomes due.
+function evaluateDraft(row,job,now){
+  const due=Number(job.due);
+  const item={due,name:short(row.name),subject:job.subject};
+  const skip=reason=>({...item,reason});
+  if(due>now)return skip('Not due yet');
+  if(now-due>=HOUR)return skip('Outside the one-hour preview window');
+  if(job.kind==='reminder'){
+    const slot=row.status==='confirmed'?row:row.booked;
+    if(!slot||slot.start<=now)return skip('No upcoming confirmed time');
+    if(job.body&&!job.body.includes(when(slot.start)))return skip('Appointment time changed');
+  }else if(['approve','accept','offer'].includes(job.kind)&&row.holdUntil&&row.holdUntil<=now){
+    return skip('Hold expired');
+  }
+  const current=messages(row,job.kind==='reminder'?'note':job.kind,due-1)
+    .find(m=>m.audience==='customer'&&m.kind===job.kind&&
+      (m.kind==='reminder'?m.due===due:m.subject===job.subject&&m.body===job.body));
+  if(!current)return skip(job.kind==='reminder'?'No reminder due for this status':'Booking changed');
+  return {...item,subject:current.subject,body:current.body.split('\n\nView appointment')[0]};
+}
+
+function timingExample({day,scenario}){
+  const date=typeof day==='string'&&/^20\d\d-\d\d-\d\d$/.test(day)&&Date.parse(day);
+  check(Number.isFinite(date)&&new Date(date).toISOString().slice(0,10)===day&&isWeekday(day),
+    'Choose a valid Monday through Friday.');
+  check(['missing','submitted','late','waiting','checks','consultation','drop','cancelled','moved'].includes(scenario),
+    'Choose a sample visit.');
+  const service=scenario==='consultation'?'Tuning consultation':scenario==='drop'?'Build drop-off':'Hub dyno tuning';
+  const start=slotStart(day,10);
+  const visit={id:'example',name:'Alex Taylor',service,duration:durationFor(service),
+    consultation:noDeposit(service),start,status:'confirmed'};
+  if(['waiting','checks'].includes(scenario)){
+    visit.baseFile=true;
+    visit.received=visit.delivered=scenario==='checks';
+  }
+  // Exercise the actual reminder generator at each deadline, plus the
+  // intentionally empty 48-hour window. No sample touches stored records.
+  const slots=[['7 days before',start-168*HOUR],['72 hours before',dueAt(start)],
+    ['48 hours before',start-48*HOUR],['24 hours before',start-24*HOUR],['Appointment day',slotStart(day,7)]];
+  const items=slots.map(([label,due])=>{
+    const row={...visit};
+    if(['submitted','waiting','checks','cancelled','moved'].includes(scenario)||
+      (scenario==='late'&&due>=start-60*HOUR))row.sheet={};
+    if(due>=start-60*HOUR){
+      if(scenario==='cancelled')row.status='cancelled';
+      if(scenario==='moved')row.start=start+2*HOUR;
+    }
+    const result=evaluateDraft(row,{kind:'reminder',due,body:card(visit)},due);
+    return {...result,label};
+  });
+  return {mode:'sample',start,service,items};
+}
+
+// Called only from the signed-in owner route inside the shop transaction.
+// Customer rows have no Gmail delivery state. attempted_at records one owner
+// rehearsal per draft, including skipped ones. Saved copies remain unchanged.
+export async function previewQueue(db,input,now=Date.now()){
+  if(input.mode==='sample')return timingExample(input);
+  check(input.mode==='due'&&Object.keys(input).every(key=>['action','mode'].includes(key)),
+    'Use the server clock for saved visits.');
+  const {rows}=await db.query(
+    "SELECT m.mail_key AS key,m.kind,m.due_ms AS due,m.subject,m.body,a.record "+
+    "FROM shop_mail m JOIN shop_appointments a ON a.id=m.appointment_id "+
+    "WHERE m.audience='customer' AND m.status='preview' AND m.attempted_at IS NULL AND m.due_ms<=$1 "+
+    "ORDER BY m.due_ms DESC,m.mail_key LIMIT 51 FOR UPDATE OF m SKIP LOCKED",[now]);
+  const batch=rows.slice(0,50);
+  if(!batch.length)return {mode:'due',at:now,more:false,items:[]};
+  const checked=await db.query(
+    "UPDATE shop_mail SET attempted_at=now() WHERE mail_key=ANY($1::text[]) "+
+    "AND audience='customer' AND status='preview' AND attempted_at IS NULL AND due_ms<=$2 RETURNING mail_key",
+    [batch.map(m=>m.key),now]);
+  const keys=new Set(checked.rows.map(m=>m.mail_key));
+  return {mode:'due',at:now,more:rows.length>batch.length,
+    items:batch.filter(m=>keys.has(m.key)).map(m=>({key:m.key,...evaluateDraft(m.record,m,now)}))};
 }
 
 // The preview sends a copy of the saved customer text only to the fixed shop inbox.
@@ -267,7 +349,7 @@ export async function sampleTest(pool,key,cfg,deliver=sendApproval){
 export async function outbox(pool){
   const {rows:[account]}=await pool.query('SELECT gmail_refresh IS NOT NULL AS connected FROM shop_owner WHERE singleton');
   const {rows}=await pool.query(
-    "SELECT mail_key AS key, appointment_id AS id, audience,kind,due_ms AS due,subject,body, "+
+    "SELECT mail_key AS key, appointment_id AS id, audience,kind,due_ms AS due,subject,body, attempted_at AS checked, "+
     "CASE WHEN status='sending' AND attempted_at<now()-interval '1 minute' THEN 'unknown' ELSE status END AS status "+
     "FROM shop_mail ORDER BY due_ms DESC,audience DESC");
   const tests=(await pool.query("SELECT sample,CASE WHEN status='sending' AND attempted_at<now()-interval '1 minute' THEN 'unknown' ELSE status END AS status,attempted_at FROM shop_sample_mail")).rows;

@@ -4,6 +4,7 @@ import { needsDynoWaiver } from './shop-hours.mjs';
 import { TUNE_FORM_NAME } from './tune-form.mjs';
 import { emailLink, inbox, tuningOptions, requestLink } from './site.mjs';
 import BookingPreview from './BookingPreview.jsx';
+import {inTrial} from './visit.mjs';
 import './request-tune.css';
 
 const options = [
@@ -172,7 +173,7 @@ export function BuildSheet({ newRequest=false, demo=false, manual=false, bill=fa
           <div className="tune-fields">
             <Field wide label="How will you provide your file?" name="source-file" choices={[
               'Upload after submitting this request','Email it separately'
-            ]} hint="Use a sample calibration only. Uploads open after you save your test request."/>
+            ]} hint="This records your preference only. In Preview #1, use a sample upload after saving your request. Please don’t email a real file."/>
           </div>
           <p className="tune-helper">Once you receive the startup file, return to your appointment to finish the vehicle checks.</p>
           {newRequest&&!manual&&<PolicyCheck/>}
@@ -242,6 +243,7 @@ export default function RequestTune() {
       {demo || service || visit ? <BookingPreview demo={demo} visit={visit} service={service||''} dyno={dyno} BuildSheet={BuildSheet}/> : <>
         <p className="tune-kicker">EFItrix / Tuning inquiries</p>
         <h1>Request <span>a tune.</span></h1>
+        {inTrial&&<p className="bp-note">One-use booking test · Submit one fictional request with an address like alex@example.com. The shop reviews it in Preview #1. No email will be sent.</p>}
         <p className="tune-lede">Pick a session and request a time. If you’re unsure which dyno fits your car, start with a 15-minute consultation.</p>
         <dl className="tune-rates" aria-label="Tuning deposits after approval">
           <div><dt>Standard tuning</dt><dd>$100 deposit</dd></div>
@@ -250,12 +252,17 @@ export default function RequestTune() {
         </dl>
         <p className="tune-terms">After approval, you have 24 hours to pay or apply a waiver code. We credit your deposit toward your final invoice.</p>
         <div className="tune-options" id="tune-choices">{options.map((option,i)=>
-          <a className="tune-option" key={option.value} href={requestLink(i)}>
+          <a className="tune-option" key={option.value} href={inTrial?requestLink(i).replace('#','&trial=1#'):requestLink(i)}>
             <span className="tune-option-top">{option.detail}</span>
             <strong>{option.title}</strong><span className="tune-option-copy">{option.text}</span>
             <span className="tune-option-bottom">{i===3 ? 'Request a consultation' : 'Schedule now'} <span aria-hidden="true">→</span></span>
           </a>
         )}</div>
+        {inTrial&&<div className="policy-inline">
+          <a href="/request-tune?trial=1&service=Remote%20tuning&appointment=1#tune-details">Remote dyno tuning →</a>
+          <a href="/request-tune?trial=1&service=Help%20me%20choose&appointment=1#tune-details">In-shop dyno selection →</a>
+          <a href="/request-tune?trial=1&service=Build%20drop-off#tune-details">Build drop-off →</a>
+        </div>}
         <p className="tune-terms">Submit your build sheet at least <strong>72 hours before tuning</strong>. Need a startup file? Complete it with your request, then finish the readiness checks after startup.</p>
         <div className="policy-inline"><a href="/shop-policies#deposits" target="_blank" rel="noreferrer">Deposits &amp; cancellations ↗</a><a href="/privacy" target="_blank" rel="noreferrer">Privacy policy ↗</a></div>
         <p className="bp-note">Preview only · Use fictional details. Signed-in tests use the private shop calendar. No charges or customer emails.</p>

@@ -1,9 +1,10 @@
 import { portalLink,validatePortal,publicVisit,storeFile,getFile } from './portal.mjs';
 import { testKey,stripeClient,verifyEvent,checkout,closeCheckout,readPayment,refund,markPaid } from './payments.mjs';
-import { recordMail,dispatch,outbox,testApproval,sampleTest,sendApproval } from './mail.mjs';
+import { recordMail,dispatch,outbox,testApproval,sampleTest,sendApproval,previewQueue } from './mail.mjs';
 import { origin,config,random,digest,begin,finish,calendar,calendarClient } from './google.mjs';
 import { Problem,check,manageBilling,settings,editBlocks,expire,transition,availability,services } from './appointments.mjs';
 import { defaults, durationFor } from '../src/shop-hours.mjs';
+import { normalizeSavedFiles } from '../src/transfer.mjs';
 import { accountTTL,issueAccount,revokeAccount,accountMail,redeem,logout,memberSession,accountData,validateMemberAction,editPo } from './accounts.mjs';
 import { manageInbox } from './inquiries.mjs';
 
@@ -47,13 +48,44 @@ async function sync(db,client){
     await db.query('DELETE FROM shop_sync WHERE id=$1',[item.id]);
   }
 }
-async function schedule(db,owner,input,cfg,portal,api,member){
+// An owner-issued trial allows one signed-out request. Consume it in the
+// same transaction as the appointment so a failed validation can be retried.
+async function trialAccess(db,owner,input,token,cfg){
+  const now=Date.now();
+  if(input.action==='revoke-trial'){
+    await db.query('UPDATE shop_owner SET booking_trial=$1 WHERE singleton',[null]);
+    return json({revoked:true});
+  }
+  check(owner.calendar_id,'Connect the preview calendar first.',409);
+  if(input.action==='issue-trial'){
+    const key=random(),expires=now+3600000;
+    await db.query('UPDATE shop_owner SET booking_trial=$1 WHERE singleton',[{hash:digest(key),expires,views:0}]);
+    return json({url:origin+'/request-tune?trial=1#booking='+key,expires});
+  }
+  const pass=owner.booking_trial;
+  check(pass&&pass.hash===digest(token)&&pass.expires>now,
+    'This booking link expired, was replaced or has already been used. Ask the shop for a new link.',403);
+  check(services.includes(input.service),'Choose a session.');
+  if(input.action==='slots'){
+    check(pass.views<30,'This link has reached its limit. Ask the shop for a new link.',429);
+    await db.query('UPDATE shop_owner SET booking_trial=$1 WHERE singleton',[{...pass,views:pass.views+1}]);
+  }else{
+    check(input.action==='request'&&pass.views>0,'Check availability first.',403);
+    check(typeof input.customer?.email==='string'&&/^[a-z0-9._+-]{1,64}@example\.(com|org|net)$/i.test(input.customer.email.trim()),
+      'Use a fictional email such as alex@example.com for this test.');
+    await db.query('UPDATE shop_owner SET booking_trial=$1 WHERE singleton',[null]);
+  }
+  const result=await schedule(db,owner,input,cfg,null,null,null,true);
+  if(result instanceof Response)return result;
+  return json(portalLink(result.state.rows.find(row=>row.id===result.changed),cfg));
+}
+async function schedule(db,owner,input,cfg,portal,api,member,trial=false){
   const action=input.action;
   // Carry blocked dates forward from the former one-length schedule.
   const hours={blocked:owner.hours.blocked,blocks:owner.hours.blocks||[], durations:owner.hours.durations??defaults};
-  const state={hours,billing:owner.hours.billing||[],codes:owner.codes,rows:(await db.query('SELECT record FROM shop_appointments ORDER BY updated_at DESC')).rows.map(x=>x.record)};
+  const state={hours,billing:owner.hours.billing||[],codes:owner.codes,rows:(await db.query('SELECT record FROM shop_appointments ORDER BY updated_at DESC')).rows.map(x=>normalizeSavedFiles(x.record))};
   const now=Date.now(),row=state.rows.find(r=>r.id===input.id);
-  const scoped=!!(portal||member);
+  const scoped=!!(portal||member||trial);
   if(member)validateMemberAction(member,row,input);
   if(portal)validatePortal(portal,row,input,cfg,now);
   if(action==='download')return json(await getFile(db,row,input,cfg));
@@ -81,12 +113,12 @@ async function schedule(db,owner,input,cfg,portal,api,member){
   if(linked && (!scoped||['slots','request','reschedule','accept','pay','waive','checkout','read'].includes(action))){
     try{
       client=await calendarClient(owner,cfg);
-      await sync(db,client);
+      if(!trial)await sync(db,client);
       busy=await client.busy(now);
     }catch(e){error=e instanceof Problem?e.message:'Calendar check failed. Reconnect or retry before booking.'}
   }
   const effective={...state,hours:{...state.hours,busy}};
-  if(!write&&api){
+  if(!write&&api&&action!=='account-read'){
     for(const r of state.rows.filter(r=>(!scoped||row===r)&&(r.checkout||r.refundStatus==='pending')&&
       (action!=='stripe-event'||r.checkout===input.reference||r.refundId===input.reference)).slice(0,6)){
       try{
@@ -115,9 +147,9 @@ async function schedule(db,owner,input,cfg,portal,api,member){
       }
     }
   }
-  for(const r of expire(state,now))await persist({r},'expire');
+  for(const r of expire(state,now))if(!trial)await persist({r},'expire');
   const guarded=['bill-shop','manual','slots','request','approve','offer','accept','pay','waive','reschedule','checkout'];
-  if(guarded.includes(input.action))check(linked&&!error,error||'Connect your test calendar first.',503);
+  if(guarded.includes(input.action))check(linked&&!error,trial?'The shop calendar is unavailable. Please try later.':error||'Connect your test calendar first.',503);
   let result,alert,version=owner.version;
   if(write){
     if(['add-billing','set-billing'].includes(action)){
@@ -154,7 +186,12 @@ async function schedule(db,owner,input,cfg,portal,api,member){
         result=transition(effective,input,now);
         if(action==='pay')markPaid(result.r,now);
       }
+      if(trial){
+        result.r.bookingTrial=true;
+        result.r.log.unshift('Signed-out booking test · owner alert held for review');
+      }
       alert=await persist(result,result.event||action);
+      if(result.r.bookingTrial)alert=undefined;
     }
   }
   if(write||updated){
@@ -212,11 +249,12 @@ export async function handler(req,ctx,getPool,raw,stripe={}){
       });
     }
     const hook=q.get('action')==='stripe-event',portal=req.headers.get('x-visit-key');
-    const memberRoute=q.get('action')==='account';
+    const memberRoute=q.get('action')==='account',trial=q.get('action')==='trial';
+    if(trial)check(!portal&&req.headers.get('x-booking-key')?.length===43,'Open your booking test link.',403);
     check(!memberRoute||!portal,'Choose a single sign-in method.',403);
     const api=testKey(stripe.key)?stripeClient(stripe.key):null;
     check(req.method==='POST'&&(hook||req.headers.get('origin')===origin&&req.headers.get('content-type')==='application/json'),'Invalid request.',403);
-    const admin=!portal&&!hook&&!memberRoute;
+    const admin=!portal&&!hook&&!memberRoute&&!trial;
     if(admin)check(cookies[sid],'Sign in again.',401);
     if(hook)check(api&&stripe.webhook&&!portal,'Unavailable.',404);
     const pool=getPool();
@@ -230,6 +268,18 @@ export async function handler(req,ctx,getPool,raw,stripe={}){
     }
     if(portal)check(typeof input.id==='string'&&!['logout','connect','connect-mail'].includes(input.action),'Invalid request.',403);
     if(input.action!=='upload')check(body.length<65536,'Submission too large.',413);
+    if(trial){
+      check(['slots','request'].includes(input.action)&&input.id===undefined&&input.billingKey===undefined,'Booking tests only.',403);
+      return await transaction(pool,(db,owner)=>trialAccess(db,owner,input,req.headers.get('x-booking-key'),cfg));
+    }
+    if(['issue-trial','revoke-trial','preview-mail'].includes(input.action)){
+      check(admin,'Owner sign-in required.',403);
+      return await transaction(pool,async(db,owner)=>{
+        check(await session(db,hash),'Sign in again.',401);
+        if(input.action==='preview-mail')return json(await previewQueue(db,input));
+        return trialAccess(db,owner,input,null,cfg);
+      });
+    }
     check(input.action!=='waiver-demo','Use the signing form for saved visits.',403);
     if(admin&&['inbox','edit-inquiry'].includes(input.action))return json(await manageInbox(pool,input));
     if(admin&&['issue-account','email-account','revoke-account'].includes(input.action)){

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {handler} from '../server/handler.mjs';
-import {contactFor,accountData,validateMemberAction,accountMail,issueAccount,redeem,memberSession} from '../server/accounts.mjs';
+import {contactFor,accountData,validateMemberAction,accountMail,issueAccount,redeem,memberSession,editPo} from '../server/accounts.mjs';
 import {origin,callback,seal,digest} from '../server/google.mjs';
 import {envelope} from '../server/mail.mjs';
 import {edition,templateHash,uses,setups} from '../src/waiver.mjs';
@@ -111,6 +111,27 @@ test('dashboard sessions have no shop privileges, cannot switch tabs, sign out a
   assert.equal((await post('account-read',{},other)).status,200);
   assert.equal((await post('account-logout',{},other)).status,204);
   assert.equal((await post('account-read',{},other)).status,401);
+});
+
+test('dashboard list reads never select a specific appointment',async()=>{
+  const {post,login}=database(),auth=await login();
+  for(const id of ['car','truck','missing',null])
+    assert.equal((await post('account-read',{id},auth)).status,400);
+  assert.deepEqual((await post('account-read',{},auth)).body.rows.map(r=>r.id),['car']);
+});
+
+test('an offer expiring during a PO edit cannot change that PO, even if a prior booking is restored',async()=>{
+  const closed={...partner,status:'expired',log:[]};
+  assert.throws(()=>editPo(closed,{po:'Too late',version:closed.revision},Date.now()),{status:409});
+  assert.equal(closed['po-number'],'A1');
+  for(const booked of [null,{day:partner.day,hour:partner.hour,start:partner.start}]){
+    const {post,login,state}=database(),auth=await login(shop);
+    const visit=state.rows.find(r=>r.id===partner.id);
+    Object.assign(visit,{status:'offered',holdUntil:Date.now(),booked});
+    const result=await post('edit-po',{id:visit.id,po:'Too late',version:visit.revision},auth);
+    assert.equal(result.status,409);
+    assert.equal(state.rows.find(r=>r.id===visit.id)['po-number'],'A1');
+  }
 });
 
 test('shop PO saves once and access ends when billing is paused or reissued',async()=>{

@@ -78,8 +78,12 @@ export function accountData(a,state){
   const rows=state.rows.filter(r=>matches(a,r)).map(r=>({...publicVisit(r,state.billing),revision:r.revision||0}));
   return {email:a.email,shop:a.shop,name:rows[0]?.name||'',rows};
 }
+const editablePo=row=>['pending','confirmed','approved','offered'].includes(row.status);
 export function validateMemberAction(a,row,input){
-  if(input.action==='account-read')return;
+  if(input.action==='account-read'){
+    check(input.id===undefined,'Dashboard requests cannot select a visit.',400);
+    return;
+  }
   if(input.action==='request'||(input.action==='slots'&&input.id===undefined)){
     check(input.id===undefined,'Choose a new visit.',400);
     if(input.action==='request'){
@@ -95,12 +99,14 @@ export function validateMemberAction(a,row,input){
   }
   check(row&&matches(a,row),'This visit is unavailable.',403);
   if(input.action==='edit-po'){
-    check(a.shop&&['pending','confirmed','approved','offered'].includes(row.status),'This purchase order cannot be edited.',403);
+    check(a.shop&&editablePo(row),'This purchase order cannot be edited.',403);
     return;
   }
   validateVisitAction(row,input);
 }
 export function editPo(row,input,now){
+  // Expiring a hold after authorization can close this visit or restore a previous booking.
+  check(editablePo(row)&&(row.revision||0)===input.version,'This visit has changed. Refresh before editing the PO.',409);
   check(typeof input.po==='string'&&input.po.length<=60&&!/[\x00-\x1f\x7f]/.test(input.po),'Enter a PO of up to 60 characters.');
   const po=input.po.trim();
   if(po)row['po-number']=po;

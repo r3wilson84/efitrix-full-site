@@ -44,7 +44,6 @@ export default function Record({sample=false,account,stripe,r,rows,hours,page,cl
   const verifyFirst=shopRequest&&!canBill;
   const canChoose=canBill && ['pending','approved','offered'].includes(r.status);
   const billingChoice={billingKey:account?.key};
-  const current=false;
   const available=startOptions(r.service).includes(r.hour) &&
     canBook(r.start,rows,hours,r.id,r.duration) && r.start>Date.now()+(r.consultation?0:72*3600000);
   const slots=mode==='offer'?alternatives(day,r,rows,hours):[];
@@ -139,9 +138,9 @@ export default function Record({sample=false,account,stripe,r,rows,hours,page,cl
           <h3>Startup calibration</h3>
           {!r.baseFile?<p>No startup file requested.</p>:<>
             <Data items={{ecu:r.ecu,'customer file':r.received?r.source||'Received':'Waiting for base or OE file','startup file':r.delivered?'Delivered':'Pending',readiness:r.ready?'Submitted':'Pending'}}/>
-            {active(r)&&!current&&!r.received&&<button onClick={()=>update('receive','Source file received')}>Simulate file receipt</button>}
-            {r.received&&!r.delivered&&r.status==='confirmed'&&<button onClick={()=>update('deliver','Startup file delivered · readiness unlocked')}>Simulate startup file delivery</button>}
-            {r.status==='pending'&&<p>Delivery follows confirmation of the appointment.</p>}
+            {sample&&active(r)&&!r.received&&<button onClick={()=>update('receive','Source file received')}>Simulate file receipt</button>}
+            {sample&&r.received&&!r.delivered&&r.status==='confirmed'&&<button onClick={()=>update('deliver','Startup file delivered · readiness unlocked')}>Simulate startup file delivery</button>}
+            {active(r)&&r.status!=='confirmed'&&!r.delivered&&<p>Delivery follows confirmation of the appointment.</p>}
           </>}
           {!sample&&!r.consultation&&<FilePanel r={r} shop change={change} saving={saving}/>}
           <h3>Deposit</h3><p>{paymentLabel(r)} {r.code && '· '+r.code}</p>

@@ -185,6 +185,41 @@ function Codes({codes,save}) {
   </section>;
 }
 
+function BookingTrial({ready,saving}){
+  const [link,setLink]=useState(null),[busy,setBusy]=useState(false),[note,setNote]=useState('');
+  async function manage(action){
+    if(busy||saving)return;
+    setBusy(true);setNote('');setLink(null);
+    try{
+      const result=await shopCall(action);
+      if(result.url)setLink(result);
+      else setNote('Unused link revoked. Saved requests are unchanged.');
+    }catch(e){setNote(e.message)}
+    finally{setBusy(false)}
+  }
+  async function copy(){
+    try{await navigator.clipboard.writeText(link.url);setNote('Copied. Open it in a private window.')}
+    catch{setNote('Select the link above and copy it manually.')}
+  }
+  return <details className="sd-panel sd-pad sd-trial">
+    <summary>Test a signed-out booking</summary>
+    <p>Open a private browser window and paste the link. It shows available times and saves one fictional request for approval. The owner alert stays in the outbox.</p>
+    <p>Each link lasts one hour and replaces the last unused link. Keep it private. Use sample details only.</p>
+    <div className="sd-flex">
+      <button className="sd-primary" disabled={busy||saving||!ready} onClick={()=>manage('issue-trial')}>Create one-use link</button>
+      <button disabled={busy||saving} onClick={()=>manage('revoke-trial')}>Revoke unused link</button>
+    </div>
+    {!ready&&<p>Connect Google Calendar to create a link.</p>}
+    {link&&<div className="sd-flex">
+      <label>Private link · Expires {when(link.expires)}
+        <input type="text" readOnly autoComplete="off" value={link.url} onFocus={e=>e.target.select()}/>
+      </label>
+      <button onClick={copy}>Copy link</button>
+    </div>}
+    {note&&<p role="status">{note}</p>}
+  </details>;
+}
+
 export default function Admin({initial,sample=false}) {
   const [data,setData]=useState(()=>sample?sampleDesk():initial);
   const [inquiry,selectInquiry]=useState('');
@@ -304,6 +339,7 @@ export default function Admin({initial,sample=false}) {
         {flash && <div className="sd-message" role="status">{flash}<button onClick={()=>setFlash('')}>Dismiss</button></div>}
         {page!=='Email outbox' && data.mail?.items.some(x=>x.kind!=='approval-copy'&&['unknown','failed','queued'].includes(x.status))&&<div className="sd-message" role="alert">Check the status of your approval alerts.<button onClick={()=>visit('Email outbox')}>Email outbox →</button></div>}
         {page==='Appointments'&&<QuickActions launch={launch} saving={saving}/>}
+        {!sample&&page==='Calendar'&&<BookingTrial ready={data.linked&&!data.error} saving={saving}/>}
         {inbox.failed&&(home||page==='Inquiries')&&<div className="sd-message" role="alert">Couldn’t refresh inquiries. Existing messages may be out of date.<button onClick={inbox.refresh}>Retry inbox</button></div>}
         {home?<Desk {...{ordered,pending,upcoming,open,visit,launch,saving,message,Icon,inbox}}/>:
         page==='Inquiries'?<Inbox inbox={inbox} selected={inquiry} select={selectInquiry} open={open} rows={rows}/>:

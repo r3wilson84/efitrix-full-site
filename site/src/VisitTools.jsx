@@ -3,6 +3,7 @@ import {visitCall} from './visit.mjs';
 import {shopCall} from './shop-api.mjs';
 import {issueAccount,sendAccount,accountCall} from './account-api.mjs';
 import {when} from './booking-preview.mjs';
+import {acceptFiles,checksum,contentIssue,fileIssue,perSide,reserveIssue,verifiedBytes} from './transfer.mjs';
 import './visit.css';
 
 export function LinkTools({r,change,saving}){
@@ -54,49 +55,76 @@ export function LinkTools({r,change,saving}){
     {message&&<p role="status">{message}</p>}
   </section>;
 }
-const read=file=>new Promise((resolve,reject)=>{
-  const reader=new FileReader();
-  reader.onload=()=>resolve(reader.result.split(',')[1]);
-  reader.onerror=()=>reject(Error('Could not read this file.'));
-  reader.readAsDataURL(file);
-});
+const names={source:'Base or OE calibration','shop-source':'Base or OE calibration',shop:'EFItrix calibration',log:'Supporting file','shop-log':'Supporting file'};
+function base64(bytes){
+  let raw='';
+  for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(raw);
+}
 export function FilePanel({r,shop=false,member,change,saving}){
   const [message,tell]=useState(''),[busy,setBusy]=useState(false);
-  const [kind,select]=useState(shop?'shop':r.baseFile&&!r.received?'source':'log');
+  const needSource=r.baseFile&&!r.received;
+  const sourceOnly=shop&&needSource&&['pending','offered','approved'].includes(r.status);
+  const [selected,select]=useState(needSource?(shop?'shop-source':'source'):shop?'shop':'log');
+  const kind=sourceOnly?'shop-source':selected;
   const [chosen,setFile]=useState(null);
-  const can=shop?r.status==='confirmed':['pending','confirmed','offered','approved'].includes(r.status);
+  const can=shop?sourceOnly||r.status==='confirmed':['pending','confirmed','offered','approved'].includes(r.status);
+  const mine=(r.files||[]).filter(f=>f.shop===shop);
+  const issue=reserveIssue(r,kind,mine.length)||(chosen&&fileIssue(chosen,kind));
   async function upload(e){
     e.preventDefault();
     const form=e.currentTarget;
-    if(!chosen||!chosen.size||chosen.size>3145728){tell('Choose a nonempty file up to 3 MB.');return}
-    setBusy(true);tell('');
+    if(!chosen||issue||saving||busy||mine.length>=perSide)return;
+    setBusy(true);tell('Checking sample file…');
     try{
-      const ok=await change('upload',{name:chosen.name,data:await read(chosen),kind});
-      if(ok){tell('Saved to this appointment.');form.reset();setFile(null)}
+      const bytes=new Uint8Array(await chosen.arrayBuffer());
+      const blocked=contentIssue(bytes,chosen.name);
+      if(blocked){tell(blocked);return}
+      const sha256=await checksum(bytes);
+      const previous=mine.find(f=>f.kind===kind&&f.sha256===sha256);
+      if(previous){tell('Already saved as '+previous.name+'. No new copy added.');return}
+      tell('Saving sample file…');
+      const ok=await change('upload',{name:chosen.name,data:base64(bytes),kind,sha256});
+      if(ok){
+        tell('Saved '+chosen.name+' to this appointment.');form.reset();setFile(null);
+        select(shop?(needSource&&kind==='shop-log'?'shop-source':'shop'):(needSource&&kind==='log'?'source':'log'));
+      }else tell('Save unconfirmed. Check the appointment before trying again.');
     }catch(e){tell(e.message)}finally{setBusy(false)}
   }
   async function download(file){
-    setBusy(true);tell('');
+    if(busy||saving)return;
+    setBusy(true);tell('Verifying the download…');
     try{
       const data=await (shop?shopCall:member?accountCall:visitCall)('download',{id:r.id,file:file.id});
-      const blob=new Blob([Uint8Array.from(atob(data.data),c=>c.charCodeAt(0))],{type:'application/octet-stream'});
-      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=data.name;a.click();
-      setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+      const bytes=await verifiedBytes(file,data);
+      const blob=new Blob([bytes],{type:'application/octet-stream'});
+      const a=document.createElement('a'),url=URL.createObjectURL(blob);
+      try{
+        a.href=url;a.download=file.name;document.body.appendChild(a);a.click();
+        tell('Download requested for '+file.name+'. Scan it before opening.');
+      }finally{a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000)}
     }catch(e){tell(e.message)}finally{setBusy(false)}
   }
   return <section className="vt-box">
     <strong>Calibration files &amp; logs</strong>
+    <p>Use sample files only. Both sides can download them. This preview has no malware scanner. Scan downloads before opening.</p>
     {(r.files||[]).map(f=><div className="vt-file" key={f.id}>
-      <small>{f.shop?'EFItrix':'Customer'} · {Math.ceil(f.size/1024)} KB · {when(f.at)}</small>
-      <button disabled={busy} onClick={()=>download(f)}>Download {f.name} ↓</button></div>)}
-    {can?<form onSubmit={upload}>
-      <label>File type<select value={kind} onChange={e=>select(e.target.value)}>
-        {shop&&<option value="shop">Share shop calibration with customer</option>}
-        <option value="source">Base or OE calibration</option><option value="log">Log or supporting file</option>
+      <small>{f.shop?'EFItrix':'Customer'} · {names[f.kind]||'File'} · {Math.ceil(f.size/1024)} KB · {when(f.at)}</small>
+      <button type="button" disabled={busy||saving} onClick={()=>download(f)}>Download {f.name} ↓</button></div>)}
+    {can&&mine.length>=perSide?<p>You’ve reached the {perSide}-file limit for your side of this appointment.</p>:can?<form onSubmit={upload}>
+      <label>File type<select value={kind} disabled={busy||saving} onChange={e=>{select(e.target.value);tell('')}}>
+        {shop&&!sourceOnly&&<option value="shop" disabled={!!needSource}>Share EFItrix calibration with customer</option>}
+        <option value={shop?'shop-source':'source'}>Base or OE calibration</option>
+        {!sourceOnly&&<option value={shop?'shop-log':'log'}>Log or supporting file</option>}
       </select></label>
-      <label>Test file<input type="file" required onChange={e=>setFile(e.target.files[0])} accept=".hpt,.bin,.cal,.m1pkg,.m1arch,.hcf,.esp,.map,.ftm,.ftm2,.hefi,.gcf,.terx,.csv,.log,.txt,.hpl,.m1log,.mot,.hex"/></label>
-      <small>Up to 3 MB each · 10 per side. Use sample files only. Both sides can download them. Files are stored without malware scanning.</small>
-      <button disabled={saving||busy||!chosen}>{busy?'Working…':shop&&kind==='shop'?'Share file with customer':'Upload file'}</button>
+      {needSource&&<small>{shop?'If the customer emailed a sample, attach it here as Base or OE calibration. They can also upload it through their appointment.':'Upload your current base or OE calibration here so EFItrix can prepare the startup file. Choose Base or OE calibration and select a sample file below.'}</small>}
+      {kind==='shop'&&r.baseFile&&!r.delivered&&!needSource&&<small>Sharing this calibration marks the startup file delivered and unlocks vehicle checks.</small>}
+      <label>Sample file<input type="file" required disabled={busy||saving}
+        onChange={e=>{setFile(e.target.files[0]);tell('')}} accept={acceptFiles(kind)}/></label>
+      <small>Up to 3 MB each · {mine.length} of {perSide} uploads used on your side</small>
+      <details className="vt-formats"><summary>Supported formats</summary><small>{acceptFiles(kind).replaceAll(',',', ')}</small></details>
+      {issue&&<p role="alert">{issue}</p>}
+      <button disabled={saving||busy||!chosen||!!issue||(kind==='shop'&&!!needSource)}>{busy?'Working…':shop&&kind==='shop'?'Share file with customer':'Upload sample file'}</button>
     </form>:<p>{shop&&!['cancelled','completed','expired','declined'].includes(r.status)?'Shop sharing opens after confirmation.':'Uploads are closed.'}</p>}
     {message&&<p role="status">{message}</p>}
   </section>;

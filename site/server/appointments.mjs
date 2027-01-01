@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { shopDate } from '../src/scheduling.mjs';
 import { slotStart, when } from '../src/booking-preview.mjs';
 import { singleAddress } from '../src/fuel-request.mjs';
+import { normalizeSavedFiles } from '../src/transfer.mjs';
 import { billingContact, canBook, offsetDay, conflicts } from '../src/shop-demo.mjs';
 
 export const HOUR=3600000;
@@ -46,7 +47,9 @@ function build(data,checks,onlyChecks=false,induction){
 export function customerRow(input){
   const {baseFile,...details}=input.customer||{};
   const c=fields(details);
-  check(services.includes(input.service) && c.name && c.phone && c.year && c.model && c.make && c.modifications && /^\S+@\S+\.\S+$/.test(c.email));
+  check(services.includes(input.service) && c.phone && c.year && c.model && c.make && c.modifications);
+  check(matchesSigner(c.name,c.name),'Enter a name between 2 and 120 characters on one line.');
+  check(singleAddress(c.email),'Enter a single valid email address.');
   const shop=c['shop-name'],po=c['po-number'];
   delete c['shop-name'];
   delete c['po-number'];
@@ -61,10 +64,11 @@ export function customerRow(input){
   check(consultation || Number(c['power-estimate'])>0);
   check(!baseFile || (!consultation && c.ecu && c['ecu-type']));
   const sheet=baseFile ? {...c,...build(input.sheet,false)} : null;
-  const source=sheet?.['source-file'] || '';
+  // The build sheet records how the customer plans to send the calibration.
+  // Receipt and delivery are recorded only when the files have been saved.
   return {id:randomUUID(),...reference,name:c.name,phone:c.phone,email:c.email.toLowerCase(),year:c.year,make:c.make,model:c.model,service:input.service,consultation,
     ecu:c.ecu||'', 'ecu-type':c['ecu-type']||'',hp:c['power-estimate']||'',mods:c.modifications,comments:c.comments||'','remote-dyno':c['remote-dyno']||'',
-    baseFile:!!baseFile,sheet,source,received:source.startsWith('Attach a sample'),notes:'',status:'pending',log:[]};
+    baseFile:!!baseFile,sheet,source:'',received:false,delivered:false,notes:'',status:'pending',log:[]};
 }
 export function getSlot(input,now,service,hours,rows,id,lead=true,duration=durationFor(service,hours)){
   const {day,hour}=input;
@@ -205,6 +209,7 @@ export function transition(state,input,now=Date.now()){
   const {action,id}=input;
   const r=['request','manual'].includes(action)?customerRow(input):state.rows.find(row=>row.id===id);
   check(r,'Appointment not found.',404);
+  if(r.baseFile)Object.assign(r,normalizeSavedFiles(r));
   const is=(...allowed)=>check(allowed.includes(r.status),'The appointment has changed. Refresh to review it.',409);
   // Recheck the entire interval originally requested or offered. The default
   // length may have changed since then. Only new time choices use today's default.
@@ -295,14 +300,13 @@ export function transition(state,input,now=Date.now()){
       is('confirmed');check(!r.sheet&&!r.consultation&&!r.baseFile);
       r.sheet=build(input.sheet,true);r.ready=true;description='Build sheet received';break;
     case 'checks':
-      is('confirmed');check(r.delivered&&!r.ready);
+      is('confirmed');check(r.baseFile&&r.delivered&&!r.ready,'Attach a source and a startup calibration before submitting vehicle checks.');
       r.sheet={...r.sheet,...build(input.sheet,true,true,r.sheet.induction)};r.ready=true;description='Checks received';break;
     case 'note':
       check(typeof input.notes==='string'&&input.notes.length<=1800);r.notes=input.notes;description='Note saved';break;
     case 'receive':
-      check(r.baseFile&&!r.received);r.received=true;r.source='OE file · sample';description='Source received';break;
     case 'deliver':
-      is('confirmed');check(r.baseFile&&r.received);r.delivered=true;description='Startup file delivered · simulated';break;
+      throw new Problem('Attach the sample calibration to this appointment to record receipt or delivery.');
     case 'sign-waiver': {
       const copy=signWaiver(r,input,now);
       description='Electronic test waiver signed · '+copy.edition+' · '+copy.setup+' · '+copy.use;

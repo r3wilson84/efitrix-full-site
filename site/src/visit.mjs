@@ -2,6 +2,27 @@ import {endpoint,unpack,shopCall} from './shop-api.mjs';
 
 const id=new URLSearchParams(location.search).get('portal');
 export const inPortal=!!id;
+export const inTrial=!inPortal&&new URLSearchParams(location.search).get('trial')==='1';
+const trialKey='efi-trial';
+let pass='';
+if(inTrial){
+  const incoming=new URLSearchParams(location.hash.slice(1)).get('booking');
+  if(incoming)history.replaceState(null,'',location.pathname+location.search);
+  try{
+    if(incoming)sessionStorage.setItem(trialKey,incoming);
+    pass=sessionStorage.getItem(trialKey)||'';
+  }catch{pass=incoming||''}
+}
+export async function trialCall(action,params){
+  if(!pass)throw Error('Open the original booking test link in a browser that allows session storage.');
+  const data=await unpack(await fetch(endpoint+'?action=trial',{method:'POST',cache:'no-store',credentials:'omit',
+    headers:{'Content-Type':'application/json','X-Booking-Key':pass},body:JSON.stringify({...params,action})}));
+  if(data.url){
+    pass='';
+    try{sessionStorage.removeItem(trialKey)}catch{}
+  }
+  return data;
+}
 const key='efi-visit:'+id;
 let token='';
 if(id){
