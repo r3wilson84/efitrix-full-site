@@ -249,7 +249,7 @@ test('only validated service durations can be saved',()=>{
 
 test('shop and PO follow an appointment through approval, the portal and a time change',()=>{
   const state=fresh();
-  const r=request(state,{customer:{...customer,'shop-name':' Speed Works ','po-number':' 00-A/43 '}});
+  const r=request(state,{customer:{...customer,'shop-name':' Copper Ridge ','po-number':' 00-A/43 '}});
   assert.equal(r.name,customer.name);
   act(state,r,'approve');
   assert.equal(r.status,'approved');
@@ -257,7 +257,7 @@ test('shop and PO follow an appointment through approval, the portal and a time 
   act(state,r,'pay');
   act(state,r,'reschedule',{day:'2027-01-14',hour:10});
   const visit=publicVisit(r);
-  assert.equal(visit['shop-name'],'Speed Works');
+  assert.equal(visit['shop-name'],'Copper Ridge');
   assert.equal(visit['po-number'],'00-A/43');
 });
 
@@ -276,7 +276,7 @@ test('individual bookings are unchanged, shops can omit a PO and manual bookings
 
 test('a startup build keeps the booking PO separate from sheet answers and deposit codes',()=>{
   const sheet=Object.fromEntries('engine engine-build transmission injectors fuel fuel-system pressure-type induction goals power-basis nitrous source-file'.split(' ').map(k=>[k,'Test']));
-  const r=request(fresh(),{customer:{...customer,baseFile:true,ecu:'M150','ecu-type':'Standalone','shop-name':'Speed Works','po-number':'TEST'},
+  const r=request(fresh(),{customer:{...customer,baseFile:true,ecu:'M150','ecu-type':'Standalone','shop-name':'Copper Ridge','po-number':'TEST'},
     sheet:{...sheet,'po-number':'other'}});
   assert.equal(amount(r),250);
   assert.equal(r['po-number'],'TEST');
@@ -287,8 +287,8 @@ import { manageBilling } from '../server/appointments.mjs';
 import { messages } from '../server/mail.mjs';
 import { portalLink,validatePortal } from '../server/portal.mjs';
 import { paymentLabel,filters } from '../src/shop-demo.mjs';
-const shopCustomer={...customer,'shop-name':'Speed Works','po-number':'009/A'};
-const addShop={action:'add-billing',name:' Speed  Works ',email:'Driver@example.com'};
+const shopCustomer={...customer,'shop-name':'Copper Ridge','po-number':'009/A'};
+const addShop={action:'add-billing',name:' Copper  Ridge ',email:'Driver@example.com'};
 function onFile(){
   const s=fresh();
   manageBilling(s,addShop,now);
@@ -296,7 +296,7 @@ function onFile(){
 }
 test('billing contacts use unique name/email pairs and only the owner can manage billing',()=>{
   const {s,key}=onFile();
-  assert.throws(()=>manageBilling(s,{...addShop,name:'speed works'}),/already/);
+  assert.throws(()=>manageBilling(s,{...addShop,name:'copper ridge'}),/already/);
   for(const invalid of [{name:' '},{email:'a,b@example.com'},{email:'not-email'}])
     assert.throws(()=>manageBilling(s,{...addShop,...invalid}));
   const r=request(s,{customer:shopCustomer}),cfg=config(fixture);

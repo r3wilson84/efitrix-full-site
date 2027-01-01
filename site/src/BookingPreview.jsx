@@ -73,7 +73,7 @@ export function Details({ manual=false, bill=false, billingOption, values, set, 
             {field('Shop name','shop-name',{autoComplete:'organization',placeholder:'Shop or business name',pattern:'.*\\S.*'})}
             {field('PO number (optional)','po-number',{required:false,maxLength:60,placeholder:'e.g. PO-0042/A',spellCheck:false,autoCapitalize:'none'})}
           </div>
-          {billingOption || <p className="bp-instructions">{consultation?'The PO is for your records.':'For shop billing, use the shop name and email on file. EFItrix reviews each request. A PO alone does not waive the deposit.'}</p>}
+          {billingOption || <p className="bp-instructions">{consultation?'The PO is for your records.':'For shop billing, use the shop name and email on file. EFItrix reviews each request. A PO alone does not waive the tuning deposit. Custom parts always require a deposit.'}</p>}
         </>}
       </div>
       {!consultation && field('Estimated horsepower','power-estimate',{type:'number',min:1,step:'any'},true)}
@@ -101,7 +101,7 @@ export function Details({ manual=false, bill=false, billingOption, values, set, 
           </label>
           {field('ECU make & model','ecu',{placeholder:'GM E92, MoTeC M150, Holley Dominator'})}
         </div></>}
-        <div className="bp-price" aria-live="polite">{bill?'Shop billing':shopBooking?'Standard deposit':'Deposit after approval'} <strong>{bill?'No deposit':'$'+depositFor(values)}</strong></div>
+        <div className="bp-price" aria-live="polite">{bill?'Shop billing':shopBooking?'Standard deposit':'Deposit after approval'} <strong>{bill?'No tuning deposit':'$'+depositFor(values)}</strong></div>
       </div>}
       {field('Additional comments (optional)','comments',{rows:2,required:false},true)}
     </div>
@@ -162,7 +162,7 @@ function Summary({ customer, start, service, duration, deposit, consultation, sh
       </>}
       {!consultation && <>
         {customer.baseFile && <><dt>Startup base file</dt><dd>{startup}<small>{[customer['ecu-type'],customer.ecu].filter(Boolean).join(' · ') || 'ECU details required'}</small></dd></>}
-        <dt>Deposit</dt><dd>{deposit || '$'+depositFor(customer)+(customer['shop-name']?' standard':' after approval')}{!deposit && <small>{customer['shop-name']?'No deposit if EFItrix confirms shop billing.':'Applied to your final invoice.'} 24-hour hold · Waiver codes accepted.</small>}</dd>
+        <dt>Deposit</dt><dd>{deposit || '$'+depositFor(customer)+(customer['shop-name']?' standard':' after approval')}{!deposit && <small>{customer['shop-name']?'No tuning deposit if EFItrix confirms shop billing.':'Applied to your final invoice.'} 24-hour hold · Waiver codes accepted.</small>}</dd>
         <dt>Build sheet</dt><dd>{sheet ? 'Submitted' : customer.baseFile ? 'Required with your request' : <>{draft && 'In progress · '}{start ? (alternate ? 'If accepted, due ' : 'Due ')+when(dueAt(start)) : 'Due 72 hours before tuning'}</>}</dd>
       </>}
     </dl>

@@ -21,6 +21,12 @@ const icons={
 function Icon({name}){
   return <svg width="19" height="19" aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" fill="none" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d={icons[name]}/></svg>;
 }
+function ShopTerms(){
+  return <div>
+    <p className="ps-credit"><Icon name="yes"/> <span>Approved shop billing <span className="ps-dot">·</span> <span className="ps-deposit">No tuning deposit</span></span></p>
+    <p className="ps-parts">Custom parts require a deposit because they’re made to order.</p>
+  </div>;
+}
 const tabs=[['Appointments','calendar'],['Vehicles','car'],['Files & logs','file'],['Billing & POs','bill']];
 const appointments=tabs[0][0],billing=tabs[3][0];
 function Vehicle({r}){
@@ -68,7 +74,7 @@ function Slots({rows,car,submit,close}){
             <label>Make<input name="make" required maxLength="35"/></label></div>
           <label>Model<input required name="model" maxLength="55"/></label>
         </>}
-        <label>Purchase order (optional)<input name="po" placeholder="e.g. SW-4827" maxLength="40"/></label>
+        <label>Purchase order (optional)<input name="po" placeholder="e.g. CR-4827" maxLength="40"/></label>
         <label>Setup and changes<textarea key={id} name="mods" rows="2" maxLength="500" defaultValue={saved?.mods}/></label>
       </fieldset>
       <fieldset><legend>Appointment request</legend>
@@ -77,7 +83,7 @@ function Slots({rows,car,submit,close}){
         <label>Start time · Eastern<select required value={hour} onChange={e=>pick(e.target.value)}><option value="">Choose a time</option>
           {day.times.map(t=><option key={t} value={t}>{startLabel(t)}</option>)}</select></label>
         <p>{sessionLength(durationFor(service))} · Sample availability. EFItrix reviews each request before confirming a time.</p>
-        <div className="ps-credit"><Icon name="yes"/> Approved shop billing · No deposit</div>
+        <ShopTerms/>
         {error&&<p role="alert">{error}</p>}
         <button className="ca-btn">Create sample request <Icon name="right"/></button>
       </fieldset>
@@ -91,7 +97,7 @@ function Order({r,update,open}){
     <span className={'ps-chip '+(invoice?.paid?'ready':invoice?'todo':'')}>{invoice?(invoice.paid?'Paid':'Open')+' · '+money(invoice.total):active(r)?'On account':'Closed'}</span><Icon name="right"/></summary>
     <div className="ps-body"><b>{r.service} · {when(r.start)}</b>
       {invoice?<p>Invoice total {money(invoice.total)} · Balance due {money(invoice.paid?0:invoice.total)}</p>
-      :active(r)?<><p>Approved shop billing covers this appointment. No deposit is due.</p>
+      :active(r)?<><p>This appointment is billed to your shop.</p>
         <form className="ps-edit" onSubmit={e=>{e.preventDefault();const value=new FormData(e.currentTarget).get('po').trim();update({...r,'po-number':value});notify(true)}}>
           <label>Purchase order<input name="po" defaultValue={r['po-number']} onChange={()=>notify(false)} maxLength="40"/></label>
           <button className="ps-outline">Save PO</button>
@@ -148,7 +154,7 @@ export default function PartnerShop(){
     }}/>:<>
       <header className="ps-hero">
         <div className="ps-photo" aria-hidden="true"><ShopPhoto id="itb-throttles" first/></div>
-        <div><h1>Speed <em>Works</em></h1><p className="ps-credit"><Icon name="yes"/> <span>Approved shop billing <span className="ps-dot">·</span> <span className="ps-deposit">No deposit required</span></span></p></div>
+        <div><h1>{shop.split(' ')[0]} <em>{shop.split(' ').slice(1).join(' ')}</em></h1><ShopTerms/></div>
         <button className="ca-btn" onClick={schedule}><Icon name="plus"/>Schedule a vehicle</button>
       </header>
       <p className="ca-fine ps-preview">Sample shop · Fictional customers, invoices and appointments. Changes reset on reload.</p>
@@ -160,7 +166,7 @@ export default function PartnerShop(){
           <div className="ps-title"><h2>{overview?'Shop schedule':vehicles?'Customer vehicles':invoices?'Billing & purchase orders':'Files & logs'}</h2>
             <label className="ps-search"><Icon name="search"/><input type="search" aria-label="Search vehicles, customers or PO" placeholder="Vehicle, customer or PO" value={query} onChange={e=>search(e.target.value)}/></label>
           </div>
-          {invoices&&<p>{due.length} open invoices · <strong>{balance} outstanding</strong>. Expand an upcoming appointment to add or change its PO.</p>}
+          {invoices&&<p>{due.length} open invoices · <strong>{balance} outstanding</strong>. Expand an upcoming appointment to edit its PO.</p>}
           {page==='Files & logs'&&<p>Open a visit to review the build sheet and sample file notes. Calibration downloads are disabled in this demo.</p>}
           {vehicles&&<p>Select a vehicle to see its setup and visit history or schedule another session.</p>}
           {filters.length>0&&<div className="ps-filters">{filters.map(f=><button key={f} aria-pressed={(view||filters[0])===f} onClick={()=>setView(f)}>{f}</button>)}</div>}

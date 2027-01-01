@@ -1,8 +1,8 @@
 import {firstDay,slots,slotStart} from './booking-preview.mjs';
 import {durationFor,needsDynoWaiver} from './shop-hours.mjs';
-import {nextStep} from './customer-portal.mjs';
+import {nextStep,sampleShop} from './customer-portal.mjs';
 
-export const shop='Speed Works';
+export const shop=sampleShop;
 export const services=['Hub dyno tuning','AWD chassis dyno tuning','Remote tuning','Remote dyno tuning'];
 const dayMs=86400000;
 const people=[
@@ -44,7 +44,7 @@ export function partnerRows(now=Date.now()){
       do{next=new Date(Date.parse(next+'T12:00:00Z')+dayMs).toISOString().slice(0,10)}while(!slots(next,services[0],now).length);
     }
     const service=i===2?services[1]:[3,8,10].includes(i)?services[2]:services[0];
-    const r=base({vehicle:'car-'+i,year,make,model,owner,photo,engine,ecu,fuel,mods},2074-i,service,day,[10,9,11,13,10,12][i]??10,'SW-'+(4826-i));
+    const r=base({vehicle:'car-'+i,year,make,model,owner,photo,engine,ecu,fuel,mods},2074-i,service,day,[10,9,11,13,10,12][i]??10,'CR-'+(4826-i));
     if(['ready','sign','source'].includes(state)||past)r.sheet=setup(r);
     if(state==='source')r.baseFile=true;
     if(state==='ready'||state==='sign'||past)r.ready=true;

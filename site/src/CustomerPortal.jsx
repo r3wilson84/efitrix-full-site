@@ -128,7 +128,7 @@ export default function CustomerPortal({r,example,returnHome,reset,go,openSheet,
             <p>{isRemote?r['remote-dyno']||'At your location':r.service==='Tuning consultation'?'Confirm call or visit with the shop':'Germansville, PA'}</p></div></div>
           <div className="cp-row"><Icon name="car"/><div><strong>{demo&&r.owner||r.name}</strong><p>{r.year} {r.make} {r.model}</p>
             {r['shop-name']&&<p>{r['shop-name']}{r['po-number']&&' · PO '+r['po-number']}</p>}
-            {r.payment==='Shop billing'&&<small>Shop billing · No deposit</small>}
+            {r.payment==='Shop billing'&&<small>Shop billing · No tuning deposit. Made-to-order parts require a deposit.</small>}
           </div></div>
           <details className="cp-request"><summary>View request details<Icon name="down"/></summary>
             <p>{r.email}<br/>{r.phone}</p><p>{r.mods}</p><p>{[r.ecu,r.hp&&r.hp+' hp'].filter(Boolean).join(' · ')}</p><p>{r.comments}</p>

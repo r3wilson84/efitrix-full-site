@@ -12,6 +12,8 @@
 .ps-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b0e11 0%,#0b0e1199 18%,#0b0e111f 51%,#0b0e11c9)}
 .ps .ps-hero h1{font-size:clamp(45px,4.9vw,70px);text-transform:uppercase;line-height:.97}
 .ps .ps-credit{color:#a3dfbf;font-size:16px;gap:7px;font-weight:600;margin-top:15px}
+.ps .ps-parts{margin:5px 0 0;color:#e0e5e8;font-size:15px;line-height:1.4;text-wrap:pretty}
+.ps .ps-hero .ps-parts{text-shadow:0 1px 4px #000}
 .ps-credit svg{color:#86dca8}
 .ps .ps-preview{margin:10px 0 7px}
 .ps .ca-tabs{margin-bottom:var(--gap)}
@@ -110,6 +112,8 @@
  .ps .ps-bar>div{font-size:13px;gap:9px}
  .ps-bar a{padding-left:9px}
  .ps .ps-credit{font-size:14px;gap:5px}
+ .ps .ps-parts{font-size:14px}
+ .ps .ps-hero h1{font-size:clamp(34px,11vw,45px)}
  .ps .ps-preview{font-size:13px}
  .ps .ca-tabs button{font-size:clamp(12px,3.3vw,15px)}
  .ps .ps-search,.ps .ps-search input{width:100%;font-size:16px}

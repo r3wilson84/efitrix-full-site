@@ -20,7 +20,7 @@ export const topics=[
       'Appointments start Monday through Friday between 9 AM and 2 PM Eastern. A session can run past 2 PM. Send us your preferred time and wait for confirmation before arranging travel or a trailer.',
       'Choose a service','/schedule','weekdays hours availability weekend'),
     item('confirmation','Is my appointment confirmed when I request a time?',
-      'We review each request and may suggest a different time. For tuning, you have 24 hours after approval to pay the deposit or apply a waiver code. If we approve shop billing for your visit, there’s no deposit step. Look for a confirmation before heading out.',
+      'We review each request and may suggest a different time. For tuning, you have 24 hours after approval to pay the deposit or apply a waiver code. If we approve shop billing for your visit, you can skip the tuning deposit. Look for a confirmation before heading out.',
       'Request a tune','/request-tune','pending hold email'),
     item('trailer','Can I trailer my car in or drop it off early?',
       'Contact us first so we can agree on an arrival time and unloading plan. Tell us if the car runs, how low it sits and whether it can move under its own power. For a build we’ve already discussed, reserve a drop-off time.',
@@ -61,6 +61,9 @@ export const topics=[
       'Read the dyno waiver','/dyno','signature form paperwork owner')
   ]},
   {id:'deposits',name:'Deposits & changes',items:[
+    item('custom-parts','Do custom parts require a deposit?',
+      'Yes. We make custom parts to order, so a deposit is required even if your shop is approved for billing. This is separate from any tuning appointment deposit.',
+      'Ask about custom parts','/contact','purchase order po shop billing made to order'),
     item('deposit','How much is the deposit? Does it go toward my tune?',
       'Yes. The standard tuning deposit is $100. If you request a startup base file, the total deposit is $250. We credit the amount paid toward your final invoice. Consultations and planned build drop-offs don’t require a tuning deposit.',
       'Choose a tuning session','/request-tune','price cost payment down payment'),
@@ -79,7 +82,7 @@ export const topics=[
       'Yes. Choose a time, continue to the vehicle details and check “Booking for a shop?” Enter your business name and optional PO number. We keep that reference with the vehicle and appointment.',
       'Schedule shop work','/schedule','po p o invoice reference'),
     item('billing','Can we book on account without paying a deposit every time?',
-      'Ask us to approve your shop name and booking email for billing. Use those same details each time. We review every request and can confirm eligible visits without a deposit, including startup file requests. A PO alone doesn’t waive a deposit.',
+      'Ask us to approve your shop name and booking email for billing. Use those same details each time. We review each request and can waive the tuning deposit for eligible visits, including startup file requests. A PO alone doesn’t waive it. Custom parts are made to order and always require a deposit.',
       'Ask about shop billing','/contact#shop','po terms credit invoice commercial'),
     item('shop-paperwork','Do we still need a build sheet for a customer’s car?',
       'Yes. Complete a separate sheet for each vehicle, even if we’re billing your shop. Include the actual parts on that car, the ECU and any known issues. For an in-shop dyno visit, review the waiver and signing arrangements with us before drop-off.',

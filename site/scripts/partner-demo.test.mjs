@@ -7,6 +7,7 @@ const now=Date.parse('2026-12-31T21:00Z');
 const rows=partnerRows(now);
 test('shop demo uses fictional data with one billing contact, private visit APIs stay separate',()=>{
   assert.equal(vehicleList(rows).length,12);
+  assert.ok(rows.every(r=>r['shop-name']==='Copper Ridge'&&r['po-number'].startsWith('CR-')));
   assert.equal(new Set(rows.map(r=>r.id)).size,12);
   assert.equal(rows.filter(active).length,6);
   assert.equal(rows.filter(r=>r.invoice&&!r.invoice.paid).length,2);
@@ -25,7 +26,7 @@ test('each visit shows the right action, build, file and vehicle',()=>{
   assert.equal(job(upload)[1],'wait');
   assert.equal(fileRows(upload).length,2);
   assert.equal(job(tryAction(upload,'sample-delivery'))[0],'Vehicle checks');
-  assert.ok(matches(rows[2],'sw-4824')&&matches(rows[0],'REED')&&matches(rows[6],rows[6].invoice.number));
+  assert.ok(matches(rows[2],'cr-4824')&&matches(rows[0],'REED')&&matches(rows[6],rows[6].invoice.number));
 });
 test('another session preserves the vehicle and excludes overlapping times',()=>{
   const car=rows[6],day=rows[0].day;
