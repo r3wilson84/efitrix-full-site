@@ -23,6 +23,9 @@ const routes = {
   '/race-fuels/vp': VPPage, '/fuel-factory': FuelFactoryPage, '/tuning-prep': Prep,
   '/dyno': Waiver, '/emissions': Emissions,
 };
+const SampleDesk=React.lazy(()=>import('./Admin.jsx'));
+const deskDemo=location.search==='?demo=desk' && (import.meta.env.DEV ||
+  ['127.0.0.1','localhost','deploy-preview-1--efitrix-recovery-preview.netlify.app'].includes(location.hostname));
 const path = normalizePath(location.pathname);
 const Page = routes[path] || NotFound;
 document.title = (titles[path] || 'Page not found') + ' | EFItrix';
@@ -33,7 +36,7 @@ function App() {
     const id = location.hash.slice(1);
     if (id) document.getElementById(id)?.scrollIntoView({ behavior: 'instant' });
   }, []);
-  if (path==='/admin') return <React.Suspense fallback={<p>Loading shop preview…</p>}><Page/></React.Suspense>;
+  if (path==='/admin') return <React.Suspense fallback={<p>Loading shop preview…</p>}>{deskDemo?<SampleDesk sample/>:<Page/>}</React.Suspense>;
   return <>
     <div id="site-header-root"><SiteHeader path={path} /></div>
     <main id="main" tabIndex="-1"><Page /></main>

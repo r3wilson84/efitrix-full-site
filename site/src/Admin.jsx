@@ -11,6 +11,8 @@ import Record from './ShopRecord.jsx';
 import CalendarTools, { BlockList, QuickActions } from './CalendarTools.jsx';
 import { applies, billingContact } from './shop-demo.mjs';
 import './admin.css';
+import Desk,{Inbox} from './Desk.jsx';
+import {sampleDesk,editSample} from './desk-demo.mjs';
 
 const paths={
   Overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -24,6 +26,7 @@ const paths={
   'Waiver codes':'M3 3h9l10 10-9 9L3 12z M8 7a1 1 0 1 0 0 2 1 1 0 1 0 0-2',
   'Email outbox':'M2 5h20v14H2z M2 5l10 8L22 5',
   Settings:'M3 6h10m4 0h4M3 12h4m4 0h10M3 18h10m4 0h4M13 4h4v4h-4z M7 10h4v4H7z M13 16h4v4h-4z',
+  Inquiries:'M3 4h18v14H9l-6 4z M7 9h10 M7 13h6',
   clock:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7v6l3 2',
   search:'M16 10a6 6 0 1 1-12 0 6 6 0 1 1 12 0 M15 15l6 6',
   arrow:'M9 6l6 6-6 6', menu:'M3 6h18 M3 12h18 M3 18h18', reset:'M4 11a8 8 0 1 1 2 7 M4 4v7h7',
@@ -33,8 +36,6 @@ function Icon({name}) {
   return <svg aria-hidden="true" viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={paths[name]}/></svg>;
 }
 const nav=Object.keys(paths).slice(0,11);
-const metrics=['Pending approval','Upcoming','Missing sheets','Startup files'];
-const categories=['clock','Calendar','Build sheets','Calibration files'];
 const byTime=(a,b)=>a.start-b.start;
 
 function Calendar({rows,open,hours,launch,remove,saving}) {
@@ -183,15 +184,19 @@ function Codes({codes,save}) {
   </section>;
 }
 
-export default function Admin({initial}) {
-  const [data,setData]=useState(initial);
+export default function Admin({initial,sample=false}) {
+  const [data,setData]=useState(()=>sample?sampleDesk():initial);
+  const [inquiry,selectInquiry]=useState('');
+  const pathFor=tab=>sample?'/admin?demo=desk':adminPath(tab);
+  const sections=sample?[...nav.slice(0,3),'Inquiries',...nav.slice(3).filter(t=>t!=='Email outbox')]:nav;
+  const openMail=data.inquiries?.filter(i=>i.status!=='Closed').length;
   const {rows,codes,billing=[]}=data;
   const hours={...data.hours,busy:data.busy};
-  const [page,setPage]=useState(location.hash==='#billing'?'Shop billing':location.hash==='#calendar'?'Calendar':location.hash==='#emails'?'Email outbox':'Overview');
+  const [page,setPage]=useState(sample?'Overview':location.hash==='#billing'?'Shop billing':location.hash==='#calendar'?'Calendar':location.hash==='#emails'?'Email outbox':'Overview');
   const [filter,setFilter]=useState('All appointments');
   const [query,setQuery]=useState('');
   const [menu,setMenu]=useState(false);
-  const [selected,setSelected]=useState(()=>initial.rows.find(x=>x.id===location.hash.slice(1))?.id||'');
+  const [selected,setSelected]=useState(()=>data.rows.find(x=>x.id===location.hash.slice(1))?.id||'');
   const [flash,setFlash]=useState('');
   const [failure,setFailure]=useState(()=>location.search.includes('signin=retry')?'Google authorization was not completed. Check your account and the requested permissions.':'');
   const [saving,setSaving]=useState(false);
@@ -200,6 +205,18 @@ export default function Admin({initial}) {
   const remove=params=>run('unblock-time',params);
   const lock=useRef(false);
   async function run(action,params={},close=false){
+    if(sample){
+      try{
+        setFailure('');
+        if(action==='read')return true;
+        const next=editSample(data,action,params);
+        setData(next);
+        if(action==='manual')setSelected(next.changed);
+        if(close)setSelected('');
+        setFlash(({approve:'Time approved',offer:'Alternate time offered',decline:'Request declined','block-time':'Time blocked'})[action]||'Sample updated');
+        return true;
+      }catch(e){setFailure(e.message);return false}
+    }
     if(lock.current)return false;
     lock.current=true;setSaving(true);setFailure('');setFlash('');
     try{
@@ -209,7 +226,7 @@ export default function Admin({initial}) {
       if(action==='connect'||action==='connect-mail'){location.assign(next.url);return}
       setData(next);
       if(action==='manual')setSelected(next.changed);
-      if(close){setSelected('');history.replaceState(null,'',adminPath(page))}
+      if(close){setSelected('');history.replaceState(null,'',pathFor(page))}
       setFlash(next.description || (action==='read'?'Schedule refreshed.':'Settings saved.'));
       return true;
     }catch(e){
@@ -218,6 +235,7 @@ export default function Admin({initial}) {
     }finally{lock.current=false;setSaving(false)}
   }
   useEffect(()=>{
+    if(sample)return;
     const refresh=()=>{
       if(!document.hidden&&!tool&&!selected&&!failure&&page!=='Settings'&&page!=='Waiver codes')run('read');
     };
@@ -226,19 +244,24 @@ export default function Admin({initial}) {
     return ()=>{clearInterval(timer);document.removeEventListener('visibilitychange',refresh)};
   },[data,page,selected,failure,tool]);
   function visit(tab,scope='All appointments') {
-    history.replaceState(null,'',adminPath(tab));
+    history.replaceState(null,'',pathFor(tab));
     setPage(tab);setFilter(scope);setQuery('');setMenu(false);setFlash('');
     window.scrollTo({top:0,behavior:'instant'});
   }
   const open=r=>{setSelected(r.sourceId||r.id);setFailure('');setFlash('')};
   const record=rows.find(r=>r.id===selected);
   const ordered=rows.slice().sort(byTime);
-  const pending=ordered.filter(filters[metrics[0]]);
+  const pending=ordered.filter(filters['Pending approval']);
   const upcoming=ordered.flatMap(r=>r.booked?[{...r,...r.booked,status:"confirmed"}]:filters.Upcoming(r)?[r]:[]).sort(byTime);
   const matches=ordered.filter(r=>[r.name,vehicle(r),r.email,r.phone,r.ecu,r.service,r.id,r['shop-name'],r['po-number']].join(' ').toLowerCase().includes(query.trim().toLowerCase()));
   const scope=page==='Build sheets'?r=>!r.consultation:page==='Calibration files'?r=>r.baseFile||r.files?.length:
     page==='Payments'?r=>!r.consultation&&filters[filter](r):filters[filter];
   const home=page==='Overview';
+  const message=id=>{
+    selectInquiry(id);visit('Inquiries');
+    if(matchMedia('(max-width: 900px)').matches)requestAnimationFrame(()=>document.getElementById('dk-message')?.focus());
+  };
+  const updateInquiry=(id,patch)=>setData(d=>({...d,inquiries:d.inquiries.map(i=>i.id===id?{...i,...patch}:i)}));
   const change=(action,params={},close=false)=>run(action,{...params,id:record.id},close);
   const decide=(action,offer)=>change(action,offer,true);
   return <div className="sd">
@@ -246,54 +269,41 @@ export default function Admin({initial}) {
       <div className="sd-brand"><img alt="EFItrix" src="/assets/efitrix-logo.png"/><span>Shop dashboard</span>
         <button aria-label="Toggle dashboard menu" aria-expanded={menu} onClick={()=>setMenu(!menu)}><Icon name="menu"/></button></div>
       <nav aria-label="Shop dashboard" className={menu?'expanded':''}>
-        {nav.map((tab,i)=><React.Fragment key={tab}>
-          {[0,3,6].includes(i)&&<small>{i===0?'Workspace':i===3?'Records':'Management'}</small>}
+        {sections.map((tab)=><React.Fragment key={tab}>
+          {['Overview','Customers','Payments'].includes(tab)&&<small>{tab==='Overview'?'Workspace':tab==='Customers'?'Records':'Management'}</small>}
           <button aria-current={page===tab?'page':undefined} onClick={()=>visit(tab)}><Icon name={tab}/>{tab}
+            {tab==='Inquiries'&&openMail>0&&<b>{openMail}</b>}
             {tab==='Appointments'&&pending.length>0&&<b>{pending.length}</b>}</button>
         </React.Fragment>)}
       </nav>
-      <div className="sd-owner"><b>RW</b><div><strong>Ryan Wilson</strong><small>Shop owner · Private</small></div></div>
+      <div className="sd-owner"><b>RW</b><div><strong>Ryan Wilson</strong><small>{sample?'Sample workspace':'Shop owner · Private'}</small></div></div>
     </aside>
     <main className="sd-main">
-      <div className="sd-top"><span><i/>Preview #1</span>
+      {sample?<div className="sd-top dk-top"><span><i/>Sample shop</span>
+        <small>Fictional data · Reload resets changes · No emails or charges</small>
+        <button onClick={()=>location.reload()}>Reset demo</button><a href="/admin">Private sign-in ↗</a>
+      </div>:<div className="sd-top"><span><i/>Preview #1</span>
         <small>Private tests · No charges or customer emails</small>
         <button disabled={saving} onClick={()=>run('read')}><Icon name="reset"/>Refresh</button>
         <button disabled={saving} onClick={()=>run('logout')}>Sign out</button>
-      </div>
+      </div>}
       <div className="sd-content">
-        <div className="sd-head"><div><small>GERMANSVILLE, PA &nbsp; / &nbsp; EASTERN TIME</small><h1>{home?'Shop overview':page}</h1></div>
-          <span><Icon name="Calendar"/>{stamp(Date.now(),{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</span></div>
-        <div className="sd-retry">
+        {!home&&<div className="sd-head"><div><small>GERMANSVILLE, PA &nbsp; / &nbsp; EASTERN TIME</small><h1>{page}</h1></div>
+          <span><Icon name="Calendar"/>{stamp(Date.now(),{weekday:'long',month:'long',day:'numeric',year:'numeric'})}</span></div>}
+        {!sample&&<div className="sd-retry">
           <span>{data.linked?<><strong>Google Calendar</strong> · {data.error?'Needs attention':'Personal busy times + test calendar'}</>:
             'Connect your primary calendar for busy times and create a separate EFItrix test calendar.'}</span>
           {(!data.linked||data.error||page==='Settings')&&<button className="sd-primary" disabled={saving} onClick={()=>run('connect')}>{data.linked?'Reconnect Google':'Connect Google Calendar'} →</button>}
           {data.linked&&<><a href="/request-tune">New test booking ↗</a><a href="/request-tune?service=Build%20drop-off#tune-details">Build drop-off ↗</a></>}
-        </div>
-        {(failure||data.error||data.queued.length>0)&&<div className="sd-message" role="alert">{failure||data.error||'Google update pending.'}<button disabled={saving} onClick={()=>run('read')}>Refresh &amp; retry sync</button></div>}
+        </div>}
+        {(failure||data.error||data.queued.length>0)&&<div className="sd-message" role="alert">{failure||data.error||'Google update pending.'}<button disabled={saving} onClick={()=>run('read')}>{sample?'Dismiss':'Refresh & retry sync'}</button></div>}
         {saving && <p role="status">Updating schedule…</p>}
         {flash && <div className="sd-message" role="status">{flash}<button onClick={()=>setFlash('')}>Dismiss</button></div>}
         {page!=='Email outbox' && data.mail?.items.some(x=>x.kind!=='approval-copy'&&['unknown','failed','queued'].includes(x.status))&&<div className="sd-message" role="alert">Check the status of your approval alerts.<button onClick={()=>visit('Email outbox')}>Email outbox →</button></div>}
-        {(home||page==='Appointments')&&<QuickActions launch={launch} saving={saving}/>}
-        {home?<><div className="sd-metrics">{metrics.map((m,i)=>
-          <button key={m} onClick={()=>visit('Appointments',m)}>
-            <Icon name={categories[i]}/><span>{m}</span><b>{rows.filter(filters[m]).length}</b><Icon name="arrow"/>
-          </button>)}</div>
-          <div className="sd-grid">
-            <section className="sd-panel"><header><h2>Pending requests</h2><button onClick={()=>visit('Appointments')}>All appointments →</button></header>
-              {pending.length ? <List rows={pending} open={open} page={page}/> : <p className="sd-empty">You’re caught up.</p>}
-            </section>
-            <section className="sd-panel"><header><h2>Up next</h2><button onClick={()=>visit('Calendar')}>Calendar →</button></header>
-              <Agenda rows={upcoming.slice(0,4)} open={open}/>
-            </section>
-          </div>
-          <section className="sd-panel sd-follow"><header><h2>Follow-up</h2><button onClick={()=>visit('Payments','Needs payment review')}>Review payments →</button></header>
-            {ordered.filter(filters['Needs payment review']).map(r=><button key={'pay-'+r.id} className="sd-line" onClick={()=>open(r)}>
-              <strong>{r.name}</strong><span>{vehicle(r)}</span><span className="sd-warm">{r.status==='cancelled'&&!r.refundStatus?'Cancelled · review paid deposit':paymentLabel(r)+' · review'}</span><Icon name="arrow"/></button>)}
-            {ordered.filter(r=>['approved','offered'].includes(r.status)||needsSheet(r)||needsChecks(r)||needsFile(r)&&r.status==='confirmed').map(r=>
-              <button className="sd-line" key={r.id} onClick={()=>open(r)}><strong>{r.name}</strong><span>{r.model}</span>
-                <span>{needsChecks(r)?'Waiting on readiness checks':needsSheet(r)?'Build sheet due '+dateLabel(dueAt(r.start)):r.status==='confirmed'?(r.received?'Prepare startup file':'Waiting on ECU file'):r.status==='approved'?'Deposit due '+when(r.holdUntil):'Waiting on customer'}</span><Icon name="arrow"/></button>)}
-          </section>
-        </>:page==='Calendar'?<Calendar launch={launch} saving={saving} remove={remove} rows={rows} hours={hours} open={open}/>:
+        {page==='Appointments'&&<QuickActions launch={launch} saving={saving}/>}
+        {home?<Desk {...{ordered,pending,upcoming,open,visit,launch,saving,message,Icon}} inquiries={sample?data.inquiries:undefined}/>:
+        sample&&page==='Inquiries'?<Inbox items={data.inquiries} update={updateInquiry} selected={inquiry} select={selectInquiry} open={open} rows={rows}/>:
+        page==='Calendar'?<Calendar launch={launch} saving={saving} remove={remove} rows={rows} hours={hours} open={open}/>:
         page==='Email outbox'?<EmailOutbox mail={data.mail} rows={rows} open={open} run={run} saving={saving}/>:
         page==='Settings'?<Settings launch={launch} saving={saving} remove={remove} hours={hours} save={value=>run('hours',{value})}/>:
         page==='Shop billing'?<ShopBilling accounts={billing} rows={rows} run={run} saving={saving} open={open}/>:
@@ -321,10 +331,10 @@ export default function Admin({initial}) {
         </section>}
       </div>
     </main>
-    {tool&&<CalendarTools {...tool} billing={billing} rows={rows} hours={hours} connected={data.linked&&!data.error}
+    {tool&&<CalendarTools {...tool} billing={billing} rows={rows} hours={hours} connected={sample||data.linked&&!data.error}
       saving={saving} failure={failure} refresh={()=>run('read')} close={()=>{setTool(null);setFailure('')}}
       save={async(action,args)=>{if(await run(action,args))setTool(null)}}/>}
-    {record&&<Record account={billingContact(billing,record)} stripe={data.stripe} key={record.id} r={record} rows={rows} hours={hours} page={page} close={()=>{setSelected('');history.replaceState(null,'',adminPath(page))}} change={change}
+    {record&&<Record sample={sample} account={billingContact(billing,record)} stripe={data.stripe} key={record.id} r={record} rows={rows} hours={hours} page={page} close={()=>{setSelected('');history.replaceState(null,'',pathFor(page))}} change={change}
       decide={decide} open={open} codes={codes} failure={failure} saving={saving}/>}
   </div>;
 }

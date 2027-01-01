@@ -12,7 +12,7 @@ function Data({items}) {
   return <dl className="sd-data">{Object.entries(items).filter(([,v])=>v!==undefined && v!==null && v!=='' && typeof v!=='boolean')
     .map(([k,v])=><div key={k}><dt>{labels[k]||k.replaceAll('-',' ')}</dt><dd>{v}</dd></div>)}</dl>;
 }
-function Sheet({r,change}) {
+function Sheet({r,change,sample}) {
   if (r.consultation) return <p>Consultations don’t require a build sheet.</p>;
   if (!r.sheet) return <>
     <h3>Build sheet pending</h3>
@@ -24,12 +24,12 @@ function Sheet({r,change}) {
     <h3>{r.baseFile?'Startup build sheet':'Vehicle build sheet'}</h3>
     <p>{r.ready?'Readiness checks submitted.':r.baseFile?(r.delivered?'Waiting for vehicle checks.':'Vehicle checks follow startup file delivery.'):'Waiting for vehicle checks.'}</p>
     <Data items={Object.fromEntries(Object.entries(r.sheet).filter(([k])=>!omit.includes(k)))}/>
-    {r.status==='confirmed' && r.baseFile && r.delivered && !r.ready &&
+    {!sample && r.status==='confirmed' && r.baseFile && r.delivered && !r.ready &&
       <a href={'/request-tune?visit='+r.id+'#tune-details'}>Complete test checks →</a>}
   </>;
 }
 
-export default function Record({account,stripe,r,rows,hours,page,close,change,decide,open,codes,failure,saving}) {
+export default function Record({sample=false,account,stripe,r,rows,hours,page,close,change,decide,open,codes,failure,saving}) {
   const dialog=useRef(null);
   const [tab,setTab]=useState(page==='Build sheets'?1:['Calibration files','Payments'].includes(page)?2:0);
   const [mode,setMode]=useState('');
@@ -97,7 +97,7 @@ export default function Record({account,stripe,r,rows,hours,page,close,change,de
         {tab===0 && <>
           <div className="sd-session"><small>{r.status==='pending'?'Requested time':r.status==='offered'?'Offered time':'Session time'}</small><strong>{when(r.start)}</strong><p>{sessionLength(r.duration)} · Ends at {timeLabel(r.start+r.duration*3600000)} Eastern</p>
             {r.booked && <p>Current booking · {when(r.booked.start)}</p>}
-            {r.holdUntil && <p>{r.status==='offered'?'Offer expires':'Deposit due'} · {when(r.holdUntil)}</p>}
+            {r.holdUntil && ['approved','offered'].includes(r.status) && <p>{r.status==='offered'?'Offer expires':'Deposit due'} · {when(r.holdUntil)}</p>}
             {r.original && <p>Originally requested · {when(r.original)}</p>}
           </div>
           {r.status==='pending' && !available && <p className="sd-warm">This time is unavailable or too close to the appointment deadline. Offer a different time.</p>}
@@ -111,8 +111,10 @@ export default function Record({account,stripe,r,rows,hours,page,close,change,de
                 <button disabled={saving} onClick={()=>update('add-billing','Billing contact approved. The appointment is unchanged.',{name:r['shop-name'],email:r.email})}>Approve contact for billing</button>
               </>}
           </div>}
+          {!sample&&<>
           <a href={'/request-tune?visit='+r.id+'#tune-details'}>View as test customer →</a>
           <LinkTools r={r} change={change} saving={saving}/>
+          </>}
           <h3>{r.consultation?'Consultation':'Vehicle & request'}</h3>
           <p>{r.mods}</p>
           <Data items={{'estimated hp':r.hp,ecu:r.ecu,'remote dyno':r['remote-dyno'],comments:r.comments,deposit:paymentLabel(r),
@@ -129,7 +131,7 @@ export default function Record({account,stripe,r,rows,hours,page,close,change,de
             <details><summary>Reminder schedule</summary>{reminders(r.start,!!r.sheet,Date.now(),r.consultation).map(item=><p key={item.label}>{item.label} {item.time?'· '+when(item.time):'· Thank-you email'}</p>)}</details>
           </>}
         </>}
-        {tab===1 && <><WaiverStatus r={r} shop/><Sheet r={r} change={update}/></>}
+        {tab===1 && <><WaiverStatus r={r} shop/><Sheet r={r} change={update} sample={sample}/></>}
         {tab===2 && <>
           <h3>Startup calibration</h3>
           {!r.baseFile?<p>No startup file requested.</p>:<>
@@ -138,7 +140,7 @@ export default function Record({account,stripe,r,rows,hours,page,close,change,de
             {r.received&&!r.delivered&&r.status==='confirmed'&&<button onClick={()=>update('deliver','Startup file delivered · readiness unlocked')}>Simulate startup file delivery</button>}
             {r.status==='pending'&&<p>Delivery follows confirmation of the appointment.</p>}
           </>}
-          {!r.consultation&&<FilePanel r={r} shop change={change} saving={saving}/>}
+          {!sample&&!r.consultation&&<FilePanel r={r} shop change={change} saving={saving}/>}
           <h3>Deposit</h3><p>{paymentLabel(r)} {r.code && '· '+r.code}</p>
           {r.status==='approved' && <>
             {stripe?<button className="sd-primary" onClick={()=>change('checkout')}>Open Stripe test checkout</button>:
