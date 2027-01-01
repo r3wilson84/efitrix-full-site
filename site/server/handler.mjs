@@ -200,7 +200,7 @@ async function schedule(db,owner,input,cfg,portal,api,member,trial=false){
   }
   if(input.action==='slots'){
     check(services.includes(input.service));
-    const times=availability({...state,hours:{...state.hours,busy}},now,input.service);
+    const times=availability({...state,hours:{...state.hours,busy}},now,input.service,row);
     return json({times,version:scoped&&row?row.revision||0:version,duration:durationFor(input.service,state.hours)});
   }
   if(member&&['account-read','edit-po'].includes(action))return json(accountData(member,state));

@@ -237,7 +237,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
   }
   async function choose(){
     if(demo){setDay(firstDay(label));setHour(null);setNewLength(r.duration);go('time');return}
-    const result=await shopCall('slots',{service:label});
+    const result=await shopCall('slots',{service:label,id:r?.id});
     setNewLength(result.duration);setVersion(result.version);setTimes(result.times);setDay(Object.keys(result.times)[0]||firstDay(label));setHour(null);go('time');
   }
   useEffect(()=>{

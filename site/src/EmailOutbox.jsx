@@ -1,7 +1,21 @@
 import React,{useState} from 'react';
 import {firstDay,when} from './booking-preview.mjs';
 import {shopCall} from './shop-api.mjs';
+import {renderCustomerMail} from './customer-mail.mjs';
 import './email-timing.css';
+
+function CustomerView({message}){
+  const [format,setFormat]=useState('Text');
+  return <section className="et-customer">
+    <section role="group" aria-label="Preview format" className="et-format">
+      {['Text','Desktop','Phone'].map(label=>
+        <button key={label} type="button" aria-pressed={format===label} onClick={()=>setFormat(label)}>{label}</button>)}
+    </section>
+    {format==='Text'?<div>{message.body.split('\n\nView appointment')[0]}</div>:
+      <iframe title={format+' email preview · '+message.subject} sandbox="" referrerPolicy="no-referrer"
+        className={format==='Phone'?'et-phone':''} srcDoc={renderCustomerMail(message)}/>}
+  </section>;
+}
 
 const labels={queued:'Unsent',sending:'Sending',accepted:'Accepted by Gmail',failed:'Send failed',unknown:'Check Gmail',retired:'Superseded'};
 const cases=[
@@ -91,8 +105,8 @@ export default function EmailOutbox({mail,rows,open,run,saving}){
     <section className="sd-panel sd-mail-intro">
       <div><small className="sd-warm">OWNER ONLY &nbsp; / &nbsp; {mail.connected?'GMAIL CONNECTED':'SETUP REQUIRED'}</small>
         <h2>Approval alerts</h2>
-        <p>{mail.connected?'Gmail sends':'Connect Gmail to send'} an alert to <strong>efitrix@gmail.com</strong> for each new request or time change that needs your approval. Each alert links directly to the appointment.</p>
-        <p>Try any sample without changing a booking. Copies from actual test visits include a private link to the current appointment. Only your Gmail can receive tests.</p>
+        <p>{mail.connected?'Gmail sends':'Connect Gmail to send'} approval alerts to <strong>efitrix@gmail.com</strong>. Requests made with a one-use booking test link stay here until you choose to send an alert.</p>
+        <p>Open a customer message to preview it on a phone or desktop. The preview buttons are inactive. Only your Gmail can receive a test copy.</p>
       </div>
       <button className={mail.connected?'':'sd-primary'} disabled={saving} onClick={()=>run('connect-mail')}>{mail.connected?'Reconnect Gmail':'Connect Gmail'} →</button>
     </section>
@@ -118,10 +132,10 @@ export default function EmailOutbox({mail,rows,open,run,saving}){
             <b className={'sd-status '+(m.status==='accepted'?'confirmed':m.status==='preview'?'':m.status==='retired'?'cancelled':'pending')}>{labels[m.status]||(m.due>now?'Upcoming':'Preview')}</b>
           </summary>
           <div className="sd-mail-body">
-            <div>{m.audience==='customer'?m.body.split('\n\nView appointment')[0]:m.body}</div>
+            {m.audience==='customer'?<CustomerView message={m}/>:<div>{m.body}</div>}
             {reviewed&&<p>Timing checked {when(reviewed)} · No customer delivery</p>}
             {m.status==='unknown'&&<p role="alert">Gmail didn’t confirm delivery. Check your inbox before taking any action. No automatic retry.</p>}
-            {retry&&<p>{mail.connected?'If access expired, reconnect Gmail above before retrying.':'Connect Gmail above to send this alert.'}</p>}
+            {retry&&<p>{r?.bookingTrial&&m.status==='queued'?'Held for your signed-out booking test. No alert was sent.':mail.connected?'If access expired, reconnect Gmail above before retrying.':'Connect Gmail above to send this alert.'}</p>}
             {retry&&mail.connected&&<button disabled={saving} onClick={()=>run('retry-mail',{key:m.key})}>{m.status==='failed'?'Retry alert':'Send alert to owner'}</button>}
             {copy&&<p role="status">Owner test · {labels[copy]}{copy==='unknown'?' · Check your inbox before taking any action.':''}</p>}
             {eligible&&(!copy||copy==='failed'||(m.sample&&copy==='accepted'&&now-Date.parse(sample.attempted_at)>60000))&&mail.connected&&

@@ -337,7 +337,8 @@ export default function Admin({initial,sample=false}) {
         {(failure||data.error||data.queued.length>0)&&<div className="sd-message" role="alert">{failure||data.error||'Google update pending.'}<button disabled={saving} onClick={()=>run('read')}>{sample?'Dismiss':'Refresh & retry sync'}</button></div>}
         {saving && <p role="status">Updating schedule…</p>}
         {flash && <div className="sd-message" role="status">{flash}<button onClick={()=>setFlash('')}>Dismiss</button></div>}
-        {page!=='Email outbox' && data.mail?.items.some(x=>x.kind!=='approval-copy'&&['unknown','failed','queued'].includes(x.status))&&<div className="sd-message" role="alert">Check the status of your approval alerts.<button onClick={()=>visit('Email outbox')}>Email outbox →</button></div>}
+        {page!=='Email outbox' && data.mail?.items.some(x=>x.kind!=='approval-copy'&&['unknown','failed','queued'].includes(x.status)&&
+          !(x.status==='queued'&&rows.some(r=>r.id===x.id&&r.bookingTrial)))&&<div className="sd-message" role="alert">Check the status of your approval alerts.<button onClick={()=>visit('Email outbox')}>Email outbox →</button></div>}
         {page==='Appointments'&&<QuickActions launch={launch} saving={saving}/>}
         {!sample&&page==='Calendar'&&<BookingTrial ready={data.linked&&!data.error} saving={saving}/>}
         {inbox.failed&&(home||page==='Inquiries')&&<div className="sd-message" role="alert">Couldn’t refresh inquiries. Existing messages may be out of date.<button onClick={inbox.refresh}>Retry inbox</button></div>}

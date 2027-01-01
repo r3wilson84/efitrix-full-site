@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import PolicyCheck from './PolicyCheck.jsx';
-import { needsDynoWaiver } from './shop-hours.mjs';
+import { durationFor, needsDynoWaiver, sessionLength } from './shop-hours.mjs';
 import { TUNE_FORM_NAME } from './tune-form.mjs';
 import { emailLink, inbox, tuningOptions, requestLink } from './site.mjs';
 import BookingPreview from './BookingPreview.jsx';
@@ -8,11 +8,15 @@ import {inTrial} from './visit.mjs';
 import './request-tune.css';
 
 const options = [
-  { value: tuningOptions[0], number: '01', title: tuningOptions[0], detail: 'IN-SHOP / HUB DYNO', text: 'We connect the dyno directly to the driven hubs, so tire grip won’t limit the pull.' },
-  { value: tuningOptions[1], number: '02', title: tuningOptions[1], detail: 'IN-SHOP / MUSTANG MD500', text: 'For all-wheel-drive cars. We’ll check your drivetrain and tire sizes for the Mustang MD500.' },
-  { value: tuningOptions[2], number: '03', title: tuningOptions[2], detail: 'YOUR VEHICLE / YOUR LOCATION', text: 'Tune from your garage or a local dyno. We’ll check your ECU and logging setup first.' },
-  { value: tuningOptions[3], number: '04', title: tuningOptions[3], detail: 'START WITH A CONVERSATION', text: 'Tell us what you drive and what you’d like to change. We’ll recommend a tuning option.' },
+  { id:0, title:tuningOptions[0], location:'AT EFITRIX', text:'We connect the dyno directly to the driven hubs, so tire grip won’t limit the pull.' },
+  { id:1, title:tuningOptions[1], location:'AT EFITRIX', text:'For all-wheel-drive cars. We’ll check your drivetrain and tire sizes for the Mustang MD500.' },
+  { id:2, title:tuningOptions[2], location:'YOUR GARAGE', text:'Work with us from your location. You’ll need access to the ECU and a way to record and share data logs.' },
+  { id:2, dyno:true, title:'Remote dyno tuning', location:'YOUR LOCAL DYNO', text:'Your local operator runs the dyno while we tune remotely. Have the shop name, time zone and logging software handy.' },
 ];
+function bookingUrl(id,dyno=false){
+  const url=requestLink(id);
+  return url.replace('#',(dyno?'&appointment=1':'')+(inTrial?'&trial=1':'')+'#');
+}
 
 
 const standardSteps = ['Vehicle & contact', 'Engine & fuel', 'Power adders', 'Readiness checks'];
@@ -117,13 +121,14 @@ export function BuildSheet({ newRequest=false, demo=false, manual=false, bill=fa
         <p className="tune-required-note">All fields are required unless marked optional.</p>
         {!customer.baseFile && <fieldset data-step="0" hidden={step!==0}>
           <legend>Vehicle &amp; contact</legend>
+          <p className="tune-helper">We filled in the vehicle, name and email from your appointment. If any are incorrect, <a href="/contact" className="inline-action" target="_blank" rel="noreferrer">contact the shop</a> before submitting.</p>
           <div className="tune-fields">
-            <Field label="Vehicle year" name="year" defaultValue={customer['year']} type="number" min="1900" max={new Date().getFullYear()+2} inputMode="numeric" />
-            <Field label="Make" name="make" defaultValue={customer['make']} placeholder="Chevrolet" />
-            <Field label="Model & trim" name="model" defaultValue={customer['model']} placeholder="Corvette Z06" />
+            <Field label="Vehicle year" name="year" defaultValue={customer['year']} readOnly={!!customer.year} type="number" min="1900" max={new Date().getFullYear()+2} inputMode="numeric" />
+            <Field label="Make" name="make" defaultValue={customer['make']} readOnly={!!customer.make} placeholder="Chevrolet" />
+            <Field label="Model & trim" name="model" defaultValue={customer['model']} readOnly={!!customer.model} placeholder="Corvette Z06" />
             <Field label="Transmission & drivetrain" name="transmission" placeholder="6-speed manual, RWD" />
-            <Field label="Your name" name="name" defaultValue={customer['name']} autoComplete="name" maxLength={120} />
-            <Field label="Email address" name="email" defaultValue={customer['email']} type="email" autoComplete="email" maxLength={254} />
+            <Field label="Your name" name="name" defaultValue={customer['name']} readOnly={!!customer.name} autoComplete="name" maxLength={120} />
+            <Field label="Email address" name="email" defaultValue={customer['email']} readOnly={!!customer.email} type="email" autoComplete="email" maxLength={254} />
             <Field label="Preferred contact" name="contact-preference" choices={['Email','Phone']} value={contact} onChange={e=>setContact(e.target.value)}/>
             <Field label="Phone number" name="phone" defaultValue={customer['phone']} type="tel" pattern="(?=(?:[^0-9]*[0-9]){7,}).*" title="Include your area code." required={contact==='Phone'} autoComplete="tel" maxLength={40} />
             <Field label="City / state or country" name="location" wide autoComplete="address-level2" required={false} />
@@ -244,23 +249,22 @@ export default function RequestTune() {
         <p className="tune-kicker">EFItrix / Tuning inquiries</p>
         <h1>Request <span>a tune.</span></h1>
         {inTrial&&<p className="bp-note">One-use booking test · Submit one fictional request with an address like alex@example.com. The shop reviews it in Preview #1. No email will be sent.</p>}
-        <p className="tune-lede">Pick a session and request a time. If you’re unsure which dyno fits your car, start with a 15-minute consultation.</p>
+        <p className="tune-lede">Choose where you’ll tune and request a time. Unsure which session fits your car? <a className="inline-action" href={bookingUrl(3)}>Request a 15-minute consultation →</a></p>
         <dl className="tune-rates" aria-label="Tuning deposits after approval">
           <div><dt>Standard tuning</dt><dd>$100 deposit</dd></div>
           <div><dt>Tuning with a startup base file</dt><dd>$250 total deposit</dd></div>
           <div><dt>Verified shops &amp; consultations</dt><dd>No tuning deposit</dd></div>
         </dl>
-        <p className="tune-terms">After approval, you have 24 hours to pay or apply a waiver code. We credit your deposit toward your final invoice.</p>
-        <div className="tune-options" id="tune-choices">{options.map((option,i)=>
-          <a className="tune-option" key={option.value} href={inTrial?requestLink(i).replace('#','&trial=1#'):requestLink(i)}>
-            <span className="tune-option-top">{option.detail}</span>
+        <p className="tune-terms">If a deposit is due, you have 24 hours after approval to pay or apply a waiver code. We credit your deposit toward the final invoice.</p>
+        <div className="tune-options" id="tune-choices">{options.map(option=>
+          <a className="tune-option" key={option.title} href={bookingUrl(option.id,option.dyno)}>
+            <span className="tune-option-top">{option.location}<span>{sessionLength(durationFor(option.title))}</span></span>
             <strong>{option.title}</strong><span className="tune-option-copy">{option.text}</span>
-            <span className="tune-option-bottom">{i===3 ? 'Request a consultation' : 'Schedule now'} <span aria-hidden="true">→</span></span>
+            <span className="tune-option-bottom">Schedule now <span aria-hidden="true">→</span></span>
           </a>
         )}</div>
         {inTrial&&<div className="policy-inline">
-          <a href="/request-tune?trial=1&service=Remote%20tuning&appointment=1#tune-details">Remote dyno tuning →</a>
-          <a href="/request-tune?trial=1&service=Help%20me%20choose&appointment=1#tune-details">In-shop dyno selection →</a>
+          <a href={bookingUrl(3,true)}>In-shop dyno selection →</a>
           <a href="/request-tune?trial=1&service=Build%20drop-off#tune-details">Build drop-off →</a>
         </div>}
         <p className="tune-terms">Submit your build sheet at least <strong>72 hours before tuning</strong>. Need a startup file? Complete it with your request, then finish the readiness checks after startup.</p>

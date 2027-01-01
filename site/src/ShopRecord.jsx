@@ -20,8 +20,15 @@ function Sheet({r,change,sample}) {
     <Data items={{vehicle:vehicle(r),modifications:r.mods,horsepower:r.hp}}/>
   </>;
   const omit=['form-name','subject','source','timeframe','bot-field','service','name','phone','year','make','model','email','remote-dyno'];
+  const updated=Object.fromEntries(['name','email','phone','year','make','model','remote-dyno']
+    .filter(k=>r.sheet[k]&&r.sheet[k]!==r[k]).map(k=>[k,r.sheet[k]]));
   return <>
     <h3>{r.baseFile?'Startup build sheet':'Vehicle build sheet'}</h3>
+    {!!Object.keys(updated).length&&<div className="sd-bill-note">
+      <strong>Check these changes with the customer</strong>
+      <p>The sheet differs from the appointment. These answers haven’t changed the booking or portal access.</p>
+      <Data items={updated}/>
+    </div>}
     <p>{r.ready?'Readiness checks submitted.':r.baseFile?(r.delivered?'Waiting for vehicle checks.':'Vehicle checks follow startup file delivery.'):'Waiting for vehicle checks.'}</p>
     <Data items={Object.fromEntries(Object.entries(r.sheet).filter(([k])=>!omit.includes(k)))}/>
     {!sample && r.status==='confirmed' && r.baseFile && r.delivered && !r.ready &&

@@ -1,4 +1,6 @@
 import { singleAddress } from '../src/fuel-request.mjs';
+import { renderCustomerMail } from '../src/customer-mail.mjs';
+import { normalizeSavedFiles } from '../src/transfer.mjs';
 import { portalLink } from './portal.mjs';
 import { origin, gmailToken } from './google.mjs';
 import { depositFor, dueAt, reminders, slotStart, startupStatus, when } from '../src/booking-preview.mjs';
@@ -25,6 +27,7 @@ export function messages(r,action,now){
   const list=[];
   const prior=r.booked?' Your original appointment on '+when(r.booked.start)+' stays in place.':'';
   const amount=depositFor(r,r.consultation);
+  const startupDeposit=r.baseFile?' One deposit covers both the startup file and the tuning session.':'';
   const link=origin+'/request-tune?visit='+r.id+'#tune-details';
   function customer(subject,copy,slot=r,due=now,kind=action){
     list.push({audience:'customer',kind,due,subject,body:'Hi '+short(r.name)+',\n\n'+copy+'\n\n'+card(slot)+'\n\nView appointment\n'+link+'\n\nEFItrix'});
@@ -49,17 +52,17 @@ export function messages(r,action,now){
     }
     case 'offer':
       customer('Another time is available','Can you make the time below? Please respond by '+when(r.holdUntil)+'.'+prior+
-        (r.billingOffer?' No tuning deposit is required. If shop billing changes before acceptance, contact us to verify your booking.':amount&&!r.payment&&!r.booked?' After you accept, you’ll have 24 hours to place your $'+amount+' deposit.':''));
+        (r.billingOffer?' No tuning deposit is required. If shop billing changes before acceptance, contact us to verify your booking.':amount&&!r.payment&&!r.booked?' After you accept, you’ll have 24 hours to place your $'+amount+' deposit.'+startupDeposit:''));
       break;
     case 'approve': case 'accept': case 'pay': case 'waive':
       if(r.status==='approved'){
         const vehicle=[r.year,r.make,r.model].map(short).join(' ').trim();
         const hold='We’ve approved your requested time'+(vehicle?' for your '+vehicle:'')+'. We’ll hold it for 24 hours.';
-        const pay='To confirm your appointment, place a $'+amount+' deposit or enter your waiver code by '+when(r.holdUntil)+'. Your deposit goes toward the final invoice.';
+        const pay='To confirm your appointment, place a $'+amount+' deposit or enter your waiver code by '+when(r.holdUntil)+'.'+startupDeposit+' We credit the deposit toward your final invoice.';
         customer('Time approved · $'+amount+' deposit due',hold+'\n\n'+pay);
       }else if(r.status==='confirmed'){
         customer('Your EFItrix appointment is confirmed',
-          (r.payment==='Shop billing'?'This visit is on your shop account. No deposit is required. ':action==='waive'?'Your deposit was waived. ':action==='pay'?'We received your $'+amount+' deposit. ':'')+confirmation(r,now));
+          (r.payment==='Shop billing'?'This tuning visit is on your shop account. No deposit is required. Made-to-order parts have a separate deposit. ':action==='waive'?'Your deposit was waived. ':action==='pay'?'We received your $'+amount+' deposit. ':'')+confirmation(r,now));
       }
       break;
     case 'decline': case 'expire':
@@ -196,38 +199,12 @@ export async function previewQueue(db,input,now=Date.now()){
     [batch.map(m=>m.key),now]);
   const keys=new Set(checked.rows.map(m=>m.mail_key));
   return {mode:'due',at:now,more:rows.length>batch.length,
-    items:batch.filter(m=>keys.has(m.key)).map(m=>({key:m.key,...evaluateDraft(m.record,m,now)}))};
+    items:batch.filter(m=>keys.has(m.key)).map(m=>({key:m.key,...evaluateDraft(normalizeSavedFiles(m.record),m,now)}))};
 }
 
-// The preview sends a copy of the saved customer text only to the fixed shop inbox.
-// Use the stored appointment ID for the button, never a URL from a request field.
 function htmlCopy(message){
-  const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-  const link=message.privateUrl||origin+'/request-tune?visit='+encodeURIComponent(message.appointment_id)+'#tune-details';
-  const heading=escape(message.subject.replace(/^\[EFItrix test\] /,''));
-  const cta=heading.startsWith('Time approved')?'Review appointment &amp; deposit':
-    heading.includes('sheet needed')?'Complete build sheet':heading.includes('startup file')?'View files &amp; checks':'View appointment';
-  const [intro,tail]=message.body.split('\n\nView appointment\n');
-  if(!tail?.startsWith(link+'\n'))throw Error('Missing appointment link');
-  const parts=intro.split('\n\n').map(s=>escape(s).replaceAll('\n','<br>'));
-  const slot=parts.pop();
-  const greeting=parts.shift();
-  return [
-    '<!doctype html><html lang="en"><body style="margin:0;background:#edf0f2;font:16px Arial,sans-serif;color:#20262b">',
-    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:20px 10px">',
-    '<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:570px;background:#fff;text-align:left;border-radius:10px">',
-    '<tr><td style="background:#141a1f;border-top:4px solid #ff772c;padding:20px 24px;font:bold italic 25px Arial;color:white">EFI<span style="color:#ff883e">trix</span></td></tr>',
-    '<tr><td style="padding:22px 24px;color:#20262b;font:16px/1.55 Arial,sans-serif">',
-    '<h1 style="font:bold 25px/1.2 Arial;margin:0 0 18px">'+heading+'</h1>',
-    greeting+'<p>'+parts.shift()+'</p>',
-    '<div style="background:#eef3f6;border-left:4px solid #f67529;padding:14px 16px;font-weight:bold">'+slot+'</div>',
-    parts.map(p=>'<p>'+p+'</p>').join(''),
-    message.sample?'<p style="font-size:14px;color:#506070">Example only · Appointment button disabled</p>':'<a style="background:#ff812f;color:#10161b;display:inline-block;text-decoration:none;border-radius:5px;padding:14px 20px;font:bold 16px Arial" href="'+escape(link)+'">'+cta+'</a>',
-    message.privateUrl?'<p style="font-size:13px;color:#52606a">This link is private and expires in seven days. Please don’t forward it.</p>':'',
-    '<p style="margin:22px 0 0">EFItrix<br><span style="font-size:13px;color:#52606a">Professional Tuning &amp; Airflow Research</span></p>',
-    '</td></tr></table><p style="font:12px Arial;color:#596671">Preview #1 · Owner test only · No payment will be taken</p>',
-    '</td></tr></table></body></html>'
-  ].join('');
+  const link=message.sample?'':message.privateUrl||origin+'/request-tune?visit='+encodeURIComponent(message.appointment_id)+'#tune-details';
+  return renderCustomerMail(message,link);
 }
 
 export function envelope(message){
@@ -323,6 +300,11 @@ export function examples(now=Date.now()){
   add('approval','approve',{status:'approved'});
   add('startup','request',{...base,status:'pending'});
   add('base','approve',{...base,status:'approved'});
+  add('partner','approve',{...base,payment:'Shop billing','shop-name':'Copper Ridge'});
+  add('remote','pay',{service:'Remote tuning',duration:durationFor('Remote tuning')});
+  add('remote-dyno','pay',{service:'Remote dyno tuning',duration:durationFor('Remote dyno tuning')});
+  add('consultation','approve',{service:'Tuning consultation',duration:durationFor('Tuning consultation'),consultation:true});
+  add('drop-off','approve',{service:'Build drop-off',duration:durationFor('Build drop-off'),consultation:true});
   add('paid','pay');add('waived','waive');add('sheet','sheet',{sheet:{}});
   add('file','receive',{...base,received:true});add('deliver','deliver',{...base,delivered:true,received:true});
   add('checks','checks',{...base,ready:true});

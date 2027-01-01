@@ -237,7 +237,8 @@ test('all services use weekday starts from 9 through 2, including alternate and 
     assert.equal(times['2027-01-16'],undefined);
     for(const hour of [8.75,14.25,15])assert.throws(()=>request(s,{service,hour}));
     assert.throws(()=>request(s,{service,day:'2027-01-16'}));
-    const r=request(s,{service,hour:14,duration:0.25});
+    const visitor=service==='Remote dyno tuning'?{...customer,'remote-dyno':'Sample Dyno, Eastern, Alex, HP Tuners'}:customer;
+    const r=request(s,{service,hour:14,duration:0.25,customer:visitor});
     assert.equal(r.duration,expected[service]);
     assert.throws(()=>act(s,r,'offer',{day,hour:15}));
     assert.throws(()=>act(s,r,'reschedule',{day,hour:14.25}));

@@ -27,7 +27,7 @@ export function validateVisitAction(row,input){
 }
 
 const allowed=['id','name','shop-name','po-number','email','phone','year','make','model','service','consultation','ecu','ecu-type','hp','mods','remote-dyno',
-  'baseFile','sheet','received','delivered','ready','status','day','hour','start','duration','booked','payment','holdUntil','waiver','waiverDemo','previousDemos','signedWaiver','waiverHistory'];
+  'comments','baseFile','sheet','received','delivered','ready','status','day','hour','start','duration','booked','payment','holdUntil','waiver','waiverDemo','previousDemos','signedWaiver','waiverHistory'];
 export function publicVisit(row,billing=[]){
   row=normalizeSavedFiles(row);
   const r=Object.fromEntries(allowed.filter(k=>Object.hasOwn(row,k)).map(k=>[k,row[k]]));

@@ -50,6 +50,7 @@ export function customerRow(input){
   check(services.includes(input.service) && c.phone && c.year && c.model && c.make && c.modifications);
   check(matchesSigner(c.name,c.name),'Enter a name between 2 and 120 characters on one line.');
   check(singleAddress(c.email),'Enter a single valid email address.');
+  check(input.service!=='Remote dyno tuning'||c['remote-dyno'],'Enter remote dyno details.');
   const shop=c['shop-name'],po=c['po-number'];
   delete c['shop-name'];
   delete c['po-number'];
@@ -79,8 +80,12 @@ export function getSlot(input,now,service,hours,rows,id,lead=true,duration=durat
     canBook(start,rows,hours,id,duration),'That time is unavailable. Refresh and choose another time.',409);
   return {day,hour,start,duration};
 }
-export function availability(state,now,service){
+export function availability(state,now,service,movingVisit=null){
   const result={}, duration=durationFor(service,state.hours);
+  // An authorized move may overlap its own current booking or alternate hold.
+  // Keep both exact start times off the list, as transition() does on submit.
+  const moving=movingVisit?.service===service&&['confirmed','pending','offered'].includes(movingVisit.status)
+    ? movingVisit : null;
   const today=shopDate(new Date(now)), starts=startOptions(service);
   const after=now+(noDeposit(service)?0:72)*HOUR;
   for(let i=0;i<=180;i++){
@@ -89,7 +94,8 @@ export function availability(state,now,service){
     const midnight=slotStart(d,0);
     for(const h of starts){
       const t=midnight+h*HOUR;
-      if(t>after && canBook(t,state.rows,state.hours,'',duration,d)) (result[d]??=[]).push(h);
+      if(t>after && t!==moving?.start && t!==moving?.booked?.start &&
+        canBook(t,state.rows,state.hours,moving?.id||'',duration,d)) (result[d]??=[]).push(h);
     }
   }
   return result;
@@ -215,7 +221,13 @@ export function transition(state,input,now=Date.now()){
   // length may have changed since then. Only new time choices use today's default.
   const slot=(data,lead=true)=>getSlot(data,now,r.service,state.hours,state.rows,r.id,lead,
     data===r ? r.duration : durationFor(r.service,state.hours));
-  const confirm=()=>{r.status='confirmed';r.holdUntil=null;r.booked=null};
+  const confirm=()=>{
+    if(r.waiver&&r.booked&&r.booked.start!==r.start){
+      log(r,'Paper waiver received for '+when(r.booked.start)+'. A new waiver is needed for the new time.',now);
+      r.waiver=false;
+    }
+    r.status='confirmed';r.holdUntil=null;r.booked=null;
+  };
   const account=billingContact(state.billing,r);
   const eligible=account?.active && !r.consultation && !r.payment && !r.booked && !r.checkout;
   // Only an owner decision can grant billing. Customer acceptance uses the saved offer only.
@@ -238,7 +250,6 @@ export function transition(state,input,now=Date.now()){
   switch(action){
     case 'manual': {
       check(['Phone','Text','In person','Other'].includes(input.channel),'Select how this was booked.');
-      check(r.service!=='Remote dyno tuning'||r['remote-dyno'],'Enter remote dyno details.');
       Object.assign(r,slot(input),{channel:input.channel});
       state.rows.unshift(r);
       log(r,'Entered by shop · '+input.channel,now);
