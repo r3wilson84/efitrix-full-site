@@ -20,9 +20,9 @@
 .ca :is(.ca-cover,.ca-vehicle)::before{content:"";background:linear-gradient(0deg,#07090b 2%,#07090be0 20%,transparent 70%);z-index:-1}
 .ca .shop-shot img{width:100%;height:100%;object-fit:cover}
 .ca-cover{min-height:510px;padding:clamp(26px,3vw,52px)}
-.ca .ca-cover>.shop-shot{height:81%}
-.ca-cover .shop-shot img{object-position:50% 84%}
-.ca .ca-cover::before{background:linear-gradient(0deg,#080a0c 20%,#080a0cc9 30%,transparent 58%)}
+.ca-cover{container-type:inline-size}
+.ca-cover .ca-pair{position:absolute;inset:0 0 auto;z-index:-2;width:100%;height:80%;max-height:calc(100cqw + 50px);object-fit:cover;object-position:50% 66%;mask-image:linear-gradient(#000 84%,transparent)}
+.ca .ca-cover::before{background:linear-gradient(0deg,#080a0c 20%,#080a0cc9 29%,transparent 44%)}
 .ca-cover .work-label{position:absolute;top:22px;left:22px;border-radius:4px;padding:8px 12px;background:#0b0d0fed;color:#ff9657;font-size:12px}
 .ca-vehicle b{font-weight:550}
 .ca-cover h1{font-size:clamp(62px,6vw,94px);text-transform:uppercase;margin:12px 0}
@@ -114,7 +114,7 @@
  .ca .ca-cover{min-height:clamp(255px,52vw,360px);padding:22px}
  .ca-cover p:last-child{font-size:16px}
  .ca .ca-cover{min-height:clamp(308px,58vw,395px)}
- .ca .ca-cover>.shop-shot{height:69%}
+ .ca .ca-cover .ca-pair{height:69%}
  .ca .ca-cover::before{background:linear-gradient(0deg,#080a0c 31%,transparent 54%)}
  .ca-cover .work-label{top:14px;left:14px}
  .ca .ca-login{padding:24px}

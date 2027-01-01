@@ -34,7 +34,7 @@ function Access(){
   return <div className="ca shell">
     <section className="ca-access">
       <div className="ca-cover">
-        <ShopPhoto id="two-snakes" first/>
+        <img className="ca-pair" src="/shop/shelby-viper-portal.jpg" alt="White Shelby GT500 and Dodge Viper staged together outside EFItrix in an edited photo" width="1586" height="992" fetchPriority="high"/>
         <div><p className="work-label">Customer portal</p><h1>Welcome <em>back.</em></h1>
           <p>Manage your appointments, pick up a tune file or book another session with a saved vehicle.</p>
         </div>
