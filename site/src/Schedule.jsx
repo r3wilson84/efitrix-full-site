@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { appointmentTypes, appointmentPayload, bookingPages, quoteTypes, shopDate, validPreference, wantsDate } from './scheduling.mjs';
+import { appointmentTypes, appointmentPayload, bookingPages, quoteTypes, validPreference, wantsDate } from './scheduling.mjs';
 import { windowLabel, defaults, sessionLength } from './shop-hours.mjs';
 import { formatDate, Preference } from './Preference.jsx';
 import { requestLink, quoteFromSearch, platforms, inbox, emailLink } from './site.mjs';
@@ -60,7 +60,7 @@ function DynoStart({ remote }) {
     <StartLink href={href}/>
     <p className="sc-after">Standard tuning requires a <strong>$100 deposit</strong>. With a startup base file, the <strong>total deposit is $250</strong>. Pay or apply a waiver code within 24 hours of approval or before tuning, whichever comes first. Verified shops pay no tuning deposit.</p>
     <details className="sc-help"><summary>When is my build sheet due?</summary>
-      <p>Submit it at least 48 hours before tuning. For sessions within 48 hours, submit it with your request. Contact us directly for openings less than 24 hours away. If you need a startup file, submit your sheet with the request, upload your base or factory file and finish the readiness checks after startup.</p>
+      <p>Submit it at least 48 hours before tuning. For sessions within 48 hours, submit it with your request. If you need a startup file, submit your sheet with the request, upload your base or factory file and finish the readiness checks after startup.</p>
     </details>
   </>;
 }
@@ -119,12 +119,13 @@ export default function Schedule() {
   async function submit(event) {
     event.preventDefault();
     if (tuning || pending.current || status === 'done') return;
-    if (needsDate && (!date || date < shopDate() || !validPreference(date,event.currentTarget.elements.time.value))) {
+    const now=Date.now();
+    if (needsDate && !validPreference(date,event.currentTarget.elements.time.value,now)) {
       setStatus('date'); focusPanel(); return;
     }
     const fields = new FormData(event.currentTarget);
     if (quote && work) fields.set('work',work);
-    const data = appointmentPayload(fields, kind);
+    const data = appointmentPayload(fields, kind, now);
     pending.current = true;
     setStatus('sending');
     try {
@@ -187,7 +188,7 @@ export default function Schedule() {
                   <Icon name={id}/><span><strong>{title}</strong><small>{description}</small></span><b>{duration}</b>
                 </button>)}
             </div>
-            <p className="sc-hint">We review each request and confirm your time by email. Sessions can run past 2 PM.</p>
+            <p className="sc-hint">Request any appointment at least 24 hours ahead. For an earlier opening, <a className="sc-link" href="tel:+14846331483">call Ryan</a>. We review each request and confirm your time by email.</p>
           </>}
           <div className="sc-call">Questions? <a href="tel:+14846331483">484-633-1483</a></div>
         </aside>
@@ -217,7 +218,7 @@ export default function Schedule() {
               <label>Original date and time (ET)<input type="datetime-local" {...entry('original')} required /></label>
             </div>}
             {needsDate && <>
-              <p className="visit-policy">All times are Eastern. These dates are preferences only. Your time is reserved once EFItrix confirms by email.</p>
+              <p className="visit-policy">Choose a new start at least 24 hours ahead, between 9 AM and 2 PM Eastern. Your original appointment stays in place until EFItrix confirms the change.</p>
               <Preference key={kind.id} date={date} select={day=>{setDate(day); setStatus('')}} error={status === 'date'} />
             </>}
             <div className="visit-fields">

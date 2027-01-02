@@ -1,4 +1,5 @@
-import { startOptions, isWeekday, noDeposit } from './shop-hours.mjs';
+import { startOptions, isWeekday, noDeposit, earliestCustomerStart, slotStart } from './shop-hours.mjs';
+export { slotStart };
 import { shopDate } from './scheduling.mjs';
 
 export const remotePolicy = 'Each remote session lasts 90 minutes. If EFItrix determines that more time is needed, your tune includes up to three sessions total at no extra charge. Repairs or setup changes that require repeated rescheduling or recalibration may cost extra.';
@@ -24,20 +25,6 @@ export function availableSlots(day, service, booked, requested, now = Date.now()
 
 const hour = 3600000;
 const zone = 'America/New_York';
-const clock = new Intl.DateTimeFormat('en-US', {
-  timeZone: zone, hourCycle: 'h23', hour: '2-digit'
-});
-
-// Mock slots are daytime hours in Eastern time. Convert first, then subtract
-// elapsed hours so the paperwork deadline stays correct across DST changes.
-export function slotStart(day, h) {
-  const midday = Date.parse(day + 'T12:00:00Z');
-  // Eastern midnight can have a different offset from noon on DST Sundays.
-  // Use the previous evening's offset for the first two hours of the day.
-  const reference = h < 2 ? midday - 12 * hour : midday;
-  const localHour = Number(clock.format(reference)) - (h < 2 ? 24 : 0);
-  return reference + (h - localHour) * hour;
-}
 
 export function when(time) {
   return new Date(time).toLocaleString('en-US', {
@@ -50,7 +37,7 @@ export function slots(day, service, now = Date.now(), allowShortNotice = false) 
   if (!isWeekday(day)) return [];
   return startOptions(service).filter(h=>{
     const start=slotStart(day,h);
-    return start>now && (allowShortNotice || noDeposit(service) || start>=now+24*hour);
+    return start>now && (allowShortNotice || start>=earliestCustomerStart(now));
   });
 }
 

@@ -105,7 +105,7 @@ function Manual({billing,day:initial,rows,hours,save,connected,dialog}){
       <label>Appointment date<input required type="date" value={day} min={shopDate()} max={limit} onChange={e=>{setDay(e.target.value);setHour(null)}}/></label>
     </div>
     <strong>Available starts · {sessionLength(duration)}</strong>
-    <p>Monday–Friday, 9 AM–2 PM Eastern.{!free&&' You can book within 24 hours. For tuning within 48 hours, collect the build sheet now.'}</p>
+    <p>Monday–Friday, 9 AM–2 PM Eastern. You can book any service here with less than 24 hours’ notice.{!free&&' For tuning within 48 hours, collect the build sheet now.'}</p>
     {day&&!times.length&&<p role="status">No openings for this service that day. Choose another date or service.</p>}
     <div className="sd-slots">{times.map(h=><button type="button" key={h} aria-pressed={hour===h} onClick={()=>setHour(h)}>{startLabel(h)}</button>)}</div>
     {summary}

@@ -16,13 +16,21 @@ export const quoteTypes = [
   ['Other project', 'More than one service or unsure', 'Tell us what you’re building, what’s already done and where you need help.'],
 ];
 
-import { isWeekday } from './shop-hours.mjs';
+import { earliestCustomerStart, firstStart, isWeekday, lastStart, slotStart } from './shop-hours.mjs';
 export const bookingPages = {
   consultation:'/request-tune?service=Help%20me%20choose#tune-details',
   'drop-off':'/request-tune?service=Build%20drop-off#tune-details'
 };
-export function validPreference(date,time=''){
-  return isWeekday(date) && (!time || /^(?:09|1[0-3]):[0-5]\d$|^14:00$/.test(time));
+export function firstPreference(date,now=Date.now()){
+  if(!isWeekday(date))return null;
+  const wait=Math.max(0,Math.ceil((earliestCustomerStart(now)-slotStart(date,firstStart))/60000));
+  const minutes=firstStart*60+wait;
+  if(minutes>lastStart*60)return null;
+  return [Math.floor(minutes/60),minutes%60].map(n=>String(n).padStart(2,'0')).join(':');
+}
+export function validPreference(date,time='',now=Date.now()){
+  const first=firstPreference(date,now);
+  return first!==null && (!time || (/^\d{2}:[0-5]\d$/.test(time) && time>=first && time<='14:00'));
 }
 
 export function shopDate(now = new Date()) {
@@ -46,7 +54,7 @@ export function wantsDate(id, action) {
 }
 
 // Reuse the preview's existing notification route and field registration.
-export function appointmentPayload(form, type) {
+export function appointmentPayload(form, type, now=Date.now()) {
   if (type.id === 'dyno' || type.id === 'remote') throw new Error('Tuning requires a full build sheet');
   const field = name => String(form.get(name) || '').trim();
   const action = type.id === 'change' ? field('action') : '';
@@ -65,8 +73,9 @@ export function appointmentPayload(form, type) {
   request.set('goals', ['Vehicle: ' + field('vehicle'), ...extra,
     action && 'Original appointment: ' + field('original') + ' ET', field('details')].filter(Boolean).join('\n'));
   if (wantsDate(type.id, action)) {
-    if(!validPreference(field('date'),field('time')))throw Error('Choose a weekday start between 9 AM and 2 PM Eastern.');
-    request.set('timeframe', 'Requested: ' + field('date') + ' · ' + (field('time') || 'Flexible') + ' ET');
+    if(!validPreference(field('date'),field('time'),now))throw Error('Choose a weekday start at least 24 hours ahead, between 9 AM and 2 PM Eastern.');
+    const first=firstPreference(field('date'),now);
+    request.set('timeframe', 'Requested: ' + field('date') + ' · ' + (field('time') || (first==='09:00'?'Flexible':'Flexible from '+first)) + ' ET');
   }
   return request;
 }

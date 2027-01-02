@@ -19,6 +19,18 @@ export const durationFor = (service,hours) => hours?.durations?.[category(servic
 export const sessionLength = duration => duration>=2 && Number.isInteger(duration) ? duration+' hours' : duration*60+' minutes';
 export const windowLabel = 'Monday–Friday, 9 AM–2 PM Eastern';
 export const firstStart=9, lastStart=14;
+// Use elapsed hours, even when Eastern time changes over the weekend.
+export const earliestCustomerStart = now => now + 24 * 3600000;
+const clock = new Intl.DateTimeFormat('en-US', {
+  timeZone: 'America/New_York', hourCycle: 'h23', hour: '2-digit'
+});
+export function slotStart(day, h) {
+  const midday = Date.parse(day + 'T12:00:00Z');
+  // Eastern midnight can have a different offset from noon on DST Sundays.
+  const reference = h < 2 ? midday - 12 * 3600000 : midday;
+  const localHour = Number(clock.format(reference)) - (h < 2 ? 24 : 0);
+  return reference + (h - localHour) * 3600000;
+}
 export function isWeekday(day){
   const weekday = new Date(day+'T12:00:00Z').getUTCDay();
   return weekday>=1 && weekday<=5;

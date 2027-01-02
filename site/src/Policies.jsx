@@ -16,7 +16,8 @@ const shop = [
     <p>We invoice verified shops directly. No tuning deposit is required. Custom parts have a separate deposit.</p>
   </>],
   ['changes', 'Scheduling & cancellations',<>
-    <p>Appointments start between 9 AM and 2 PM Eastern, Monday through Friday. Request tuning online at least 24 hours ahead. For an earlier opening, contact EFItrix directly. Wait for confirmation before making the trip. Alternate offers expire after 24 hours or when the session starts, whichever comes first. For individual tuning bookings, the deposit window starts when you accept. An expired hold releases the time.</p>
+    <p>Appointments start between 9 AM and 2 PM Eastern, Monday through Friday. When booking or rescheduling online, choose a time <strong>at least 24 hours ahead</strong>. This applies to every service, including consultations and build drop-offs. Only Ryan can schedule an earlier opening. <a href="tel:+14846331483">Call the shop</a> to ask about availability.</p>
+    <p>Wait for confirmation before making the trip. Alternate offers expire after 24 hours or when the session starts, whichever comes first. For individual tuning bookings, the deposit window starts when you accept. An expired hold releases the time.</p>
     <h3>Need a different day?</h3>
     <p>Use your appointment link to request a change. We keep your confirmed time while we review it. If you lost your link, use the email you booked with on the <a href="/schedule?visit=change#visit-panel">change request form</a>.</p>
     <aside className="pl-callout"><h3>Dyno cancellations under 24 hours</h3>

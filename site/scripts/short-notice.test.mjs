@@ -138,15 +138,50 @@ test('both remote sessions use 90 minutes while existing longer bookings retain 
   }
 });
 
-test('same-day consultations and drop-offs remain available without a sheet or deposit',()=>{
-  for(const [type,duration] of [['Tuning consultation',0.25],['Build drop-off',0.5]]){
-    const s=fresh(),now=start-HOUR;
-    assert.ok(availability(s,now,type)[day].includes(hour));
-    const {r}=transition(s,{...request,service:type},now);
-    transition(s,{action:'approve',id:r.id},now);
+for(const [type,duration] of [['Tuning consultation',0.25],['Build drop-off',0.5]]){
+  test(type+' requires 24 hours for customer requests and moves, without paperwork or deposits',()=>{
+    const s=fresh(),cutoff=start-24*HOUR;
+    const input={...request,service:type};
+    assert.ok(availability(s,cutoff,type)[day].includes(hour));
+    assert.ok(!availability(s,cutoff+1,type)[day]?.includes(hour));
+    assert.throws(()=>transition(s,{...input,allowShortNotice:true},cutoff+1),/unavailable/);
+    const {r}=transition(s,input,cutoff);
+    transition(s,{action:'approve',id:r.id},cutoff+1);
     assert.equal(r.duration,duration);
     assert.equal(r.status,'confirmed');
     assert.equal(r.sheet,null);
     assert.equal(r.holdUntil,null);
-  }
-});
+    const move={action:'reschedule',id:r.id,day,hour:hour+duration};
+    const moveCutoff=cutoff+duration*HOUR;
+    assert.ok(availability(s,moveCutoff,type,r)[day].includes(move.hour));
+    assert.ok(!availability(s,moveCutoff+1,type,r)[day]?.includes(move.hour));
+    assert.throws(()=>transition(s,move,moveCutoff+1),/unavailable/);
+    assert.equal(r.start,start);
+    transition(s,{...move,action:'offer'},start-HOUR);
+    transition(s,{action:'accept',id:r.id},start-HOUR);
+    assert.equal(r.start,start+duration*HOUR);
+    assert.equal(r.status,'confirmed');
+    assert.equal(r.holdUntil,null);
+  });
+
+  test(type+' same-day entry requires the authenticated shop, including when testing with an owner cookie',async t=>{
+    t.mock.method(Date,'now',()=>start-HOUR);
+    const {issue,send,data}=fixtures(t,{calendarWrites:true}),key=await issue();
+    const available=await send('slots',{service:type,manual:true},key,true);
+    assert.equal(available.status,200);
+    assert.ok(!available.body.times[day]?.includes(hour));
+    const input={...manual,service:type,version:available.body.version,allowShortNotice:true};
+    assert.equal((await send('request',input,key,true)).status,409);
+    assert.equal((await send('manual',input,key,true)).status,403);
+    assert.equal((await send('manual',input)).status,401);
+    assert.equal(data.rows.length,1);
+    const saved=await send('manual',input,'',true);
+    assert.equal(saved.status,200,saved.body.error);
+    const row=data.rows.find(r=>r.id===saved.body.changed);
+    assert.equal(row.status,'confirmed');
+    assert.equal(row.start,start);
+    assert.equal(row.sheet,null);
+    assert.equal(row.holdUntil,null);
+    assert.equal(data.calendar.length,1);
+  });
+}

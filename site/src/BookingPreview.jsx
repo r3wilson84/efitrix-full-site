@@ -12,7 +12,7 @@ import { tuningOptions } from './site.mjs';
 import { Preference, formatDate } from './Preference.jsx';
 import { firstDay, slots, requestDeposit, depositFor, slotStart, when, dueAt, reminders, startupStatus, remotePolicy, needsSheetNow } from './booking-preview.mjs';
 import { timeLabel } from './shop-demo.mjs';
-import { durationFor, sessionLength, startLabel, windowLabel } from './shop-hours.mjs';
+import { durationFor, earliestCustomerStart, sessionLength, startLabel, windowLabel } from './shop-hours.mjs';
 import './booking-preview.css';
 
 
@@ -284,10 +284,15 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
   }
   function request(policyVersion,build){
     if(!policyVersion){setProblem('Please review and agree to the Shop Policies.');return}
+    if(start<earliestCustomerStart(Date.now())){
+      setHour(null);go('time');
+      setProblem('That time is now less than 24 hours away. Choose a later time or call the shop.');
+      return;
+    }
     if(privateTest)change('request',{customer,day,hour,service:label,sheet:build,policyVersion});
     else{setSampleSheet(build);setDraft(false);go('pending')}
   }
-  const pick=d=>privateTest?(times[d]||[]):(account?.slots?account.slots(d,label):slots(d,label)).filter(h=>!r||['declined','expired'].includes(r.status)||(slotStart(d,h)!==r.start&&slotStart(d,h)!==r.booked?.start&&(r.sheet||!needsSheetNow(label,slotStart(d,h)))));
+  const pick=d=>privateTest?(times[d]||[]).filter(h=>slotStart(d,h)>=earliestCustomerStart(Date.now())):(account?.slots?account.slots(d,label):slots(d,label)).filter(h=>!r||['declined','expired'].includes(r.status)||(slotStart(d,h)!==r.start&&slotStart(d,h)!==r.booked?.start&&(r.sheet||!needsSheetNow(label,slotStart(d,h)))));
   const button=(title,fn,secondary=false,disabled=false)=><button type="button" disabled={waiting||disabled} className={secondary?'bp-outline':'tune-submit'} onClick={fn}>{title}</button>;
   const view=()=>{setDay(r.day);setHour(r.hour);go(r.status)};
   const openSheet=()=>{setDraft(true);go('build')};
@@ -316,7 +321,7 @@ export default function BookingPreview({service,dyno,visit,BuildSheet,demo=false
         {page==='time'&&<>
           <div className="bp-row"><h2>{privateTest?'Shop availability':'Sample availability'}</h2><span>Eastern time</span></div>
           <div className="bp-window"><strong>{sessionLength(duration)} reserved</strong><span>Start times · {windowLabel}</span></div>
-          {!consultation&&<p className="bp-hint">Request a time at least 24 hours ahead. {r&&!sheet?'Submit your sheet before moving a visit into the next 48 hours.':'For tuning within 48 hours, submit your build sheet with the request.'}</p>}
+          <p className="bp-hint">Choose a time at least 24 hours ahead. For an earlier opening, <a href="tel:+14846331483">call the shop</a>.{!consultation&&(r&&!sheet?' Submit your sheet before moving a visit into the next 48 hours.':' For tuning within 48 hours, submit your build sheet with the request.')}</p>
           <Preference key={Object.keys(times)[0]} date={day} available={d=>pick(d).length>0} select={d=>{setDay(d);setHour(null)}}/>
           <p aria-live="polite"><strong>{formatDate(day)}</strong></p>
           <div className="bp-slots">{pick(day).map(h=><button key={h} type="button" aria-pressed={h===hour} onClick={()=>setHour(h)}>{startLabel(h)}</button>)}</div>

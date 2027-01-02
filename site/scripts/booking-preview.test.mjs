@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { services } from '../src/shop-hours.mjs';
 import { firstDay, slots, slotStart, dueAt, reminders, acceptsCode, startupStatus, depositFor, requestDeposit, availableSlots } from '../src/booking-preview.mjs';
 
 test('appointment clock stays Eastern and deadlines are 48 elapsed hours across DST',()=>{
@@ -11,11 +12,15 @@ test('appointment clock stays Eastern and deadlines are 48 elapsed hours across 
   assert.equal(dueAt(fall),Date.parse('2027-11-06T14:00Z'));
 });
 
-test('first sample appointment leaves time for the sheet and skips weekends',()=>{
+test('every customer service requires 24 elapsed hours of notice and skips weekends',()=>{
   const now=Date.parse('2027-01-27T20:00Z');
-  assert.equal(firstDay("Hub dyno tuning",now),'2027-01-29');
-  assert.equal(firstDay("Tuning consultation",now),'2027-01-28');
-  assert.deepEqual(slots('2027-01-30','Hub dyno tuning',now),[]);
+  for(const service of services){
+    assert.equal(firstDay(service,now),'2027-01-29',service);
+    assert.deepEqual(slots('2027-01-30',service,now),[]);
+    const cutoff=slotStart('2027-01-28',14)-86400000;
+    assert.deepEqual(slots('2027-01-28',service,cutoff),[14],service);
+    assert.deepEqual(slots('2027-01-28',service,cutoff+1),[],service);
+  }
   assert.deepEqual(slots('2027-02-01','Hub dyno tuning',Date.parse('2027-01-31T14:01Z')),[10,11,12,13,14]);
 });
 
@@ -54,7 +59,8 @@ test('alternate times exclude requested and booked slots and retain lead time',(
   assert.deepEqual(availableSlots(day,'Hub dyno tuning',null,requested,now),[9,10,11,12,13]);
   assert.deepEqual(availableSlots(day,'Hub dyno tuning',booked,requested,now),[9,11,12,13]);
   assert.deepEqual(availableSlots(day,'Hub dyno tuning',booked,requested,slotStart(day,16)-24*3600000),[]);
-  assert.deepEqual(availableSlots(day,'Tuning consultation',booked,requested,slotStart(day,13.5)),[13.75]);
+  assert.deepEqual(availableSlots(day,'Tuning consultation',booked,requested,slotStart(day,13.5)),[]);
+  assert.deepEqual(availableSlots(day,'Tuning consultation',booked,requested,slotStart(day,13.75)-86400000),[13.75]);
   assert.deepEqual(availableSlots('2027-01-20','Hub dyno tuning',booked,requested,now),[9,10,11,12,13,14]);
 });
 

@@ -26,7 +26,7 @@ test('request details reach the existing preview form without sending email duri
       assert.throws(() => appointmentPayload(data,type), /full build sheet/);
       continue;
     }
-    const payload = appointmentPayload(data,type);
+    const payload = appointmentPayload(data,type,Date.parse('2027-01-01T16:00Z'));
     await submitTuneRequest(payload, async (url,options) => {
       const posted = new URLSearchParams(options.body);
       assert.equal(url,'/__forms.html');
@@ -45,9 +45,29 @@ test('request details reach the existing preview form without sending email duri
 test('consultation and drop-off use the picker, change requests respect weekday starts',()=>{
   assert.ok(bookingPages.consultation.includes('Help%20me%20choose'));
   assert.ok(bookingPages['drop-off'].includes('Build%20drop-off'));
-  for(const t of ['09:00','12:15','14:00',''])assert.equal(validPreference('2027-01-04',t),true);
-  for(const t of ['08:59','14:01','15:30'])assert.equal(validPreference('2027-01-04',t),false);
-  assert.equal(validPreference('2027-01-03','12:15'),false);
+  const now=Date.parse('2027-01-01T16:00Z');
+  for(const t of ['09:00','12:15','14:00',''])assert.equal(validPreference('2027-01-04',t,now),true);
+  for(const t of ['08:59','14:01','15:30'])assert.equal(validPreference('2027-01-04',t,now),false);
+  assert.equal(validPreference('2027-01-03','12:15',now),false);
+});
+
+test('new time preferences require 24 hours, including flexible dates, while cancellations stay open',()=>{
+  const change=appointmentTypes.find(t=>t.id==='change');
+  const fields=new FormData(),date='2027-01-04';
+  fields.set('action','Reschedule');
+  fields.set('date',date);
+  for(const [time,cutoff] of [['09:15','2027-01-03T14:15Z'],['','2027-01-03T19:00Z']]){
+    const now=Date.parse(cutoff);
+    fields.set('time',time);
+    assert.equal(validPreference(date,time,now),true);
+    const requested=appointmentPayload(fields,change,now).get('timeframe');
+    assert.ok(requested.includes(date));
+    assert.ok(requested.includes(time || 'Flexible from 14:00'));
+    assert.equal(validPreference(date,time,now+1),false);
+    assert.throws(()=>appointmentPayload(fields,change,now+1),/24/);
+  }
+  fields.set('action','Cancel');
+  assert.equal(appointmentPayload(fields,change,Date.parse('2027-01-04T15:00Z')).has('timeframe'),false);
 });
 
 test('a parts quote carries the shop, PO and project into registered fields without a booking', async () => {
