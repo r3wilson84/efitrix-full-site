@@ -62,6 +62,9 @@ test('a checkout uses exactly the server amount, expires with the hold, and veri
     const r={...sample,baseFile,log:[]},amount=baseFile?25000:10000;
     const session={livemode:false,status:'open',id:'cs_test_123',amount_total:amount,currency:'usd',client_reference_id:r.id,url:'https://checkout.stripe.com/test',metadata:{hold:String(r.holdUntil)}};
     await checkout(r,async(path,p,key)=>{
+      assert.equal(p['allowed_payment_method_types[0]'],'card');
+      assert.ok(!('payment_method_types[0]' in p));
+      assert.match(key,/^efi-v2-/); // Never replay the old parameter error.
       assert.equal(p['line_items[0][price_data][unit_amount]'],amount);
       assert.equal(p.expires_at,r.holdUntil/1000);
       assert.ok(key.includes(r.id));assert.doesNotMatch(p.success_url,/key=/);
