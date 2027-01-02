@@ -1,0 +1,8 @@
+{
+  "name": "efitrix-preview-functions",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@netlify/database": "latest"
+  }
+}

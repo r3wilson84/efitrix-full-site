@@ -1,0 +1,107 @@
+.dk-hero,.dk-buttons,.dk-tabs{display:flex;align-items:center}
+.dk-hero{justify-content:space-between;gap:18px;flex-wrap:wrap;padding:28px clamp(18px,2.4vw,38px);border:1px solid #383f43;border-radius:10px;
+ background:linear-gradient(100deg,#11171bee 4%,#12171c87 52%,#0e1419cc),url('/shop/itb-assembly.jpg') center 52%/cover}
+.dk-hero small{color:#e0e4e6;font-weight:600;text-transform:uppercase;letter-spacing:1.5px;font-size:11px}
+.dk-hero h1{margin-top:4px;text-transform:uppercase;font-weight:700;line-height:1;font-size:clamp(38px,4.5vw,64px)}
+.dk-hero em{font-style:normal;color:var(--sd-orange)}
+.dk-buttons{gap:10px}
+.sd .dk-buttons button:not(.sd-primary){background:#11171aeb}
+.sd .dk-buttons button:not(.sd-primary):hover{background:#273038}
+.sd .dk-buttons button{font-weight:600;min-height:44px}
+.dk-counts,.dk-columns,.dk-inbox{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr));margin:18px 0}
+.sd .dk-counts button{--accent:#ff9557;background:var(--sd-panel);border:1px solid var(--sd-border);border-radius:10px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;padding:16px clamp(12px,1.35vw,24px);color:#ccd5da}
+.sd .dk-counts button:hover{background:#232c32;border-color:var(--accent)}
+.sd .dk-counts button:nth-child(2){--accent:#85c3ff}
+.sd .dk-counts button:nth-child(3){--accent:#bfadff}
+.sd .dk-counts button:nth-child(4){--accent:#61d4b4}
+.dk-counts svg{color:var(--accent);width:23px;height:23px}
+.dk-counts b{font:600 34px/1 'Barlow Condensed',sans-serif;color:#fff}
+.dk-columns{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);align-items:start}
+.dk-queue header label{display:flex;align-items:center;max-width:64%;position:relative}
+.dk-queue header label svg{position:absolute;left:11px;width:16px}
+.dk-queue header label input{width:220px;padding:9px 8px 9px 35px;font-size:14px}
+.dk-tabs{gap:18px;padding:0 20px}
+.sd .dk-tabs button{border:0;border-radius:0;color:var(--sd-muted);padding:6px 0 12px;font-size:14px;gap:6px}
+.sd .dk-tabs button:hover{color:white;background:none}
+.sd .dk-tabs button[aria-current]{color:var(--sd-orange);box-shadow:inset 0 -2px var(--orange)}
+.dk-tabs b{padding:2px 6px;border-radius:5px;background:#ffffff0e;font-size:12px}
+.sd .dk-item,.sd .dk-link{width:100%;border:0;border-radius:0;border-top:1px solid var(--sd-border);padding:16px 20px}
+.sd .dk-item{display:grid;grid-template-columns:42px minmax(0,1fr);gap:14px;min-height:88px}
+.sd .dk-item:hover{background:#20292f}
+.sd .dk-job{grid-template-columns:38px minmax(0,1fr) auto 16px}
+.dk-item svg{color:#89969e;width:16px}
+.dk-item strong,.dk-item small,.dk-message small{display:block;overflow-wrap:anywhere}
+.dk-item strong{font-size:16px;font-weight:600}
+.dk-item small{margin-top:4px;font-weight:400;font-size:14px}
+.dk-end{text-align:right;font-size:13px;color:#c0cbd2}
+.dk-end strong{font-size:14px;font-weight:500;color:#e1e7eb}
+.dk-person,.dk-date{display:grid;place-content:center;text-align:center;text-transform:uppercase;font-weight:600}
+.dk-person{border-radius:50%;background:#283239;color:#c2d0db;height:38px;font-size:13px}
+.dk-date{background:#101619;border:1px solid #344048;border-radius:6px;height:54px;color:var(--sd-orange);font-size:11px;letter-spacing:1px}
+.dk-date b{font:600 23px/1 'Barlow Condensed',sans-serif;color:white}
+.dk-item .dk-good{color:#76cfb1}
+.sd .dk-link{color:var(--sd-orange);justify-content:flex-start;font-size:14px}
+.dk-caption{padding:10px 20px;color:var(--sd-muted)}
+.dk-inbox{grid-template-columns:1fr 1fr;align-items:start}
+.dk-inbox header input{flex:1}
+.sd .dk-mail{grid-template-columns:68px minmax(0,1fr) auto}
+.dk-tag{padding:6px 0;background:#32271d;color:#ffa568;border-radius:6px;font-size:12px;text-align:center}
+.dk-tag[data-tone="Race fuel"]{background:#193531;color:#87d8c1}
+.dk-tag[data-tone="Change"],.dk-tag[data-tone="Question"]{background:#25313e;color:#a5cdff}
+.dk-message{padding:24px;overflow-wrap:anywhere;scroll-margin:90px}
+.dk-message h2{margin:6px 0 22px;font-size:32px}
+.dk-message p{margin:16px 0 6px;color:#ddd}
+.dk-message blockquote{padding:12px 16px;border-left:2px solid var(--sd-orange);background:#11171a;margin-bottom:14px;font-size:16px;white-space:pre-wrap}
+.dk-intro{color:var(--sd-muted);margin:0 0 16px}
+.dk-message textarea{width:100%;min-width:0;resize:vertical}
+.dk-inbox .sd-panel:first-child{max-height:72dvh;overflow-y:auto}
+.dk-inbox .sd-panel:first-child>header{position:sticky;top:0;background:var(--sd-panel);z-index:1}
+.dk-message label{margin:18px 0 8px}
+.dk-message .sd-flex{align-items:center;margin-bottom:0}
+@media(max-width:1150px){
+ .dk-counts,.dk-columns{gap:10px}
+ .sd .dk-counts button{gap:8px;font-size:14px}
+ .sd .dk-item{padding:14px;gap:10px}
+ .dk-tabs{gap:12px;padding:0 14px}
+}
+@media(max-width:900px),(min-width:991px) and (max-width:1060px){
+ .dk-columns,.dk-inbox{grid-template-columns:100%;gap:16px}
+ .dk-counts{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+ .sd .dk-top{gap:4px 10px}
+ .dk-top span{margin-right:auto}
+ .dk-top small{order:4;font-size:12px}
+ .sd .dk-top a,.sd .dk-top button{font-size:13px;padding:4px 6px;min-height:36px}
+ .dk-hero{padding:20px 14px;gap:20px}
+ .dk-hero small{font-size:10px;letter-spacing:.8px}
+ .dk-buttons{gap:6px;width:100%}
+ .sd .dk-buttons button{font-size:14px;flex:auto;padding:8px;gap:5px}
+ .dk-counts{margin:12px 0;gap:8px}
+ .sd .dk-counts button{font-size:13px;padding:12px 9px;gap:6px}
+ .dk-counts svg{width:17px}
+ .dk-counts b{font-size:26px}
+ .dk-columns{margin:12px 0}
+ .dk-columns .sd-panel header,.dk-inbox .sd-panel header{padding:12px;gap:8px}
+ .dk-queue header label{max-width:55%}
+ .dk-queue header label input{width:100%;padding-left:29px;font-size:13px}
+ .dk-queue header label svg{left:8px}
+ .dk-tabs{gap:10px;padding:0 10px;flex-wrap:wrap}
+ .sd .dk-tabs button{font-size:13px;gap:4px}
+ .dk-tabs b{font-size:11px;padding:2px 4px}
+ .sd .dk-item{padding:14px 12px;gap:8px}
+ .sd .dk-job{grid-template-columns:minmax(0,1fr) auto}
+ .dk-job svg,.dk-person{display:none}
+ .dk-item strong{font-size:15px}
+ .dk-item small,.dk-end strong{font-size:13px}
+ .sd .dk-mail{grid-template-columns:57px minmax(0,1fr) auto}
+ .dk-message{padding:16px}
+}
+@media(max-width:370px){
+ .dk-tabs{gap:7px}
+ .sd .dk-tabs button{font-size:12px}
+ .dk-counts svg{display:none}
+ .sd .dk-counts button{grid-template-columns:1fr auto}
+ .sd .dk-buttons button{font-size:13px}
+}
+.sd .dk-mail[aria-current]{box-shadow:inset 3px 0 var(--orange);background:#222a30}
